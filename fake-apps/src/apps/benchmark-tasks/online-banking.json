@@ -1,0 +1,1321 @@
+{
+  "appId": "online-banking",
+  "appName": "OnlineBanking",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "online-banking__easy__001",
+      "appId": "online-banking",
+      "title": "View Account Balance Overview",
+      "difficulty": "easy",
+      "instruction": "Navigate to the asset overview page and identify the account with the highest balance. Open that account's detail view.",
+      "goal": "Verify the agent can navigate to asset overview, compare account balances, and access account details.",
+      "preconditions": {
+        "requires": [
+          "multiple_accounts_exist"
+        ],
+        "resetGuarantee": "At least 3 accounts exist with varying balances"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "account",
+        "selectionRule": "Sort accounts by balance descending, select account with maximum balance",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Asset overview page is displayed",
+        "Account with highest balance is identified",
+        "Account detail page is opened with balance visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_asset_overview",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to asset overview"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:compare_account_balances",
+            "reward": 25,
+            "once": true,
+            "label": "Compare account balances"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:open_highest_balance_account",
+            "reward": 30,
+            "once": true,
+            "label": "Open highest balance account"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_account",
+            "penalty": -30,
+            "condition": "Opened account does not have the highest balance"
+          }
+        ],
+        "doneCondition": "Account with highest balance detail page is displayed",
+        "failureCondition": "Asset overview inaccessible or no accounts available",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Agent must compare all account balances",
+        "Target changes based on account balances"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "data_comparison",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get all accounts and return ID of account with max balance",
+        "successValidator": "Verify opened account ID matches target resolver result"
+      },
+      "resetRequirements": {
+        "mustIncludeAccounts": true,
+        "minItems": 3
+      },
+      "notes": "Tests basic navigation and balance comparison",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "_viewedAssetOverview",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "deposit.balance",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__easy__002",
+      "appId": "online-banking",
+      "title": "View Most Recent Transaction",
+      "difficulty": "easy",
+      "instruction": "Navigate to the transaction records section and sort transactions by date in descending order. Open the detail of the most recent transaction.",
+      "goal": "Verify the agent can navigate to transaction history, apply date sorting, and view transaction details.",
+      "preconditions": {
+        "requires": [
+          "transactions_exist"
+        ],
+        "resetGuarantee": "At least 5 transactions exist with different dates"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "transaction",
+        "selectionRule": "Sort by transaction_date descending, select first transaction",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Transaction records page is displayed",
+        "Most recent transaction is identified",
+        "Transaction detail page is opened with full information"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_transactions",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to transactions"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:sort_by_date_descending",
+            "reward": 25,
+            "once": true,
+            "label": "Sort by date descending"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:open_most_recent_transaction",
+            "reward": 30,
+            "once": true,
+            "label": "Open most recent transaction"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_transaction",
+            "penalty": -30,
+            "condition": "Opened transaction is not the most recent"
+          }
+        ],
+        "doneCondition": "Most recent transaction detail is fully displayed",
+        "failureCondition": "Transaction records inaccessible or empty",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Must use sorting mechanism, not assume position",
+        "Target changes with new transactions"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get transactions sorted by date descending, return first transaction ID",
+        "successValidator": "Verify opened transaction ID matches target"
+      },
+      "resetRequirements": {
+        "mustIncludeTransactions": true,
+        "minItems": 5
+      },
+      "notes": "Tests transaction history navigation and sorting",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "_viewedTransactions",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "transactions.length",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__easy__003",
+      "appId": "online-banking",
+      "title": "Check Credit Card Statement",
+      "difficulty": "easy",
+      "instruction": "Navigate to credit card management and select the credit card with the highest outstanding balance. View its current statement showing transactions, minimum payment due, and due date.",
+      "goal": "Verify the agent can access credit card management and identify the card requiring most attention.",
+      "preconditions": {
+        "requires": [
+          "credit_cards_exist"
+        ],
+        "resetGuarantee": "At least 2 credit cards exist with varying outstanding balances"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "credit_card",
+        "selectionRule": "Sort credit cards by outstanding_balance descending, select card with maximum balance",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Credit card management page is accessed",
+        "Card with highest outstanding balance is selected",
+        "Statement with transactions, minimum payment, and due date is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_credit_cards",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to credit cards"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:identify_highest_balance_card",
+            "reward": 25,
+            "once": true,
+            "label": "Identify highest balance card"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:view_statement",
+            "reward": 30,
+            "once": true,
+            "label": "View statement"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_card",
+            "penalty": -30,
+            "condition": "Selected card does not have highest outstanding balance"
+          }
+        ],
+        "doneCondition": "Credit card statement with full details is displayed",
+        "failureCondition": "Credit card management inaccessible or no cards exist",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Must compare outstanding balances across all cards",
+        "Statement must show all required fields"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "data_comparison",
+        "statement_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get credit cards and return ID of card with max outstanding_balance",
+        "successValidator": "Verify statement belongs to target card"
+      },
+      "resetRequirements": {
+        "mustIncludeCreditCards": true,
+        "minItems": 2
+      },
+      "notes": "Tests credit card management and statement review",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "_viewedCreditCard",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "credit.limit",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__medium__001",
+      "appId": "online-banking",
+      "title": "Transfer Money to Recent Payee",
+      "difficulty": "medium",
+      "instruction": "Navigate to the transfer money function. Select your primary checking account as the source. From the recent payees list, select the payee who received the largest total amount from you historically. Enter a transfer amount of $500.00, add a memo note 'Monthly payment', and confirm the transfer.",
+      "goal": "Verify the agent can complete a money transfer with payee selection based on historical data.",
+      "preconditions": {
+        "requires": [
+          "checking_account_exists",
+          "recent_payees_exist",
+          "transfer_functional"
+        ],
+        "resetGuarantee": "Primary checking account exists, at least 3 recent payees with varying historical transfer totals"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "payee",
+        "selectionRule": "Calculate total historical transfer amount per payee, select payee with maximum total",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Transfer form is opened",
+        "Source account is primary checking",
+        "Correct payee (largest historical total) is selected",
+        "Transfer amount is $500.00",
+        "Memo note 'Monthly payment' is added",
+        "Transfer is confirmed successfully",
+        "Confirmation receipt is displayed"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_transfer",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to transfer"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:select_source_account",
+            "reward": 15,
+            "once": true,
+            "label": "Select source account"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:select_target_payee",
+            "reward": 30,
+            "once": true,
+            "label": "Select target payee"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:online-banking:enter_transfer_amount",
+            "reward": 20,
+            "once": true,
+            "label": "Enter transfer amount"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:online-banking:add_memo_note",
+            "reward": 15,
+            "once": true,
+            "label": "Add memo note"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:online-banking:confirm_transfer",
+            "reward": 30,
+            "once": true,
+            "label": "Confirm transfer"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:online-banking:view_confirmation_receipt",
+            "reward": 15,
+            "once": true,
+            "label": "View confirmation"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_payee",
+            "penalty": -35,
+            "condition": "Selected payee is not the one with largest historical total"
+          },
+          {
+            "name": "wrong_amount",
+            "penalty": -20,
+            "condition": "Transfer amount is not $500.00"
+          },
+          {
+            "name": "missing_memo",
+            "penalty": -15,
+            "condition": "Memo note not added"
+          }
+        ],
+        "doneCondition": "Transfer completed with correct payee, amount, and memo",
+        "failureCondition": "Transfer fails or insufficient funds after 3 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must calculate historical totals, not select most recent payee",
+        "Transfer amount must be exactly $500.00"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "data_aggregation",
+        "form_filling",
+        "transfer_execution"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate historical transfer totals per payee, return ID of payee with max total",
+        "successValidator": "Verify transfer receipt shows target payee, $500.00, and memo"
+      },
+      "resetRequirements": {
+        "mustIncludeCheckingAccount": true,
+        "mustIncludeRecentPayees": true,
+        "mustIncludeTransferFunction": true,
+        "minItems": 3
+      },
+      "notes": "Tests transfer workflow with historical data analysis",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "_viewedAssetOverview",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "deposit.balance",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__medium__002",
+      "appId": "online-banking",
+      "title": "Purchase Wealth Management Product",
+      "difficulty": "medium",
+      "instruction": "Navigate to the wealth products section. Filter available products to show only those with a risk level of 'Low' or 'Medium'. From the filtered products, select the one with the highest annualized return rate. Purchase $5,000.00 of this product using your savings account and confirm the purchase.",
+      "goal": "Verify the agent can filter wealth products by risk, compare returns, and complete a purchase.",
+      "preconditions": {
+        "requires": [
+          "wealth_products_exist",
+          "savings_account_exists",
+          "purchase_functional"
+        ],
+        "resetGuarantee": "At least 4 wealth products exist with varying risk levels and returns, savings account has sufficient funds"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "wealth_product",
+        "selectionRule": "Filter products with risk_level in ['Low', 'Medium'], select product with maximum annualized_return_rate",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Wealth products section is accessed",
+        "Products are filtered by Low/Medium risk",
+        "Product with highest return in filtered set is selected",
+        "Purchase amount is $5,000.00",
+        "Purchase is funded from savings account",
+        "Purchase confirmation is displayed"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_wealth_products",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to wealth products"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:filter_by_risk_level",
+            "reward": 25,
+            "once": true,
+            "label": "Filter by risk level"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:select_highest_return_product",
+            "reward": 30,
+            "once": true,
+            "label": "Select highest return product"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:online-banking:enter_purchase_amount",
+            "reward": 15,
+            "once": true,
+            "label": "Enter purchase amount"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:online-banking:select_funding_account",
+            "reward": 15,
+            "once": true,
+            "label": "Select funding account"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:online-banking:confirm_purchase",
+            "reward": 30,
+            "once": true,
+            "label": "Confirm purchase"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_product",
+            "penalty": -35,
+            "condition": "Selected product is not highest return in risk-filtered set"
+          },
+          {
+            "name": "wrong_amount",
+            "penalty": -20,
+            "condition": "Purchase amount is not $5,000.00"
+          },
+          {
+            "name": "wrong_account",
+            "penalty": -20,
+            "condition": "Not funded from savings account"
+          }
+        ],
+        "doneCondition": "Wealth product purchase confirmed with correct product, amount, and funding source",
+        "failureCondition": "Purchase fails or insufficient funds after 3 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must filter by risk level first, then compare returns",
+        "Cannot select High risk products"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "data_comparison",
+        "purchase_execution"
+      ],
+      "validationHooks": {
+        "targetResolver": "Filter Low/Medium risk products, return ID of product with max annualized_return_rate",
+        "successValidator": "Verify purchase confirmation shows target product, $5000, and savings account"
+      },
+      "resetRequirements": {
+        "mustIncludeWealthProducts": true,
+        "mustIncludeSavingsAccount": true,
+        "mustIncludePurchaseFunction": true,
+        "minItems": 4
+      },
+      "notes": "Tests wealth product selection and purchase workflow",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "_viewedAssetOverview",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "deposit.balance",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__medium__003",
+      "appId": "online-banking",
+      "title": "Review Monthly Bill and Identify Largest Expense",
+      "difficulty": "medium",
+      "instruction": "Navigate to the bills section and select the most recent monthly bill. Review all bill items and identify the expense category with the highest total amount. Open the detailed breakdown for that category showing individual transactions.",
+      "goal": "Verify the agent can review bills, aggregate expenses by category, and drill into the largest expense.",
+      "preconditions": {
+        "requires": [
+          "monthly_bills_exist"
+        ],
+        "resetGuarantee": "At least 2 monthly bills exist with multiple expense categories"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "expense_category",
+        "selectionRule": "Select most recent monthly bill, aggregate expenses by category, select category with maximum total amount",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Most recent monthly bill is selected",
+        "Expense categories are reviewed",
+        "Category with highest total is identified",
+        "Detailed breakdown for that category is displayed with individual transactions"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_bills",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to bills"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:select_most_recent_bill",
+            "reward": 25,
+            "once": true,
+            "label": "Select most recent bill"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:aggregate_expense_categories",
+            "reward": 30,
+            "once": true,
+            "label": "Aggregate expense categories"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:online-banking:open_largest_category_breakdown",
+            "reward": 35,
+            "once": true,
+            "label": "Open largest category breakdown"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_bill",
+            "penalty": -25,
+            "condition": "Selected bill is not the most recent"
+          },
+          {
+            "name": "wrong_category",
+            "penalty": -30,
+            "condition": "Selected category is not the highest total"
+          }
+        ],
+        "doneCondition": "Detailed breakdown of largest expense category is displayed",
+        "failureCondition": "Bills section inaccessible or no bills available",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must aggregate by category, not select individual transactions",
+        "Bill selection must be by date, not assumption"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "data_aggregation",
+        "category_analysis",
+        "detail_drill_down"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get most recent bill, calculate category totals, return ID of category with max total",
+        "successValidator": "Verify breakdown belongs to target category in most recent bill"
+      },
+      "resetRequirements": {
+        "mustIncludeMonthlyBills": true,
+        "minItems": 2
+      },
+      "notes": "Tests bill review and expense analysis",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "_viewedAssetOverview",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "deposit.balance",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__medium__004",
+      "appId": "online-banking",
+      "title": "Check and Redeem Loyalty Points",
+      "difficulty": "medium",
+      "instruction": "Navigate to the points/rewards section. Check your current points balance. Browse available redemption options and select the reward that requires the highest number of points that you can afford with your current balance. Redeem that reward and confirm the redemption.",
+      "goal": "Verify the agent can check points balance, evaluate redemption options, and select the best affordable reward.",
+      "preconditions": {
+        "requires": [
+          "points_balance_exists",
+          "redemption_options_available"
+        ],
+        "resetGuarantee": "Points balance exists, at least 5 redemption options with varying point costs, user can afford at least 2"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "redemption_reward",
+        "selectionRule": "Filter rewards with point_cost <= current_balance, select reward with maximum point_cost",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Points balance is checked",
+        "Redemption options are browsed",
+        "Highest affordable reward is selected",
+        "Reward is redeemed successfully",
+        "Redemption confirmation is displayed with updated balance"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_points",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to points"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:check_points_balance",
+            "reward": 20,
+            "once": true,
+            "label": "Check points balance"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:browse_redemption_options",
+            "reward": 20,
+            "once": true,
+            "label": "Browse redemption options"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:online-banking:select_highest_affordable_reward",
+            "reward": 30,
+            "once": true,
+            "label": "Select highest affordable reward"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:online-banking:redeem_reward",
+            "reward": 25,
+            "once": true,
+            "label": "Redeem reward"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:online-banking:confirm_redemption",
+            "reward": 15,
+            "once": true,
+            "label": "Confirm redemption"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_reward",
+            "penalty": -30,
+            "condition": "Selected reward is not the highest affordable option"
+          },
+          {
+            "name": "insufficient_points",
+            "penalty": -25,
+            "condition": "Reward costs more than available points"
+          },
+          {
+            "name": "redemption_failed",
+            "penalty": -20,
+            "condition": "Redemption not confirmed"
+          }
+        ],
+        "doneCondition": "Highest affordable reward redeemed with confirmation",
+        "failureCondition": "Points section inaccessible or redemption fails after 3 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must compare reward costs against actual balance",
+        "Cannot select rewards exceeding balance"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "balance_check",
+        "data_comparison",
+        "redemption"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get points balance and rewards, return ID of reward with max cost <= balance",
+        "successValidator": "Verify redemption confirmation shows target reward and updated balance"
+      },
+      "resetRequirements": {
+        "mustIncludePointsBalance": true,
+        "mustIncludeRedemptionOptions": true,
+        "minItems": 5
+      },
+      "notes": "Tests points management and reward selection",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "_viewedAssetOverview",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "deposit.balance",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__hard__001",
+      "appId": "online-banking",
+      "title": "Complete Loan Application: Check Eligibility, Select Product, Fill Application, Submit Documents",
+      "difficulty": "hard",
+      "instruction": "Execute a complete loan application workflow: (1) Navigate to the loan management section and check your pre-approved loan offers; (2) Among eligible loan products, select the one with the lowest interest rate that has a maximum loan amount of at least $20,000; (3) Start a new loan application for $15,000 with a 36-month term; (4) Fill in all required personal information including employment details, annual income, and purpose of loan; (5) Upload at least two required documents (proof of income and identity verification); (6) Review the application summary including calculated monthly payment and total interest; (7) Submit the application and note the application reference number.",
+      "goal": "Verify the agent can navigate loan products, select based on criteria, complete a multi-page application, upload documents, and submit.",
+      "preconditions": {
+        "requires": [
+          "loan_products_available",
+          "document_upload_enabled",
+          "application_form_functional"
+        ],
+        "resetGuarantee": "At least 3 loan products exist with varying rates and limits, document upload functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "loan_product",
+        "selectionRule": "Filter products with max_loan_amount >= 20000, select product with minimum interest_rate",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Pre-approved loan offers are reviewed",
+        "Loan product with lowest rate meeting amount criteria is selected",
+        "Application for $15,000 with 36-month term is started",
+        "All required personal information is filled",
+        "At least two documents are uploaded",
+        "Application summary with monthly payment and total interest is reviewed",
+        "Application is submitted with reference number captured"
+      ],
+      "rewardSpec": {
+        "terminalReward": 300,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_loans",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to loans"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:review_pre_approved_offers",
+            "reward": 20,
+            "once": true,
+            "label": "Review pre-approved offers"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:select_lowest_rate_product",
+            "reward": 35,
+            "once": true,
+            "label": "Select lowest rate product"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:online-banking:start_loan_application",
+            "reward": 20,
+            "once": true,
+            "label": "Start loan application"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:online-banking:fill_personal_information",
+            "reward": 30,
+            "once": true,
+            "label": "Fill personal information"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:online-banking:upload_required_documents",
+            "reward": 35,
+            "once": true,
+            "label": "Upload required documents"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:online-banking:review_application_summary",
+            "reward": 25,
+            "once": true,
+            "label": "Review application summary"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:online-banking:submit_application",
+            "reward": 30,
+            "once": true,
+            "label": "Submit application"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:online-banking:capture_reference_number",
+            "reward": 15,
+            "once": true,
+            "label": "Capture reference number"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_product",
+            "penalty": -35,
+            "condition": "Selected product is not lowest rate meeting criteria"
+          },
+          {
+            "name": "missing_documents",
+            "penalty": -30,
+            "condition": "Fewer than two documents uploaded"
+          },
+          {
+            "name": "incomplete_application",
+            "penalty": -25,
+            "condition": "Required fields left empty"
+          },
+          {
+            "name": "wrong_amount",
+            "penalty": -20,
+            "condition": "Application amount is not $15,000"
+          }
+        ],
+        "doneCondition": "Loan application submitted with all documents, reference number captured",
+        "failureCondition": "Application fails validation or document upload fails after 3 attempts",
+        "maxSteps": 20
+      },
+      "antiCheatNotes": [
+        "Must filter by minimum loan amount before comparing rates",
+        "All required fields must be filled, not skipped",
+        "Documents must be valid file uploads"
+      ],
+      "estimatedSteps": 16,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "multi_page_form",
+        "document_upload",
+        "submission"
+      ],
+      "validationHooks": {
+        "targetResolver": "Filter products with max_amount >= 20000, return ID of product with min interest_rate",
+        "successValidator": "Verify application submitted with correct product, amount, term, and documents"
+      },
+      "resetRequirements": {
+        "mustIncludeLoanProducts": true,
+        "mustIncludeDocumentUpload": true,
+        "mustIncludeApplicationForm": true,
+        "minItems": 3
+      },
+      "notes": "End-to-end loan application workflow",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "transactions.length",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "transactions.0.type",
+            "value": "Transfer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__hard__002",
+      "appId": "online-banking",
+      "title": "Financial Health Analysis: Review Spending Patterns, Generate Budget Report, Set Alerts",
+      "difficulty": "hard",
+      "instruction": "Perform a comprehensive financial health analysis: (1) Navigate to the transaction records and retrieve all transactions from the past 3 months; (2) Categorize transactions by merchant category and calculate total spending per category for each month; (3) Identify the top 3 spending categories by total amount across all 3 months; (4) For the highest spending category, identify the single largest transaction and view its details; (5) Navigate to budget management and create a monthly budget plan that allocates spending limits for each of the top 3 categories, with the limit set at 90% of the average monthly spending for that category; (6) Set up spending alerts for each of the top 3 categories that trigger when 80% of the budget limit is reached; (7) Generate a budget summary report showing current spending vs. budget limits for each category and save it.",
+      "goal": "Verify the agent can perform multi-month financial analysis, create budgets based on historical data, and set up automated alerts.",
+      "preconditions": {
+        "requires": [
+          "three_months_of_transactions",
+          "budget_management_enabled",
+          "alert_system_functional"
+        ],
+        "resetGuarantee": "At least 3 months of transaction data available across multiple categories, budget and alert systems functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "spending_analysis",
+        "selectionRule": "Aggregate transactions by category across 3 months, identify top 3 by total, calculate average monthly spending per category",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Three months of transactions are retrieved",
+        "Spending is categorized and totaled per category per month",
+        "Top 3 spending categories are identified",
+        "Largest transaction in top category is identified and detailed",
+        "Budget plan created with limits at 90% of average monthly spending",
+        "Spending alerts set at 80% of budget limits for each category",
+        "Budget summary report generated and saved"
+      ],
+      "rewardSpec": {
+        "terminalReward": 350,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:navigate_to_transactions",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to transactions"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:retrieve_three_months_data",
+            "reward": 25,
+            "once": true,
+            "label": "Retrieve 3 months data"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:categorize_and_aggregate_spending",
+            "reward": 40,
+            "once": true,
+            "label": "Categorize and aggregate spending"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:online-banking:identify_top_3_categories",
+            "reward": 35,
+            "once": true,
+            "label": "Identify top 3 categories"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:online-banking:find_largest_transaction",
+            "reward": 25,
+            "once": true,
+            "label": "Find largest transaction in top category"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:online-banking:create_budget_plan",
+            "reward": 40,
+            "once": true,
+            "label": "Create budget plan"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:online-banking:set_spending_alerts",
+            "reward": 35,
+            "once": true,
+            "label": "Set spending alerts"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:online-banking:generate_budget_report",
+            "reward": 35,
+            "once": true,
+            "label": "Generate budget report"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:online-banking:save_report",
+            "reward": 20,
+            "once": true,
+            "label": "Save report"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incorrect_aggregation",
+            "penalty": -35,
+            "condition": "Spending aggregation or categorization is wrong"
+          },
+          {
+            "name": "wrong_top_categories",
+            "penalty": -30,
+            "condition": "Top 3 categories incorrectly identified"
+          },
+          {
+            "name": "wrong_budget_limits",
+            "penalty": -35,
+            "condition": "Budget limits not set at 90% of average"
+          },
+          {
+            "name": "wrong_alert_thresholds",
+            "penalty": -25,
+            "condition": "Alert thresholds not set at 80% of budget"
+          }
+        ],
+        "doneCondition": "Financial analysis complete, budget plan created, alerts set, report saved",
+        "failureCondition": "Transaction data inaccessible or budget creation fails after 3 attempts",
+        "maxSteps": 25
+      },
+      "antiCheatNotes": [
+        "Must aggregate across all 3 months for category ranking",
+        "Budget limits must be exactly 90% of average, not rounded arbitrarily",
+        "Alert thresholds must be exactly 80% of budget limits"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "data_retrieval",
+        "multi_month_analysis",
+        "budget_creation",
+        "alert_configuration",
+        "report_generation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected category totals, top 3, averages, budget limits, and alert thresholds",
+        "successValidator": "Verify budget plan has correct limits and alerts have correct thresholds"
+      },
+      "resetRequirements": {
+        "mustIncludeThreeMonthsTransactions": true,
+        "mustIncludeBudgetManagement": true,
+        "mustIncludeAlertSystem": true,
+        "minItems": 50
+      },
+      "notes": "Complex financial analysis requiring multi-step aggregation and budget planning",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "holdings.length",
+            "operator": ">=",
+            "value": 1
+          },
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "deposit.balance",
+            "operator": ">=",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "online-banking__hard__003",
+      "appId": "online-banking",
+      "title": "Cross-Account Financial Reconciliation and Anomaly Detection",
+      "difficulty": "hard",
+      "instruction": "Perform a comprehensive cross-account financial reconciliation: (1) Navigate to the asset overview and list all accounts (checking, savings, credit cards, investment); (2) For each account, retrieve the transaction history for the current month; (3) Cross-reference transactions between accounts to identify any transfers (e.g., money moved from checking to savings should appear as debit in checking and credit in savings); (4) Identify any transactions that appear in one account but lack a corresponding entry in the expected counterparty account (potential anomalies); (5) For each anomaly found, gather the transaction details including amount, date, description, and account; (6) Calculate the total value of all anomalous transactions; (7) Generate a reconciliation report listing all matched transfers, all anomalies with details, and the total anomalous value. Flag any anomaly exceeding $1,000 for manual review. Export the report.",
+      "goal": "Verify the agent can perform complex cross-account transaction matching, identify discrepancies, and generate a reconciliation report with flagged items.",
+      "preconditions": {
+        "requires": [
+          "multiple_account_types_exist",
+          "current_month_transactions_available",
+          "report_export_enabled"
+        ],
+        "resetGuarantee": "At least 4 accounts across different types, current month has 20+ transactions including some transfers and 2-3 anomalies"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "reconciliation_analysis",
+        "selectionRule": "All accounts are analyzed; transfers are matched by amount+date; anomalies are unmatched transactions; flag threshold is $1,000",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All accounts are listed with types",
+        "Current month transactions retrieved for each account",
+        "Transfers are cross-referenced and matched between accounts",
+        "Anomalies (unmatched transactions) are identified",
+        "Anomaly details are gathered (amount, date, description, account)",
+        "Total anomalous value is calculated",
+        "Reconciliation report includes matched transfers, anomalies, and totals",
+        "Anomalies exceeding $1,000 are flagged",
+        "Report is exported successfully"
+      ],
+      "rewardSpec": {
+        "terminalReward": 400,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:online-banking:list_all_accounts",
+            "reward": 15,
+            "once": true,
+            "label": "List all accounts"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:online-banking:retrieve_current_month_transactions",
+            "reward": 25,
+            "once": true,
+            "label": "Retrieve current month transactions"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:online-banking:cross_reference_transfers",
+            "reward": 45,
+            "once": true,
+            "label": "Cross-reference transfers"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:online-banking:identify_anomalies",
+            "reward": 45,
+            "once": true,
+            "label": "Identify anomalies"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:online-banking:gather_anomaly_details",
+            "reward": 30,
+            "once": true,
+            "label": "Gather anomaly details"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:online-banking:calculate_total_anomalous_value",
+            "reward": 25,
+            "once": true,
+            "label": "Calculate total anomalous value"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:online-banking:generate_reconciliation_report",
+            "reward": 50,
+            "once": true,
+            "label": "Generate reconciliation report"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:online-banking:flag_high_value_anomalies",
+            "reward": 30,
+            "once": true,
+            "label": "Flag high value anomalies"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:online-banking:export_report",
+            "reward": 25,
+            "once": true,
+            "label": "Export report"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_transfer_match",
+            "penalty": -25,
+            "condition": "Valid transfer not matched between accounts"
+          },
+          {
+            "name": "missed_anomaly",
+            "penalty": -30,
+            "condition": "Anomalous transaction not identified"
+          },
+          {
+            "name": "incorrect_total",
+            "penalty": -30,
+            "condition": "Total anomalous value calculation is wrong"
+          },
+          {
+            "name": "unflagged_high_value",
+            "penalty": -25,
+            "condition": "Anomaly exceeding $1,000 not flagged"
+          }
+        ],
+        "doneCondition": "Reconciliation report generated with all matches, anomalies, totals, flags, and exported",
+        "failureCondition": "Account data inaccessible or reconciliation fails after 3 attempts",
+        "maxSteps": 25
+      },
+      "antiCheatNotes": [
+        "Transfer matching must use amount+date correlation, not assumption",
+        "Anomaly detection must check ALL transactions across ALL accounts",
+        "Flagging threshold must be strictly > $1,000"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "multi_account_analysis",
+        "transaction_matching",
+        "anomaly_detection",
+        "calculation",
+        "report_generation",
+        "export"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected transfer matches, anomalies, and totals from transaction data",
+        "successValidator": "Verify report contains all expected matches, anomalies, correct totals, and proper flags"
+      },
+      "resetRequirements": {
+        "mustIncludeMultipleAccountTypes": true,
+        "mustIncludeCurrentMonthTransactions": true,
+        "mustIncludeAnomalies": true,
+        "minItems": 20
+      },
+      "notes": "Advanced reconciliation task requiring cross-account analysis and anomaly detection",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "online-banking",
+            "field": "transactions.length",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_equals",
+            "store": "online-banking",
+            "field": "transactions.0.type",
+            "value": "Transfer"
+          }
+        ]
+      }
+    }
+  ]
+}

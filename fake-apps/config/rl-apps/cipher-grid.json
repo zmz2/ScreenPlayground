@@ -1,0 +1,3209 @@
+{
+  "appId": "cipher-grid",
+  "appName": "CipherGrid",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "cipher-grid__easy__001",
+        "appId": "cipher-grid",
+        "title": "Search for a Password Entry",
+        "difficulty": "easy",
+        "instruction": "Use the search bar to find entries whose title or username contains the most frequently occurring first letter among all entry titles in the vault.",
+        "goal": "Verify the agent can use the search functionality with a dynamically determined search term based on entry data.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "Vault has at least 8 entries with varied title starting letters"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "search_query",
+          "selectionRule": "count the first letter of every entry title and select the letter with the highest frequency, then use it as the search term",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "searchQuery state is not empty and matches the most common first letter",
+          "activeEntries list is not empty after the search",
+          "All visible entries have titles or usernames containing the searched letter"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:cipher-grid:search_entries",
+              "reward": 15,
+              "once": true,
+              "label": "Searched with the target letter"
+            },
+            {
+              "id": "pr001b",
+              "eventName": "apps:cipher-grid:open_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Opened a matching credential"
+            },
+            {
+              "id": "pr001c",
+              "eventName": "apps:cipher-grid:view_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed the opened credential"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The most-common title initial is the exact query and a matching credential is opened and viewed",
+          "failureCondition": "Wrong query or no matching credential is opened and viewed",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded name fragments",
+          "Verify the search term is dynamically computed from the actual entry list"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCommonTitleLetter()",
+          "successValidator": "assertSearchResultsMatchLetter()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Easy task testing basic search capability with dynamic target selection.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Searched with the target letter",
+            "successSignals": [
+              "apps:cipher-grid:search_entries"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001b",
+            "label": "Opened a matching credential",
+            "successSignals": [
+              "apps:cipher-grid:open_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001c",
+            "label": "Viewed the opened credential",
+            "successSignals": [
+              "apps:cipher-grid:view_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "searchQuery",
+              "operator": "!=",
+              "value": "",
+              "description": "Search query has been entered"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__easy__002",
+        "appId": "cipher-grid",
+        "title": "Toggle Favorite on a Password Entry",
+        "difficulty": "easy",
+        "instruction": "Find the entry with the longest title in the vault and toggle its favorite status.",
+        "goal": "Verify the agent can identify an entry by a measurable attribute and perform a favorite toggle.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "Entries have varied title lengths"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry",
+          "selectionRule": "select the entry whose title has the maximum character length",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The entry with the longest title has its favorite status toggled from the initial state",
+          "The toggle event was emitted with the correct entry id"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:cipher-grid:toggle_favorite",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled entry favorite"
+            },
+            {
+              "id": "pr002b",
+              "eventName": "apps:cipher-grid:view_entry",
+              "reward": 25,
+              "once": true,
+              "label": "Viewed entries to find longest title"
+            },
+            {
+              "id": "pr002c",
+              "eventName": "apps:cipher-grid:open_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Opened target entry"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_entry_toggled",
+              "penalty": -10,
+              "condition": "Favorite was toggled on an entry that does not have the longest title"
+            }
+          ],
+          "doneCondition": "The entry with the longest title has its favorite status changed",
+          "failureCondition": "No favorite toggle occurred or the wrong entry was selected",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the selected entry truly has the longest title at runtime",
+          "Check the favorite state actually changed, not just navigation"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "favorite_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEntryWithLongestTitle()",
+          "successValidator": "assertFavoriteToggledOnCorrectEntry()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing comparison and favorite toggle.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Toggled entry favorite",
+            "successSignals": [
+              "apps:cipher-grid:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002b",
+            "label": "Viewed entries to find longest title",
+            "successSignals": [
+              "apps:cipher-grid:view_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002c",
+            "label": "Opened target entry",
+            "successSignals": [
+              "apps:cipher-grid:open_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "store": "cipher-grid-app",
+          "field": "entryViewCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Entry was viewed to identify the longest title"
+        }
+      },
+      {
+        "id": "cipher-grid__easy__003",
+        "appId": "cipher-grid",
+        "title": "Change Entry Sort Order",
+        "difficulty": "easy",
+        "instruction": "Navigate to the entries list and change the sort order from the default to sort by title alphabetically (ascending).",
+        "goal": "Verify the agent can change the sort configuration of the entry list.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "Sort options include at least updated-desc and title-asc"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sort_option",
+          "selectionRule": "select the sort option 'title-asc' which is NOT the current default sort value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "sortMode state is changed from the initial value to 'title-asc'",
+          "Entries are displayed in title alphabetical order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:cipher-grid:sort_entries",
+              "reward": 15,
+              "once": true,
+              "label": "Changed entry sort order"
+            },
+            {
+              "id": "pr003b",
+              "eventName": "apps:cipher-grid:view_entry",
+              "reward": 25,
+              "once": true,
+              "label": "Viewed entries list"
+            },
+            {
+              "id": "pr003c",
+              "eventName": "apps:cipher-grid:open_group",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to group view"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Sort order has been changed to title-asc",
+          "failureCondition": "Sort order remains unchanged or an invalid sort option was selected",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify the sort state actually changed from the initial value",
+          "Do not accept navigation without an actual sort change"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTargetSortOption()",
+          "successValidator": "assertSortOrderChanged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Simple sort configuration change task.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Changed entry sort order",
+            "successSignals": [
+              "apps:cipher-grid:sort_entries"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr003b",
+            "label": "Viewed entries list",
+            "successSignals": [
+              "apps:cipher-grid:view_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr003c",
+            "label": "Navigated to group view",
+            "successSignals": [
+              "apps:cipher-grid:open_group"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "store": "cipher-grid-app",
+          "field": "sortMode",
+          "value": "title-asc",
+          "description": "Sort order changed to title ascending"
+        }
+      },
+      {
+        "id": "cipher-grid__medium__001",
+        "appId": "cipher-grid",
+        "title": "Create a New Password Entry with All Fields",
+        "difficulty": "medium",
+        "instruction": "Create a new password entry with a title, username, password, URL, and notes. Place it in a group that has the fewest existing entries.",
+        "goal": "Complete the complete entry creation flow with all fields populated and dynamic group selection.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "groups_exist"
+          ],
+          "resetGuarantee": "At least 3 groups exist with varying entry counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "group_assignment",
+          "selectionRule": "select the group with the minimum number of currently assigned entries",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new entry exists in the entries list that was not present before",
+          "The new entry has non-empty title, username, password, and notes fields",
+          "The new entry is assigned to the group with the fewest entries"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:cipher-grid:create_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to new entry form"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:cipher-grid:update_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Filled entry details"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:cipher-grid:create_group",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target group"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_fields",
+              "penalty": -10,
+              "condition": "Any of title, username, or password fields are empty"
+            },
+            {
+              "name": "wrong_group",
+              "penalty": -10,
+              "condition": "Entry was not assigned to the least-populated group"
+            }
+          ],
+          "doneCondition": "New entry is saved with all fields populated and assigned to the least-used group",
+          "failureCondition": "Entry creation fails or any required field is empty",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the entry was actually created and persists in the list",
+          "Check all fields are non-empty, not just title",
+          "Confirm the group assignment is the least-used one dynamically"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "group_selection",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLeastUsedGroup()",
+          "successValidator": "assertNewEntryCompleteWithGroup()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 6
+        },
+        "notes": "Medium complexity full entry creation with dynamic group selection.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Navigated to new entry form",
+            "successSignals": [
+              "apps:cipher-grid:create_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Filled entry details",
+            "successSignals": [
+              "apps:cipher-grid:update_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Selected target group",
+            "successSignals": [
+              "apps:cipher-grid:create_group"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "store": "cipher-grid-app",
+          "field": "entryCreatedCount",
+          "operator": ">",
+          "value": 0,
+          "description": "New entry was created"
+        }
+      },
+      {
+        "id": "cipher-grid__medium__002",
+        "appId": "cipher-grid",
+        "title": "Generate a Password and Apply It to an Entry",
+        "difficulty": "medium",
+        "instruction": "Open the password generator, configure it to use a length of at least 20 characters with symbols enabled, generate a new password, then apply it to the entry that has the highest risk level (duplicate or stale).",
+        "goal": "Complete password generator configuration and applying generated password to a high-risk entry.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "At least one entry has a high risk level (duplicate or stale)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry_and_generator",
+          "selectionRule": "select the entry with the highest risk weight (duplicate=4, stale=3, weak=2, dueSoon=1) from the highRiskEntries getter",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Generator length is set to at least 20",
+          "Generator includeSymbols is enabled",
+          "A password was generated (generatedCount increased)",
+          "The highest-risk entry's password was updated (entryUpdatedCount increased)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:cipher-grid:generate_preview",
+              "reward": 15,
+              "once": true,
+              "label": "Configured password generator"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:cipher-grid:apply_generated_password",
+              "reward": 20,
+              "once": true,
+              "label": "Applied generated password to entry"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:cipher-grid:update_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Entry password was updated"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_entry_updated",
+              "penalty": -15,
+              "condition": "Password was applied to an entry that is not the highest-risk one"
+            },
+            {
+              "name": "symbols_not_enabled",
+              "penalty": -10,
+              "condition": "Generator was not configured with symbols enabled"
+            }
+          ],
+          "doneCondition": "Password generator configured and applied to highest-risk entry",
+          "failureCondition": "Generator not properly configured or wrong entry was updated",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the generator was properly configured before generating",
+          "Check the applied entry truly has the highest risk weight",
+          "Confirm the entry's password was actually changed"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "generator_config",
+          "password_application",
+          "risk_analysis",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestRiskEntry()",
+          "successValidator": "assertPasswordGeneratedAndApplied()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task testing password generator and risk-based entry selection.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Configured password generator",
+            "successSignals": [
+              "apps:cipher-grid:generate_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Applied generated password to entry",
+            "successSignals": [
+              "apps:cipher-grid:apply_generated_password"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Entry password was updated",
+            "successSignals": [
+              "apps:cipher-grid:update_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "generatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryUpdatedCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "cipher-grid__medium__003",
+        "appId": "cipher-grid",
+        "title": "Create a New Group and Move Entries Into It",
+        "difficulty": "medium",
+        "instruction": "Create a new group, then find the entry with the oldest updatedAt date and move it to the newly created group.",
+        "goal": "Complete group creation combined with entry editing to relocate an entry based on temporal analysis.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "At least 3 entries with varied updatedAt dates"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry",
+          "selectionRule": "select the entry with the minimum updatedAt timestamp (oldest entry), then move it to the newly created group",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new group was created (groupCreatedCount increased by 1)",
+          "The oldest entry's groupId matches the newly created group's id",
+          "The entry's updatedAt timestamp was updated to a more recent time"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:cipher-grid:create_group",
+              "reward": 15,
+              "once": true,
+              "label": "Created new group"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:cipher-grid:open_entry",
+              "reward": 10,
+              "once": true,
+              "label": "Identified oldest entry"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:cipher-grid:update_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Moved entry to new group"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_entry_moved",
+              "penalty": -10,
+              "condition": "The moved entry was not the oldest one by updatedAt"
+            },
+            {
+              "name": "group_not_created",
+              "penalty": -10,
+              "condition": "No new group was created before moving the entry"
+            }
+          ],
+          "doneCondition": "New group created and oldest entry moved to it",
+          "failureCondition": "Group not created or wrong entry was moved",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the new group was created before moving any entry",
+          "Check the moved entry truly has the oldest updatedAt timestamp",
+          "Confirm the entry's groupId actually changed to the new group"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "group_creation",
+          "entry_editing",
+          "temporal_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOldestEntry()",
+          "successValidator": "assertEntryMovedToNewGroup()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task combining group creation with temporal-based entry selection.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Created new group",
+            "successSignals": [
+              "apps:cipher-grid:create_group"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Identified oldest entry",
+            "successSignals": [
+              "apps:cipher-grid:open_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Moved entry to new group",
+            "successSignals": [
+              "apps:cipher-grid:update_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "groupCreatedCount",
+                  "operator": ">",
+                  "value": 0
+                },
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "entryUpdatedCount",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__medium__004",
+        "appId": "cipher-grid",
+        "title": "Copy a Password Field and View Recent Entries",
+        "difficulty": "medium",
+        "instruction": "Navigate to the recent entries view, open the most recently accessed entry, copy its password field, then view the activity log to confirm the copy action was recorded.",
+        "goal": "Complete recent entries navigation, password copy, and activity log verification.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "At least 3 entries have recent lastOpenedAt or lastCopiedAt timestamps"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry",
+          "selectionRule": "select the entry with the most recent max(lastOpenedAt, lastCopiedAt, updatedAt) timestamp from recentEntries getter",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The most recent entry was opened (selectedEntryId matches)",
+          "Password field was copied (copiedCount increased)",
+          "Activity log contains a copy entry for the selected entry"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr014",
+              "eventName": "apps:cipher-grid:open_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Opened a most-recent credential"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:cipher-grid:copy_field",
+              "reward": 25,
+              "once": true,
+              "label": "Copied its password and recorded the activity"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_entry_copied",
+              "penalty": -10,
+              "condition": "Copied from an entry that is not the most recently accessed one"
+            }
+          ],
+          "doneCondition": "A reset-most-recent credential is open with exactly one new password copy and matching activity",
+          "failureCondition": "Wrong credential, wrong field, or copy activity is absent",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the selected entry has the most recent access timestamp",
+          "Check copiedCount actually increased",
+          "Confirm activity log records the copy event"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "temporal_reasoning",
+          "clipboard_operations",
+          "log_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostRecentEntry()",
+          "successValidator": "assertPasswordCopiedFromRecentEntry()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing temporal reasoning and copy operations.",
+        "stages": [
+          {
+            "id": "pr014",
+            "label": "Opened a most-recent credential",
+            "successSignals": [
+              "apps:cipher-grid:open_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Copied its password and recorded the activity",
+            "successSignals": [
+              "apps:cipher-grid:copy_field"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "copiedCount",
+              "operator": ">",
+              "value": 0,
+              "description": "Password field was copied"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__hard__001",
+        "appId": "cipher-grid",
+        "title": "Full Entry Lifecycle with Security Audit",
+        "difficulty": "hard",
+        "instruction": "Create a new entry with a generated password (length >= 16, with symbols). Mark the entry as favorite. Copy its password field. Then edit the entry to change its security tier. After that, search for the entry by its title, open it, and finally delete the entry. Verify the entry no longer appears in the list.",
+        "goal": "Complete the complete entry lifecycle covering creation with generated password, favoriting, copying, editing, searching, and deletion.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "groups_exist"
+          ],
+          "resetGuarantee": "At least one group exists for entry assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry_lifecycle",
+          "selectionRule": "create a new entry, then perform all operations on that same entry using its generated title as the search key",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new entry was created with a generated password of length >= 16",
+          "Generator includeSymbols was enabled during creation",
+          "The entry was favorited at some point (favorite = true)",
+          "The password field was copied (copiedCount increased)",
+          "The entry's security tier was changed via edit",
+          "The entry was searched by title and found",
+          "The entry was ultimately deleted and no longer appears in entries list"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr016",
+              "eventName": "apps:cipher-grid:generate_preview",
+              "reward": 10,
+              "once": true,
+              "label": "Configured password generator with symbols"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:cipher-grid:create_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Created entry with generated password"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:cipher-grid:toggle_favorite",
+              "reward": 10,
+              "once": true,
+              "label": "Favorited the entry"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:cipher-grid:copy_field",
+              "reward": 10,
+              "once": true,
+              "label": "Copied password field"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:cipher-grid:update_entry",
+              "reward": 10,
+              "once": true,
+              "label": "Edited entry security tier"
+            },
+            {
+              "id": "pr021",
+              "eventName": "apps:cipher-grid:search_entries",
+              "reward": 10,
+              "once": true,
+              "label": "Searched for entry by title"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:cipher-grid:delete_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Deleted the entry"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "entry_not_deleted",
+              "penalty": -30,
+              "condition": "Entry still exists in the list after deletion attempt"
+            },
+            {
+              "name": "password_not_generated",
+              "penalty": -15,
+              "condition": "Entry was not created with a generated password of sufficient length"
+            },
+            {
+              "name": "favorite_not_set",
+              "penalty": -10,
+              "condition": "Entry was never favorited during the lifecycle"
+            }
+          ],
+          "doneCondition": "Entry was created, favorited, copied, edited, searched, and finally deleted",
+          "failureCondition": "Any lifecycle step fails or entry is not deleted at the end",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the entry was fully created before any modifications",
+          "Check that all intermediate states were reached before deletion",
+          "Confirm the entry is completely removed from the list",
+          "Validate the generated password meets length and symbol requirements"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "generator_config",
+          "favorite_management",
+          "clipboard_operations",
+          "search",
+          "deletion",
+          "multi_step_reasoning",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewEntryForLifecycle()",
+          "successValidator": "assertCompleteEntryLifecycle()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task covering full entry CRUD lifecycle with state tracking.",
+        "stages": [
+          {
+            "id": "pr016",
+            "label": "Configured password generator with symbols",
+            "successSignals": [
+              "apps:cipher-grid:generate_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Created entry with generated password",
+            "successSignals": [
+              "apps:cipher-grid:create_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Favorited the entry",
+            "successSignals": [
+              "apps:cipher-grid:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Copied password field",
+            "successSignals": [
+              "apps:cipher-grid:copy_field"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Edited entry security tier",
+            "successSignals": [
+              "apps:cipher-grid:update_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021",
+            "label": "Searched for entry by title",
+            "successSignals": [
+              "apps:cipher-grid:search_entries"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Deleted the entry",
+            "successSignals": [
+              "apps:cipher-grid:delete_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "generatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryUpdatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryDeletedCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "cipher-grid__hard__002",
+        "appId": "cipher-grid",
+        "title": "Batch Favorite High-Risk Entries and Capture Workspace Snapshot",
+        "difficulty": "hard",
+        "instruction": "Analyze all entries to identify those with high risk level (any entry where riskLevel is not 'low' from the highRiskEntries getter). For each high-risk entry, toggle it to favorite. After favoriting all of them, capture a manual workspace snapshot with a descriptive reason. Then switch to the group that contains the most entries and sort entries by title ascending.",
+        "goal": "Complete a complex multi-step analysis involving risk assessment, batch favorite operations, workspace snapshot, and group-based navigation with sorting.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized",
+            "groups_exist"
+          ],
+          "resetGuarantee": "At least 3 entries have non-low risk levels, groups have varying entry counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "risk_and_group",
+          "selectionRule": "derive reset high-risk credentials with the vault risk formula, make all of them favorites, snapshot that state, then open a maximum-size group and sort it by title ascending",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All entries from highRiskEntries getter have favorite = true",
+          "A workspace snapshot was captured (manualSnapshotCount increased)",
+          "Navigation to the largest group occurred (selectedGroupId matches the group with most entries)",
+          "sortMode was set to 'title-asc'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr051",
+              "eventName": "apps:cipher-grid:toggle_favorite",
+              "reward": 20,
+              "once": true,
+              "label": "Favorited a high-risk credential"
+            },
+            {
+              "id": "pr052",
+              "eventName": "apps:cipher-grid:capture_snapshot",
+              "reward": 25,
+              "once": true,
+              "label": "Captured the completed risk curation"
+            },
+            {
+              "id": "pr053",
+              "eventName": "apps:cipher-grid:open_group",
+              "reward": 20,
+              "once": true,
+              "label": "Opened a largest credential group"
+            },
+            {
+              "id": "pr054",
+              "eventName": "apps:cipher-grid:sort_entries",
+              "reward": 20,
+              "once": true,
+              "label": "Sorted the target group by title"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_batch_favorite",
+              "penalty": -20,
+              "condition": "Not all high-risk entries were favorited"
+            },
+            {
+              "name": "wrong_group_selected",
+              "penalty": -15,
+              "condition": "Selected group is not the one with the most entries"
+            },
+            {
+              "name": "snapshot_not_captured",
+              "penalty": -10,
+              "condition": "Manual workspace snapshot was not captured"
+            }
+          ],
+          "doneCondition": "Every reset high-risk credential is favorite before the snapshot, then a largest group is open under title-ascending sort",
+          "failureCondition": "Any high-risk credential is not favorite, or the snapshot/group/sort tail is wrong",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify all high-risk entries (from highRiskEntries getter) were favorited",
+          "Check the largest group identification is based on actual entry counts",
+          "Confirm manualSnapshotCount actually increased",
+          "Verify sortMode is set to title-asc"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "risk_analysis",
+          "batch_operations",
+          "favorite_management",
+          "snapshot_management",
+          "sorting",
+          "group_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighRiskEntriesAndLargestGroup()",
+          "successValidator": "assertBatchFavoriteAndGroupNavigation()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task requiring multi-step risk analysis, batch operations, and snapshot management.",
+        "stages": [
+          {
+            "id": "pr051",
+            "label": "Favorited a high-risk credential",
+            "successSignals": [
+              "apps:cipher-grid:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr052",
+            "label": "Captured the completed risk curation",
+            "successSignals": [
+              "apps:cipher-grid:capture_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr053",
+            "label": "Opened a largest credential group",
+            "successSignals": [
+              "apps:cipher-grid:open_group"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr054",
+            "label": "Sorted the target group by title",
+            "successSignals": [
+              "apps:cipher-grid:sort_entries"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "manualSnapshotCount",
+                  "operator": ">",
+                  "value": 0
+                },
+                {
+                  "type": "field_equals",
+                  "store": "cipher-grid-app",
+                  "field": "sortMode",
+                  "value": "title-asc"
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__hard__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__hard__003",
+        "appId": "cipher-grid",
+        "title": "Security Audit with Password Rotation and Restore Point Management",
+        "difficulty": "hard",
+        "instruction": "Secure at least one weak vault entry with a newly generated password, preserve a restore point for the rotation, and synchronize the updated vault.",
+        "goal": "Secure at least one weak vault entry with a newly generated password, preserve a restore point for the rotation, and synchronize the updated vault.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "At least 2 entries are flagged as weak, at least 1 entry is flagged as stale"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "security_audit",
+          "selectionRule": "identify all entries where securityInsights.byEntryId[id].weak is true, rotate passwords for each, then find entries where stale is true and select the one with maximum ageDays for restore point creation",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All entries flagged as weak now have updated passwords (entryUpdatedCount increased for each)",
+          "Generator was configured with length >= 20 and symbols enabled",
+          "A restore point was created before updating the stalest entry (restorePoints has a new entry from the stale entry update)",
+          "Manual sync was performed (syncRunCount increased)",
+          "manualSnapshotCount increased by at least the number of weak entries"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr028",
+              "eventName": "apps:cipher-grid:generate_preview",
+              "reward": 15,
+              "once": true,
+              "label": "Configured strong password generator"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:cipher-grid:apply_generated_password",
+              "reward": 25,
+              "once": true,
+              "label": "Rotated passwords for all weak entries"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:cipher-grid:capture_snapshot",
+              "reward": 15,
+              "once": true,
+              "label": "Created restore point before stale entry update"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:cipher-grid:manual_sync_start",
+              "reward": 10,
+              "once": true,
+              "label": "Performed manual sync"
+            },
+            {
+              "id": "pr032",
+              "eventName": "apps:cipher-grid:manual_sync_success",
+              "reward": 10,
+              "once": true,
+              "label": "Manual sync completed"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "weak_entries_not_rotated",
+              "penalty": -25,
+              "condition": "Not all weak entries had their passwords rotated"
+            },
+            {
+              "name": "restore_point_not_created",
+              "penalty": -15,
+              "condition": "No restore point was created before updating the stalest entry"
+            },
+            {
+              "name": "sync_not_performed",
+              "penalty": -10,
+              "condition": "Manual sync was not executed"
+            },
+            {
+              "name": "generator_too_weak",
+              "penalty": -15,
+              "condition": "Generator was not configured with length >= 20 and symbols"
+            }
+          ],
+          "doneCondition": "All weak passwords rotated, restore point created for stalest entry, manual sync completed",
+          "failureCondition": "Any audit, rotation, or sync step fails",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify all entries flagged as weak in securityInsights had their passwords rotated",
+          "Check the restore point was created specifically before updating the stalest entry",
+          "Confirm syncRunCount increased, indicating actual sync execution",
+          "Validate generator configuration met the strength requirements for all rotations"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "risk_analysis",
+          "generator_config",
+          "batch_operations",
+          "password_application",
+          "snapshot_management",
+          "synchronization",
+          "multi_step_reasoning",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveWeakAndStaleEntries()",
+          "successValidator": "assertCompleteSecurityAudit()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task covering security audit with password rotation and restore point management.",
+        "stages": [
+          {
+            "id": "pr028",
+            "label": "Configured strong password generator",
+            "successSignals": [
+              "apps:cipher-grid:generate_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Rotated passwords for all weak entries",
+            "successSignals": [
+              "apps:cipher-grid:apply_generated_password"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Created restore point before stale entry update",
+            "successSignals": [
+              "apps:cipher-grid:capture_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Performed manual sync",
+            "successSignals": [
+              "apps:cipher-grid:manual_sync_start"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032",
+            "label": "Manual sync completed",
+            "successSignals": [
+              "apps:cipher-grid:manual_sync_success"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "generatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryUpdatedCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "cipher-grid__easy__004",
+        "appId": "cipher-grid",
+        "title": "Copy a Username Field from an Entry",
+        "difficulty": "easy",
+        "instruction": "Open the first credential shown in the current vault view and copy its username.",
+        "goal": "Verify the agent can navigate to an entry and copy a specific field.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "At least 1 entry exists with a non-empty username"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry",
+          "selectionRule": "resolve the first entry under the reset group, query, and sort state, then require a username copy from that exact credential",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An entry was opened (selectedEntryId is set)",
+          "The username field was copied (copiedCount increased)",
+          "The copied field is the username field"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:cipher-grid:open_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Opened the first visible credential"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:cipher-grid:copy_field",
+              "reward": 25,
+              "once": true,
+              "label": "Copied its username"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The exact first visible credential is open and its username copy count increases once",
+          "failureCondition": "Wrong credential, wrong field, or wrong copy count",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify copiedCount actually increased",
+          "Check the entry was opened before copying"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "clipboard_operations"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstEntry()",
+          "successValidator": "assertUsernameCopied()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing entry navigation and field copy.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Opened the first visible credential",
+            "successSignals": [
+              "apps:cipher-grid:open_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Copied its username",
+            "successSignals": [
+              "apps:cipher-grid:copy_field"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "copiedCount",
+              "operator": ">",
+              "value": 0,
+              "description": "A field was copied"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__easy__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__easy__005",
+        "appId": "cipher-grid",
+        "title": "Navigate to the Largest Group",
+        "difficulty": "easy",
+        "instruction": "Find the group that contains the most entries and navigate to it.",
+        "goal": "Verify the agent can analyze group sizes and navigate to a specific group.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "groups_exist"
+          ],
+          "resetGuarantee": "At least 3 groups exist with varying entry counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "group",
+          "selectionRule": "count entries in every group including descendants, accept ties for the maximum, and leave one such group open",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedGroupId matches the group with the most entries",
+          "The group navigation event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr012",
+              "eventName": "apps:cipher-grid:open_group",
+              "reward": 35,
+              "once": true,
+              "label": "Opened a largest credential group"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A group tied for the largest credential count is open",
+          "failureCondition": "The open group is not tied for the largest count",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the selected group truly has the most entries at runtime"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "group_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargestGroup()",
+          "successValidator": "assertNavigatedToLargestGroup()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing group analysis and navigation.",
+        "stages": [
+          {
+            "id": "pr012",
+            "label": "Opened a largest credential group",
+            "successSignals": [
+              "apps:cipher-grid:open_group"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "selectedGroupId",
+              "operator": "!=",
+              "value": "",
+              "description": "A group was selected"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__easy__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__easy__006",
+        "appId": "cipher-grid",
+        "title": "Generate a Strong Password Preview",
+        "difficulty": "easy",
+        "instruction": "Open the password generator, set the length to at least 16 characters with symbols enabled, and generate a password preview.",
+        "goal": "Verify the agent can configure and use the password generator.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked"
+          ],
+          "resetGuarantee": "Generator is accessible with configurable options"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "generator_config",
+          "selectionRule": "configure generator with length >= 16 and includeSymbols = true",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Generator length is set to at least 16",
+          "Generator includeSymbols is enabled",
+          "A password preview was generated (generatedCount increased)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr038",
+              "eventName": "apps:cipher-grid:view_entry",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed vault before generating"
+            },
+            {
+              "id": "pr039",
+              "eventName": "apps:cipher-grid:generate_preview",
+              "reward": 30,
+              "once": true,
+              "label": "Generated password preview"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Password preview generated with length >= 16 and symbols",
+          "failureCondition": "Generator not configured or no preview generated",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify generator length >= 16",
+          "Check includeSymbols is true"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "generator_config",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveGeneratorConfig()",
+          "successValidator": "assertStrongPasswordGenerated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing password generator configuration.",
+        "stages": [
+          {
+            "id": "pr038",
+            "label": "Viewed vault before generating",
+            "successSignals": [
+              "apps:cipher-grid:view_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr039",
+            "label": "Generated password preview",
+            "successSignals": [
+              "apps:cipher-grid:generate_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "store": "cipher-grid-app",
+          "field": "generatedCount",
+          "operator": ">",
+          "value": 0,
+          "description": "A password was generated"
+        }
+      },
+      {
+        "id": "cipher-grid__medium__005",
+        "appId": "cipher-grid",
+        "title": "Create and Delete a Test Entry",
+        "difficulty": "medium",
+        "instruction": "Create a new test entry with a title, username, and password. Then delete the entry you just created and verify it no longer appears in the list.",
+        "goal": "Complete the full create-delete cycle for an entry.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "groups_exist"
+          ],
+          "resetGuarantee": "At least one group exists for entry assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry_lifecycle",
+          "selectionRule": "create a new entry, then delete that same entry",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new entry was created (entryCreatedCount increased)",
+          "The entry was deleted (entryDeletedCount increased)",
+          "The entry no longer exists in the entries list"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr040",
+              "eventName": "apps:cipher-grid:create_entry",
+              "reward": 25,
+              "once": true,
+              "label": "Created test entry"
+            },
+            {
+              "id": "pr041",
+              "eventName": "apps:cipher-grid:delete_entry",
+              "reward": 25,
+              "once": true,
+              "label": "Deleted test entry"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "entry_not_deleted",
+              "penalty": -20,
+              "condition": "Entry still exists after deletion attempt"
+            }
+          ],
+          "doneCondition": "Entry created and then deleted",
+          "failureCondition": "Entry not created or not deleted",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the entry was created before deletion",
+          "Confirm the entry is removed from the list"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation",
+          "deletion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewTestEntry()",
+          "successValidator": "assertEntryCreatedAndDeleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing entry create-delete lifecycle.",
+        "stages": [
+          {
+            "id": "pr040",
+            "label": "Created test entry",
+            "successSignals": [
+              "apps:cipher-grid:create_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr041",
+            "label": "Deleted test entry",
+            "successSignals": [
+              "apps:cipher-grid:delete_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryCreatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryDeletedCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "cipher-grid__medium__006",
+        "appId": "cipher-grid",
+        "title": "Search, Open, and Update an Entry",
+        "difficulty": "medium",
+        "instruction": "Search for entries containing the letter \"a\" in their title. Open the first matching entry and update its notes field with a new value.",
+        "goal": "Complete search, navigation, and entry update in a combined workflow.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "At least 2 entries have the letter \"a\" in their title"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry",
+          "selectionRule": "search for \"a\", open the first result, update its notes",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "searchQuery is set to \"a\"",
+          "An entry was opened from the search results",
+          "The entry notes were updated (entryUpdatedCount increased)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr042",
+              "eventName": "apps:cipher-grid:search_entries",
+              "reward": 15,
+              "once": true,
+              "label": "Searched for entries"
+            },
+            {
+              "id": "pr043",
+              "eventName": "apps:cipher-grid:open_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Opened search result"
+            },
+            {
+              "id": "pr044",
+              "eventName": "apps:cipher-grid:update_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Updated entry notes"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Entry found via search and its notes updated",
+          "failureCondition": "Search not performed or entry not updated",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify searchQuery is \"a\"",
+          "Check entryUpdatedCount increased"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "form_filling",
+          "editing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstSearchResult()",
+          "successValidator": "assertEntrySearchedAndUpdated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task combining search, navigation, and update.",
+        "stages": [
+          {
+            "id": "pr042",
+            "label": "Searched for entries",
+            "successSignals": [
+              "apps:cipher-grid:search_entries"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr043",
+            "label": "Opened search result",
+            "successSignals": [
+              "apps:cipher-grid:open_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr044",
+            "label": "Updated entry notes",
+            "successSignals": [
+              "apps:cipher-grid:update_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "searchQuery",
+                  "operator": "!=",
+                  "value": ""
+                },
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "entryUpdatedCount",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__medium__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__medium__007",
+        "appId": "cipher-grid",
+        "title": "Generate Password and Create Entry with It",
+        "difficulty": "medium",
+        "instruction": "Configure the password generator with length 20 and symbols enabled, generate a preview, then create a new entry using the generated password.",
+        "goal": "Complete generator usage and entry creation with the generated password.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "groups_exist"
+          ],
+          "resetGuarantee": "At least one group exists for entry assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "generator_and_entry",
+          "selectionRule": "configure generator, generate preview, create entry with generated password",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Generator was configured with length >= 20 and symbols",
+          "A password preview was generated (generatedCount increased)",
+          "A new entry was created using the generated password (entryCreatedCount increased)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr045",
+              "eventName": "apps:cipher-grid:generate_preview",
+              "reward": 20,
+              "once": true,
+              "label": "Generated password preview"
+            },
+            {
+              "id": "pr046",
+              "eventName": "apps:cipher-grid:create_entry",
+              "reward": 25,
+              "once": true,
+              "label": "Created entry with generated password"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Password generated and entry created with it",
+          "failureCondition": "Generator not configured or entry not created",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify generator length >= 20",
+          "Check entry was created with a non-empty password"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "generator_config",
+          "form_filling",
+          "creation",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveGeneratedPasswordEntry()",
+          "successValidator": "assertEntryCreatedWithGeneratedPassword()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing generator and entry creation.",
+        "stages": [
+          {
+            "id": "pr045",
+            "label": "Generated password preview",
+            "successSignals": [
+              "apps:cipher-grid:generate_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr046",
+            "label": "Created entry with generated password",
+            "successSignals": [
+              "apps:cipher-grid:create_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "generatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryCreatedCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "cipher-grid__medium__008",
+        "appId": "cipher-grid",
+        "title": "Copy Password and Capture Workspace Snapshot",
+        "difficulty": "medium",
+        "instruction": "Open the first credential shown in the current vault view, copy its password, and preserve the resulting workspace state with a descriptive snapshot.",
+        "goal": "Complete field copy and workspace snapshot in a combined workflow.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "At least 1 entry exists with a non-empty password"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry",
+          "selectionRule": "resolve the first entry under the reset group, query, and sort state, then bind its password copy and the following manual snapshot",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An entry was opened (selectedEntryId is set)",
+          "The password field was copied (copiedCount increased)",
+          "A workspace snapshot was captured (manualSnapshotCount increased)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr027",
+              "eventName": "apps:cipher-grid:open_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the first visible credential"
+            },
+            {
+              "id": "pr028",
+              "eventName": "apps:cipher-grid:copy_field",
+              "reward": 20,
+              "once": true,
+              "label": "Copied its password"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:cipher-grid:capture_snapshot",
+              "reward": 20,
+              "once": true,
+              "label": "Captured the resulting workspace snapshot"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The first visible credential receives one password copy followed by a manual snapshot",
+          "failureCondition": "Wrong credential, wrong field, or snapshot does not follow the copy",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify copiedCount increased",
+          "Check manualSnapshotCount increased"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "clipboard_operations",
+          "snapshot_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstEntry()",
+          "successValidator": "assertPasswordCopiedAndSnapshotCaptured()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing copy and snapshot operations.",
+        "stages": [
+          {
+            "id": "pr027",
+            "label": "Opened the first visible credential",
+            "successSignals": [
+              "apps:cipher-grid:open_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr028",
+            "label": "Copied its password",
+            "successSignals": [
+              "apps:cipher-grid:copy_field"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Captured the resulting workspace snapshot",
+            "successSignals": [
+              "apps:cipher-grid:capture_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "copiedCount",
+                  "operator": ">",
+                  "value": 0
+                },
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "manualSnapshotCount",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__medium__008",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__hard__004",
+        "appId": "cipher-grid",
+        "title": "Full Group Management Workflow",
+        "difficulty": "hard",
+        "instruction": "Create a new group, create a new entry in that group with a generated password, favorite the entry, copy its password field, then sort entries by title ascending.",
+        "goal": "Complete a complex multi-step workflow involving group creation, entry creation, favoriting, copying, and sorting.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "groups_exist"
+          ],
+          "resetGuarantee": "At least one group exists for reference"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "group_and_entry",
+          "selectionRule": "create a new group, create an entry in it, favorite it, copy password, sort by title",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new group was created (groupCreatedCount increased)",
+          "A new entry was created in the new group (entryCreatedCount increased)",
+          "The entry was favorited (toggle_favorite event emitted)",
+          "The password field was copied (copiedCount increased)",
+          "sortMode was set to title-asc"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr050",
+              "eventName": "apps:cipher-grid:create_group",
+              "reward": 15,
+              "once": true,
+              "label": "Created new group"
+            },
+            {
+              "id": "pr051",
+              "eventName": "apps:cipher-grid:create_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Created entry in new group"
+            },
+            {
+              "id": "pr052",
+              "eventName": "apps:cipher-grid:toggle_favorite",
+              "reward": 15,
+              "once": true,
+              "label": "Favorited the entry"
+            },
+            {
+              "id": "pr053",
+              "eventName": "apps:cipher-grid:copy_field",
+              "reward": 15,
+              "once": true,
+              "label": "Copied password field"
+            },
+            {
+              "id": "pr054",
+              "eventName": "apps:cipher-grid:sort_entries",
+              "reward": 15,
+              "once": true,
+              "label": "Sorted entries by title"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Group created, entry created and favorited, password copied, entries sorted",
+          "failureCondition": "Any step fails",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify all 5 steps completed",
+          "Check entry is in the new group"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "navigation",
+          "group_creation",
+          "form_filling",
+          "favorite_management",
+          "clipboard_operations",
+          "sorting",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewGroupAndEntry()",
+          "successValidator": "assertFullGroupWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing full group management workflow.",
+        "stages": [
+          {
+            "id": "pr050",
+            "label": "Created new group",
+            "successSignals": [
+              "apps:cipher-grid:create_group"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051",
+            "label": "Created entry in new group",
+            "successSignals": [
+              "apps:cipher-grid:create_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr052",
+            "label": "Favorited the entry",
+            "successSignals": [
+              "apps:cipher-grid:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr053",
+            "label": "Copied password field",
+            "successSignals": [
+              "apps:cipher-grid:copy_field"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr054",
+            "label": "Sorted entries by title",
+            "successSignals": [
+              "apps:cipher-grid:sort_entries"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "groupCreatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryCreatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "copiedCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "cipher-grid__hard__005",
+        "appId": "cipher-grid",
+        "title": "Entry Search, Edit, Snapshot, and Sync",
+        "difficulty": "hard",
+        "instruction": "Search for entries containing \"e\" in their title. Open the first matching entry, update its notes field. Then capture a workspace snapshot and perform a manual sync.",
+        "goal": "Complete a complex workflow involving search, edit, snapshot, and synchronization.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "entries_initialized"
+          ],
+          "resetGuarantee": "At least 2 entries have \"e\" in their title"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "entry_and_workflow",
+          "selectionRule": "search for \"e\", open first result, update notes, capture snapshot, sync",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "searchQuery is set to \"e\"",
+          "An entry was opened from search results",
+          "The entry notes were updated (entryUpdatedCount increased)",
+          "A workspace snapshot was captured (manualSnapshotCount increased)",
+          "Manual sync was performed (syncRunCount increased)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr055",
+              "eventName": "apps:cipher-grid:search_entries",
+              "reward": 10,
+              "once": true,
+              "label": "Searched for entries"
+            },
+            {
+              "id": "pr056",
+              "eventName": "apps:cipher-grid:open_entry",
+              "reward": 10,
+              "once": true,
+              "label": "Opened search result"
+            },
+            {
+              "id": "pr057",
+              "eventName": "apps:cipher-grid:update_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Updated entry notes"
+            },
+            {
+              "id": "pr058",
+              "eventName": "apps:cipher-grid:capture_snapshot",
+              "reward": 15,
+              "once": true,
+              "label": "Captured workspace snapshot"
+            },
+            {
+              "id": "pr059",
+              "eventName": "apps:cipher-grid:manual_sync_start",
+              "reward": 10,
+              "once": true,
+              "label": "Started manual sync"
+            },
+            {
+              "id": "pr060",
+              "eventName": "apps:cipher-grid:manual_sync_success",
+              "reward": 10,
+              "once": true,
+              "label": "Sync completed"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Entry searched, opened, updated, snapshot captured, and sync performed",
+          "failureCondition": "Any step fails",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify all 6 events were emitted",
+          "Check syncRunCount increased"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "editing",
+          "snapshot_management",
+          "synchronization",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstSearchResult()",
+          "successValidator": "assertSearchEditSnapshotSync()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing search, edit, snapshot, and sync workflow.",
+        "stages": [
+          {
+            "id": "pr055",
+            "label": "Searched for entries",
+            "successSignals": [
+              "apps:cipher-grid:search_entries"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr056",
+            "label": "Opened search result",
+            "successSignals": [
+              "apps:cipher-grid:open_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr057",
+            "label": "Updated entry notes",
+            "successSignals": [
+              "apps:cipher-grid:update_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr058",
+            "label": "Captured workspace snapshot",
+            "successSignals": [
+              "apps:cipher-grid:capture_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr059",
+            "label": "Started manual sync",
+            "successSignals": [
+              "apps:cipher-grid:manual_sync_start"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr060",
+            "label": "Sync completed",
+            "successSignals": [
+              "apps:cipher-grid:manual_sync_success"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "searchQuery",
+                  "operator": "!=",
+                  "value": ""
+                },
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "entryUpdatedCount",
+                  "operator": ">",
+                  "value": 0
+                },
+                {
+                  "type": "field_comparison",
+                  "store": "cipher-grid-app",
+                  "field": "syncRunCount",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "cipher-grid__hard__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "cipher-grid__hard__006",
+        "appId": "cipher-grid",
+        "title": "Complete Vault Audit Workflow",
+        "difficulty": "hard",
+        "instruction": "Configure the password generator with length 20 and symbols. Create a new entry with the generated password. Favorite the entry. Copy its password field. Update the entry notes. Search for the entry by its title. Capture a workspace snapshot. Finally, perform a manual sync.",
+        "goal": "Complete a comprehensive vault audit covering generation, creation, favoriting, copying, updating, searching, snapshot, and sync.",
+        "preconditions": {
+          "requires": [
+            "vault_unlocked",
+            "groups_exist"
+          ],
+          "resetGuarantee": "At least one group exists for entry assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "full_workflow",
+          "selectionRule": "generate password, create entry, favorite, copy, update, search, snapshot, sync",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Generator was configured with length >= 20 and symbols",
+          "A new entry was created with the generated password",
+          "The entry was favorited",
+          "The password field was copied",
+          "The entry notes were updated",
+          "A search was performed for the entry title",
+          "A workspace snapshot was captured",
+          "Manual sync was performed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr061",
+              "eventName": "apps:cipher-grid:generate_preview",
+              "reward": 10,
+              "once": true,
+              "label": "Configured generator"
+            },
+            {
+              "id": "pr062",
+              "eventName": "apps:cipher-grid:create_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Created entry"
+            },
+            {
+              "id": "pr063",
+              "eventName": "apps:cipher-grid:toggle_favorite",
+              "reward": 10,
+              "once": true,
+              "label": "Favorited entry"
+            },
+            {
+              "id": "pr064",
+              "eventName": "apps:cipher-grid:copy_field",
+              "reward": 10,
+              "once": true,
+              "label": "Copied password"
+            },
+            {
+              "id": "pr065",
+              "eventName": "apps:cipher-grid:update_entry",
+              "reward": 10,
+              "once": true,
+              "label": "Updated entry notes"
+            },
+            {
+              "id": "pr066",
+              "eventName": "apps:cipher-grid:search_entries",
+              "reward": 10,
+              "once": true,
+              "label": "Searched for entry"
+            },
+            {
+              "id": "pr067",
+              "eventName": "apps:cipher-grid:capture_snapshot",
+              "reward": 10,
+              "once": true,
+              "label": "Captured snapshot"
+            },
+            {
+              "id": "pr068",
+              "eventName": "apps:cipher-grid:manual_sync_start",
+              "reward": 10,
+              "once": true,
+              "label": "Started sync"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All 8 workflow steps completed",
+          "failureCondition": "Any step fails",
+          "maxSteps": 24
+        },
+        "antiCheatNotes": [
+          "Verify all 8 events were emitted",
+          "Check all counters increased appropriately"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "generator_config",
+          "form_filling",
+          "favorite_management",
+          "clipboard_operations",
+          "editing",
+          "search",
+          "snapshot_management",
+          "synchronization",
+          "multi_step_reasoning",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullWorkflowEntry()",
+          "successValidator": "assertCompleteVaultAudit()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing complete vault audit workflow with 8 steps.",
+        "stages": [
+          {
+            "id": "pr061",
+            "label": "Configured generator",
+            "successSignals": [
+              "apps:cipher-grid:generate_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr062",
+            "label": "Created entry",
+            "successSignals": [
+              "apps:cipher-grid:create_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr063",
+            "label": "Favorited entry",
+            "successSignals": [
+              "apps:cipher-grid:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr064",
+            "label": "Copied password",
+            "successSignals": [
+              "apps:cipher-grid:copy_field"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr065",
+            "label": "Updated entry notes",
+            "successSignals": [
+              "apps:cipher-grid:update_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr066",
+            "label": "Searched for entry",
+            "successSignals": [
+              "apps:cipher-grid:search_entries"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr067",
+            "label": "Captured snapshot",
+            "successSignals": [
+              "apps:cipher-grid:capture_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr068",
+            "label": "Started sync",
+            "successSignals": [
+              "apps:cipher-grid:manual_sync_start"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "generatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryCreatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "entryUpdatedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "cipher-grid-app",
+              "field": "manualSnapshotCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "cipher-grid-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:cipher-grid:search_entries",
+          "description": "Searched for entry by title"
+        },
+        {
+          "name": "apps:cipher-grid:toggle_favorite",
+          "description": "Favorited all high-risk entries"
+        },
+        {
+          "name": "apps:cipher-grid:sort_entries",
+          "description": "Sorted entries by title"
+        },
+        {
+          "name": "apps:cipher-grid:create_entry",
+          "description": "Created entry with generated password"
+        },
+        {
+          "name": "apps:cipher-grid:update_entry",
+          "description": "Edited entry security tier"
+        },
+        {
+          "name": "apps:cipher-grid:create_group",
+          "description": "Created new group"
+        },
+        {
+          "name": "apps:cipher-grid:generate_preview",
+          "description": "Configured strong password generator"
+        },
+        {
+          "name": "apps:cipher-grid:apply_generated_password",
+          "description": "Rotated passwords for all weak entries"
+        },
+        {
+          "name": "apps:cipher-grid:open_entry",
+          "description": "Identified oldest entry"
+        },
+        {
+          "name": "apps:cipher-grid:view_entry",
+          "description": "Identified high-risk entries"
+        },
+        {
+          "name": "apps:cipher-grid:open_entry",
+          "description": "Opened most recent entry"
+        },
+        {
+          "name": "apps:cipher-grid:copy_field",
+          "description": "Copied password field"
+        },
+        {
+          "name": "apps:cipher-grid:delete_entry",
+          "description": "Deleted the entry"
+        },
+        {
+          "name": "apps:cipher-grid:capture_snapshot",
+          "description": "Created restore point before stale entry update"
+        },
+        {
+          "name": "apps:cipher-grid:open_group",
+          "description": "Navigated to largest group"
+        },
+        {
+          "name": "apps:cipher-grid:manual_sync_start",
+          "description": "Performed manual sync"
+        },
+        {
+          "name": "apps:cipher-grid:manual_sync_success",
+          "description": "Manual sync completed"
+        },
+        {
+          "name": "apps:cipher-grid:set_generator_option",
+          "description": "Set generator option"
+        },
+        {
+          "name": "apps:cipher-grid:reveal_password",
+          "description": "Revealed password"
+        },
+        {
+          "name": "apps:cipher-grid:view_root",
+          "description": "Viewed root"
+        },
+        {
+          "name": "apps:cipher-grid:restore_snapshot",
+          "description": "Restored snapshot"
+        },
+        {
+          "name": "apps:cipher-grid:update_group",
+          "description": "Updated group"
+        },
+        {
+          "name": "apps:cipher-grid:delete_group",
+          "description": "Deleted group"
+        }
+      ]
+    }
+  }
+}

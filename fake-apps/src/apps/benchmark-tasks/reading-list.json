@@ -1,0 +1,1181 @@
+{
+  "appId": "reading-list",
+  "appName": "Reading List",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "reading-list__easy__001",
+      "appId": "reading-list",
+      "title": "Add a New Book to the Library",
+      "difficulty": "easy",
+      "instruction": "Add a new book to your reading list with a title, author, and set its initial status to 'todo' (want to read). After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can create a new book entry with all required fields.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "Library is freshly loaded with random books"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "book_entry",
+        "selectionRule": "create a new book with any valid title and author, status defaults to todo",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new book exists in the books list that was not present before",
+        "The new book has a non-empty title",
+        "The new book has a non-empty author",
+        "The new book's status is 'todo'",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:reading-list:add_book",
+            "reward": 20,
+            "once": true,
+            "label": "Added new book"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:reading-list:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:reading-list:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "New book added to library with title, author, and todo status and result verified in detail view and list view",
+        "failureCondition": "Book was not added or any required field is empty",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the book was actually created and persists in the list",
+        "Check the status is 'todo', not another status"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewBookForm()",
+        "successValidator": "assertNewBookAdded()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing basic book creation.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "booksAddedByUser",
+        "value": 0,
+        "description": "The user has added at least one book"
+      }
+    },
+    {
+      "id": "reading-list__easy__002",
+      "appId": "reading-list",
+      "title": "Filter Books by Status",
+      "difficulty": "easy",
+      "instruction": "Navigate to the book list and apply a status filter to show only books that are currently being read (status 'reading'). Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can filter the book list by reading status.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "Library has books with at least 2 different statuses"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "status_filter",
+        "selectionRule": "select the status that has the minimum number of books assigned to it (least common status)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "filter state is set to a specific status (not 'all')",
+        "filteredBooks list contains only books matching the selected status",
+        "The selected status is the one with the fewest books",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:reading-list:apply_status_filter",
+            "reward": 15,
+            "once": true,
+            "label": "Applied status filter"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:reading-list:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:reading-list:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_status_selected",
+            "penalty": -10,
+            "condition": "Selected status is not the one with the minimum book count"
+          }
+        ],
+        "doneCondition": "Books filtered to show only the least common status and result verified in detail view and list view",
+        "failureCondition": "Filter not applied or wrong status selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the status selection is based on actual book status counts",
+        "Check filteredBooks only contains books of the selected status"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLeastCommonStatus()",
+        "successValidator": "assertFilteredBooksMatchStatus()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task testing status filtering with dynamic selection.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "readingStatusChangeCount",
+        "value": 0,
+        "description": "The user has changed a book status to reading"
+      }
+    },
+    {
+      "id": "reading-list__easy__003",
+      "appId": "reading-list",
+      "title": "Search for a Book by Title or Author",
+      "difficulty": "easy",
+      "instruction": "Use the search bar to find books whose title or author contains the most common first letter among all book titles. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can use search functionality with a dynamically determined search term.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "Library has books with varied title first letters"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "search_query",
+        "selectionRule": "count the first letter of every book title and select the letter with the highest frequency, then use it as the search keyword",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "search state is not empty and matches the most common first letter",
+        "At least one book is returned in the search results",
+        "searchHitCount is greater than 0",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:reading-list:perform_search",
+            "reward": 15,
+            "once": true,
+            "label": "Performed book search"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:reading-list:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:reading-list:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Search returns books whose titles start with the most common first letter and result verified in detail view and list view",
+        "failureCondition": "Search yields no results or search term does not match the most common first letter",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Do not accept hardcoded search terms",
+        "Verify the search term is dynamically computed from actual book titles"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "search",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostCommonBookTitleLetter()",
+        "successValidator": "assertSearchResultsMatchLetter()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Easy task testing search with dynamic target selection.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "progressUpdatedCount",
+        "value": 0,
+        "description": "The user has updated reading progress"
+      }
+    },
+    {
+      "id": "reading-list__medium__001",
+      "appId": "reading-list",
+      "title": "Mark a Book as Read and Rate It",
+      "difficulty": "medium",
+      "instruction": "Find the book with the highest reading progress, mark it as 'done' (completed), then give it a rating. The rating should be proportional to its progress: if progress is 100%, give 5 stars; otherwise give a rating based on the progress percentage. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test book status management and rating with dynamic calculation.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "At least 2 books exist with different progress values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "book",
+        "selectionRule": "select the book with the maximum progress value, set status to done, rate with 5 stars",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected book's status is now 'done'",
+        "The selected book's progress is 100%",
+        "The selected book's rating is 5",
+        "The selected book was the one with the highest progress before the operation",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:reading-list:identify_most_progressed",
+            "reward": 10,
+            "once": true,
+            "label": "Identified book with highest progress"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:reading-list:mark_book_done",
+            "reward": 15,
+            "once": true,
+            "label": "Marked book as done"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:reading-list:rate_book",
+            "reward": 15,
+            "once": true,
+            "label": "Rated completed book"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:reading-list:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:reading-list:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:reading-list:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_book_selected",
+            "penalty": -15,
+            "condition": "Selected book does not have the highest progress"
+          },
+          {
+            "name": "rating_not_five",
+            "penalty": -5,
+            "condition": "Rating is not 5 stars for a completed book"
+          }
+        ],
+        "doneCondition": "Most progressed book is marked done and rated 5 stars and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong book selected or status/rating not set correctly",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the selected book truly has the highest progress",
+        "Check status is 'done' and rating is exactly 5"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "status_management",
+        "rating"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostProgressedBook()",
+        "successValidator": "assertBookMarkedDoneAndRated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing progress-based book completion and rating.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "booksAddedByUser",
+        "value": 0,
+        "description": "The user has added at least one book"
+      }
+    },
+    {
+      "id": "reading-list__medium__002",
+      "appId": "reading-list",
+      "title": "Log a Reading Session for the Active Book",
+      "difficulty": "medium",
+      "instruction": "Navigate to the sessions view, select the book with the lowest reading progress as the active book, then log a reading session with a specific duration and a note. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test session logging with dynamic book selection based on progress.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "At least 2 books exist with different progress values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "book",
+        "selectionRule": "select the book with the minimum progress value (least read), set as active, then log a session",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "activeId is set to the book with the minimum progress",
+        "A new session was added to the sessions list for the active book",
+        "The session has a valid minutes value (at least 5)",
+        "The session has a non-empty note",
+        "The book's progress increased after the session",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:reading-list:select_least_progressed",
+            "reward": 10,
+            "once": true,
+            "label": "Selected least progressed book"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:reading-list:log_session",
+            "reward": 20,
+            "once": true,
+            "label": "Logged reading session"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:reading-list:verify_progress_increased",
+            "reward": 10,
+            "once": true,
+            "label": "Verified progress increased"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:reading-list:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:reading-list:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:reading-list:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_book_selected",
+            "penalty": -10,
+            "condition": "Active book is not the one with the minimum progress"
+          },
+          {
+            "name": "progress_not_increased",
+            "penalty": -10,
+            "condition": "Book progress did not increase after session"
+          }
+        ],
+        "doneCondition": "Reading session logged for least progressed book with note and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong book selected or session not properly logged",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the active book is the one with the lowest progress",
+        "Check a new session was actually added and progress increased"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "session_management",
+        "progress_tracking"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLeastProgressedBook()",
+        "successValidator": "assertSessionLoggedAndProgressIncreased()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing session logging with progress-based selection.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "booksAddedByUser",
+        "value": 0,
+        "description": "The user has added at least one book"
+      }
+    },
+    {
+      "id": "reading-list__medium__003",
+      "appId": "reading-list",
+      "title": "Sort Books by Rating and Write a Review",
+      "difficulty": "medium",
+      "instruction": "Sort the book list by rating in descending order. Select the highest-rated book, write a reading review for it with content and the same rating as the book's current rating. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test sorting by rating and review writing for the top-rated book.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "At least 2 books exist with ratings greater than 0"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "book",
+        "selectionRule": "sort books by rating descending, select the first book (highest rating), write a review with matching rating",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "sortBy state is set to 'rating'",
+        "A new review exists in the reviews list for the highest-rated book",
+        "The review's content is non-empty",
+        "The review's rating matches the book's current rating",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:reading-list:apply_rating_sort",
+            "reward": 10,
+            "once": true,
+            "label": "Applied rating sort"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:reading-list:select_top_rated",
+            "reward": 10,
+            "once": true,
+            "label": "Selected highest-rated book"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:reading-list:write_review",
+            "reward": 20,
+            "once": true,
+            "label": "Wrote reading review"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:reading-list:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:reading-list:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:reading-list:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_book_reviewed",
+            "penalty": -15,
+            "condition": "Review was not written for the highest-rated book"
+          },
+          {
+            "name": "rating_mismatch",
+            "penalty": -10,
+            "condition": "Review rating does not match the book's rating"
+          }
+        ],
+        "doneCondition": "Review written for highest-rated book with matching rating and changes verified in detail view, overview, and history log",
+        "failureCondition": "Sort not applied or wrong book reviewed",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the sort state actually changed to 'rating'",
+        "Check the review is for the highest-rated book with matching rating"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "comparison",
+        "review_writing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestRatedBook()",
+        "successValidator": "assertReviewWrittenForTopRated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task combining rating sort and review writing.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "booksAddedByUser",
+        "value": 0,
+        "description": "The user has added at least one book"
+      }
+    },
+    {
+      "id": "reading-list__medium__004",
+      "appId": "reading-list",
+      "title": "Set Weekly Reading Goal and Track Progress",
+      "difficulty": "medium",
+      "instruction": "Navigate to the settings or home view, set a new weekly reading goal in minutes (choose a value higher than the current goal). Then log at least one reading session and check whether the weekly goal progress percentage has increased. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test goal setting and progress tracking with session logging.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "Current weekly goal is set to a default value"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "goal_value",
+        "selectionRule": "set a new weekly goal that is at least 1.5 times the current goalMinutesWeekly value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "goalMinutesWeekly has been changed to a value at least 1.5x the original",
+        "A reading session was logged with a valid duration",
+        "weeklyGoalProgress percentage reflects the new session minutes against the new goal",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 55,
+        "progressRewards": [
+          {
+            "id": "pr013",
+            "eventName": "apps:reading-list:set_reading_goal",
+            "reward": 15,
+            "once": true,
+            "label": "Set new weekly reading goal"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:reading-list:log_reading_session",
+            "reward": 15,
+            "once": true,
+            "label": "Logged reading session"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:reading-list:check_goal_progress",
+            "reward": 10,
+            "once": true,
+            "label": "Checked goal progress"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:reading-list:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:reading-list:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:reading-list:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "goal_not_increased",
+            "penalty": -10,
+            "condition": "New goal is not at least 1.5x the original value"
+          },
+          {
+            "name": "no_session_logged",
+            "penalty": -10,
+            "condition": "No reading session was logged after goal change"
+          }
+        ],
+        "doneCondition": "Weekly goal set higher and at least one session logged with progress tracked and changes verified in detail view, overview, and history log",
+        "failureCondition": "Goal not increased or no session logged",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the new goal is at least 1.5x the original goalMinutesWeekly",
+        "Check a session was actually logged and progress reflects correctly"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "goal_setting",
+        "session_management",
+        "progress_tracking"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewReadingGoal()",
+        "successValidator": "assertGoalSetAndProgressTracked()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing goal setting and progress tracking.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "booksAddedByUser",
+        "value": 0,
+        "description": "The user has added at least one book"
+      }
+    },
+    {
+      "id": "reading-list__hard__001",
+      "appId": "reading-list",
+      "title": "Complete a Book Through Sessions with Milestones and Review",
+      "difficulty": "hard",
+      "instruction": "Find the book with the highest progress that is not yet marked as 'done'. Log multiple reading sessions for this book, each time increasing its progress. After the progress reaches or passes the 75% milestone, add a quote/excerpt from the book. Continue logging sessions until the progress reaches 100%, which should automatically mark the book as 'done'. Then rate the book 5 stars, write a reading review, and export a markdown summary of the book's quotes. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test complete book completion flow with milestone tracking, quote collection, automatic status change, and export.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "At least one book exists with progress between 50% and 90% that is not done"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "book",
+        "selectionRule": "select the book with the maximum progress among books not yet done, log sessions until 100%, then rate and review",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected book was the one with the highest progress among non-done books",
+        "Multiple sessions were logged (at least 2) for the selected book",
+        "A quote was added after progress reached 75% or more",
+        "The book's progress is now 100%",
+        "The book's status is automatically set to 'done'",
+        "The book's rating is 5",
+        "A review was written for the book",
+        "markdownExportCount increased by 1",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:reading-list:identify_most_progressed_undone",
+            "reward": 15,
+            "once": true,
+            "label": "Identified most progressed non-done book"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:reading-list:log_multiple_sessions",
+            "reward": 20,
+            "once": true,
+            "label": "Logged multiple reading sessions"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:reading-list:add_quote_at_milestone",
+            "reward": 15,
+            "once": true,
+            "label": "Added quote after 75% milestone"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:reading-list:complete_book",
+            "reward": 20,
+            "once": true,
+            "label": "Book progress reached 100% and marked done"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:reading-list:rate_and_review",
+            "reward": 20,
+            "once": true,
+            "label": "Rated and reviewed completed book"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:reading-list:export_markdown",
+            "reward": 15,
+            "once": true,
+            "label": "Exported markdown summary"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:reading-list:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:reading-list:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_book_targeted",
+            "penalty": -20,
+            "condition": "Selected book is not the most progressed non-done book"
+          },
+          {
+            "name": "no_quote_at_milestone",
+            "penalty": -15,
+            "condition": "No quote was added after progress reached 75%"
+          },
+          {
+            "name": "book_not_completed",
+            "penalty": -20,
+            "condition": "Book progress did not reach 100% and status not set to done"
+          }
+        ],
+        "doneCondition": "Most progressed book completed through sessions, quoted, rated, reviewed, and exported and final state verified on overview page and history log",
+        "failureCondition": "Any step in the completion flow fails",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the selected book was the most progressed non-done book",
+        "Check the quote was added only after progress passed 75%",
+        "Confirm the book's status auto-changed to 'done' at 100% progress"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "session_management",
+        "milestone_tracking",
+        "quote_management",
+        "rating",
+        "review_writing",
+        "export",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostProgressedUndoneBook()",
+        "successValidator": "assertCompleteBookFlowWithMilestones()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task covering full book completion with milestones and export.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "sessionsLoggedByUser",
+        "value": 0,
+        "description": "The user has logged at least one reading session"
+      }
+    },
+    {
+      "id": "reading-list__hard__002",
+      "appId": "reading-list",
+      "title": "Bulk Status Migration with Queue Strategy Application",
+      "difficulty": "hard",
+      "instruction": "Identify all books with status 'todo' (want to read). Sort them by priority ascending (highest priority first). Select the top 3 books by priority and bulk-move them to 'reading' status. Then apply the 'progress' queue strategy to reorder the entire book list. After reordering, log a reading session for the new first book in the sorted list and set it as the active book. Finally, check the ETA for the active book. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test bulk status management, queue strategy application, session logging, and ETA calculation.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "At least 3 books exist with status 'todo' and varying priorities"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "todo_books",
+        "selectionRule": "filter books by status 'todo', sort by priority ascending, select top 3, bulk move to 'reading', then apply progress queue strategy",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All 3 selected books were previously 'todo' status",
+        "The 3 selected books are now 'reading' status (highest priority ones)",
+        "bulkStatusMoveCount increased by 3",
+        "queueStrategy is set to 'progress'",
+        "The book list is now sorted by progress ascending",
+        "A session was logged for the first book in the progress-sorted list",
+        "The first book is now the active book (activeId matches)",
+        "ETA was viewed for the active book (etaViewedCount increased)",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr022",
+            "eventName": "apps:reading-list:identify_todo_books",
+            "reward": 10,
+            "once": true,
+            "label": "Identified all todo books"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:reading-list:sort_by_priority",
+            "reward": 10,
+            "once": true,
+            "label": "Sorted by priority"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:reading-list:bulk_move_to_reading",
+            "reward": 25,
+            "once": true,
+            "label": "Bulk moved top 3 to reading"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:reading-list:apply_progress_strategy",
+            "reward": 15,
+            "once": true,
+            "label": "Applied progress queue strategy"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:reading-list:log_session_for_first",
+            "reward": 20,
+            "once": true,
+            "label": "Logged session for first book in sorted list"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:reading-list:view_eta",
+            "reward": 15,
+            "once": true,
+            "label": "Viewed ETA for active book"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:reading-list:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:reading-list:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_books_moved",
+            "penalty": -20,
+            "condition": "Moved books are not the top 3 priority todo books"
+          },
+          {
+            "name": "strategy_not_applied",
+            "penalty": -10,
+            "condition": "Progress queue strategy was not applied"
+          },
+          {
+            "name": "wrong_active_book",
+            "penalty": -10,
+            "condition": "Active book is not the first in progress-sorted list"
+          }
+        ],
+        "doneCondition": "Top 3 priority todo books moved to reading, progress strategy applied, session logged and ETA viewed and final state verified on overview page and history log",
+        "failureCondition": "Any step in the bulk migration or strategy application fails",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify the 3 books moved were the highest priority todo books",
+        "Check the book list is actually sorted by progress after strategy application",
+        "Confirm the active book matches the first book in the progress-sorted list"
+      ],
+      "estimatedSteps": 17,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "sorting",
+        "bulk_operations",
+        "strategy_application",
+        "session_management",
+        "eta_calculation",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTop3PriorityTodoBooks()",
+        "successValidator": "assertBulkMoveAndStrategyApplied()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task testing bulk operations with queue strategy and session management.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "bulkStatusMoveCount",
+        "value": 0,
+        "description": "Bulk status move has been performed at least once"
+      }
+    },
+    {
+      "id": "reading-list__hard__003",
+      "appId": "reading-list",
+      "title": "Full Reading Lifecycle with Duplicate Merge, Sync, and Insights",
+      "difficulty": "hard",
+      "instruction": "First, check for and merge any duplicate books in the library (books with same title and author). Then add 2 new books with the same title and author as existing books (creating intentional duplicates). Run the duplicate merge again to remove them. After cleaning, apply the queue score strategy to reorder books by reading value. Select the top recommended book, log 2 reading sessions for it with different durations, add a quote, set a tag for the book, and pin it. View the monthly insights for the library. Finally, queue all operations to the sync queue and flush it, verifying the sync was completed. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complete reading lifecycle management involving duplicate detection, merge, queue scoring, session logging, quote management, tagging, pinning, insights, and sync operations.",
+      "preconditions": {
+        "requires": [
+          "library_initialized"
+        ],
+        "resetGuarantee": "Library has books that can be duplicated, sync queue is available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "lifecycle_flow",
+        "selectionRule": "merge duplicates first, create intentional duplicates, merge again, apply queue score, select top recommended book from currentRecommendation getter, then perform all operations on it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Initial merge was performed and mergedBookCount reflects the initial merge count",
+        "2 new books were added with duplicate titles/authors",
+        "Second merge removed the intentionally created duplicates",
+        "queueScoreRuns increased by 1 after applying queue score",
+        "The selected book matches the currentRecommendation getter result",
+        "At least 2 reading sessions were logged for the selected book",
+        "A quote was added for the selected book",
+        "A tag was set for the selected book",
+        "The selected book is pinned (its id is in pinned list)",
+        "monthly insights were viewed (insightsViewedCount increased)",
+        "Sync queue was flushed (syncFlushCount increased, syncQueue is empty)",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 160,
+        "progressRewards": [
+          {
+            "id": "pr028",
+            "eventName": "apps:reading-list:merge_initial_duplicates",
+            "reward": 15,
+            "once": true,
+            "label": "Merged initial duplicates"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:reading-list:create_intentional_duplicates",
+            "reward": 10,
+            "once": true,
+            "label": "Created intentional duplicate books"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:reading-list:merge_created_duplicates",
+            "reward": 15,
+            "once": true,
+            "label": "Merged created duplicates"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:reading-list:apply_queue_score",
+            "reward": 10,
+            "once": true,
+            "label": "Applied queue score strategy"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:reading-list:sessions_and_quote",
+            "reward": 25,
+            "once": true,
+            "label": "Logged sessions and added quote for top book"
+          },
+          {
+            "id": "pr033",
+            "eventName": "apps:reading-list:tag_and_pin",
+            "reward": 15,
+            "once": true,
+            "label": "Tagged and pinned the book"
+          },
+          {
+            "id": "pr034",
+            "eventName": "apps:reading-list:view_insights",
+            "reward": 15,
+            "once": true,
+            "label": "Viewed monthly insights"
+          },
+          {
+            "id": "pr035",
+            "eventName": "apps:reading-list:flush_sync_queue",
+            "reward": 20,
+            "once": true,
+            "label": "Flushed sync queue"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:reading-list:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:reading-list:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "duplicates_not_merged",
+            "penalty": -20,
+            "condition": "Intentional duplicates were not removed by second merge"
+          },
+          {
+            "name": "wrong_book_targeted",
+            "penalty": -15,
+            "condition": "Operations were not performed on the currentRecommendation book"
+          },
+          {
+            "name": "sync_not_flushed",
+            "penalty": -20,
+            "condition": "Sync queue was not flushed or still has pending items"
+          }
+        ],
+        "doneCondition": "Duplicates merged, queue score applied, top book managed with sessions/quote/tag/pin, insights viewed, sync flushed and final state verified on overview page and history log",
+        "failureCondition": "Any major step in the lifecycle fails",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify both merge operations actually removed duplicates",
+        "Check the selected book matches the currentRecommendation getter",
+        "Confirm the sync queue is empty after flush"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "duplicate_detection",
+        "merge_operations",
+        "strategy_application",
+        "session_management",
+        "quote_management",
+        "tag_management",
+        "pinning",
+        "insights",
+        "sync_operations",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDuplicateMergeAndLifecycleFlow()",
+        "successValidator": "assertCompleteReadingLifecycleWithSync()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task covering complete reading lifecycle with duplicate management and sync.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "sessionsLoggedByUser",
+        "value": 0,
+        "description": "The user has logged at least one reading session"
+      }
+    }
+  ]
+}

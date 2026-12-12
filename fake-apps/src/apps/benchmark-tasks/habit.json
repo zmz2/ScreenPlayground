@@ -1,0 +1,1162 @@
+{
+  "appId": "habit",
+  "appName": "Habit Tracker",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "habit__easy__001",
+      "appId": "habit",
+      "title": "Create a New Habit",
+      "difficulty": "easy",
+      "instruction": "Create a new habit with a name, a weekly target, and assign it to a group. Use any group that is not the default group. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can create a habit with all required fields and a non-default group.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "Habits list is freshly loaded with groups available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "group_assignment",
+        "selectionRule": "select any group that is not the most common group among existing habits (avoid the default)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new habit exists in the habits list that was not present before",
+        "The new habit has a non-empty name",
+        "The new habit has a target value greater than 0",
+        "The new habit's group is not the most common existing group",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:habit:create_habit",
+            "reward": 20,
+            "once": true,
+            "label": "Created new habit"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:habit:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:habit:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "default_group_used",
+            "penalty": -10,
+            "condition": "Habit was assigned to the most common/default group"
+          }
+        ],
+        "doneCondition": "New habit created with name, target, and non-default group and result verified in detail view and list view",
+        "failureCondition": "Habit creation fails or any required field is missing",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the habit was actually created and persists in the list",
+        "Check the group is not the most common existing group"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "group_selection"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNonDefaultGroup()",
+        "successValidator": "assertNewHabitCreated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing basic habit creation with group assignment.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "habits.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 habits exist (after creation)"
+      }
+    },
+    {
+      "id": "habit__easy__002",
+      "appId": "habit",
+      "title": "Complete a Habit Check-in",
+      "difficulty": "easy",
+      "instruction": "Find a habit that has not been completed today and mark it as done for today. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can identify an incomplete habit and perform a check-in.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "At least one habit exists that has doneToday set to false"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "habit",
+        "selectionRule": "select any habit where doneToday is false, preferring the one with the lowest current streak",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected habit's doneToday state changed from false to true",
+        "The habit's streak increased by at least 1",
+        "The check-in was recorded in the actionHistory",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:habit:complete_checkin",
+            "reward": 15,
+            "once": true,
+            "label": "Completed habit check-in"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:habit:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:habit:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "already_completed",
+            "penalty": -10,
+            "condition": "Attempted to check in a habit that was already done today"
+          }
+        ],
+        "doneCondition": "An incomplete habit has been checked in for today and result verified in detail view and list view",
+        "failureCondition": "No check-in occurred or wrong habit was selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the habit was not already done today before the check-in",
+        "Check the streak actually increased"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "state_reading",
+        "check_in"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveIncompleteHabitWithLowestStreak()",
+        "successValidator": "assertHabitCheckedIn()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing basic check-in capability.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "completedCheckins",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 check-ins completed"
+      }
+    },
+    {
+      "id": "habit__easy__003",
+      "appId": "habit",
+      "title": "View Today's Progress Overview",
+      "difficulty": "easy",
+      "instruction": "Navigate to the habit dashboard and read the count of habits completed today versus the total number of habits. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can navigate to the dashboard and read today's progress statistics.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "Habits list is loaded with some potentially done today"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "progress_stats",
+        "selectionRule": "read doneToday count and total habits count directly from store state",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Current page is the habit dashboard/index",
+        "The agent correctly reports the doneToday count matching the store getter",
+        "The agent correctly reports the total habits count matching habits.length",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 30,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:habit:view_dashboard",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed habit dashboard"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:habit:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:habit:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Agent correctly reports today's done count and total habits count and result verified in detail view and list view",
+        "failureCondition": "Agent navigates to wrong page or reports incorrect counts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the agent reads the actual stats, not hardcoded values",
+        "The counts vary per reset"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTodayProgressStats()",
+        "successValidator": "assertReportedStatsMatchStore()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Simple navigation and data reading task.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store",
+        "field": "reminderWindow",
+        "value": "not_empty",
+        "description": "Reminder window is set to a non-default value"
+      }
+    },
+    {
+      "id": "habit__medium__001",
+      "appId": "habit",
+      "title": "Check In All Incomplete Habits by Streak Priority",
+      "difficulty": "medium",
+      "instruction": "Identify all habits that have not been completed today. Complete them in order from the lowest streak to the highest streak, so that habits at risk of breaking their streak are prioritized. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test batch check-in capability with dynamic priority ordering based on streak data.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "At least 3 habits exist that have doneToday set to false with varying streaks"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "habit_set",
+        "selectionRule": "filter habits where doneToday is false, sort by streak ascending, check them in in that order",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All previously incomplete habits now have doneToday set to true",
+        "The check-ins were performed in ascending streak order",
+        "Each habit's streak was correctly updated after check-in",
+        "The actionHistory contains check-in entries for all previously incomplete habits",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:habit:identify_incomplete_habits",
+            "reward": 10,
+            "once": true,
+            "label": "Identified incomplete habits"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:habit:sort_by_streak",
+            "reward": 10,
+            "once": true,
+            "label": "Sorted by streak ascending"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:habit:batch_checkin",
+            "reward": 25,
+            "once": true,
+            "label": "Completed all check-ins in order"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:habit:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:habit:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:habit:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_batch",
+            "penalty": -15,
+            "condition": "Not all incomplete habits were checked in"
+          },
+          {
+            "name": "wrong_order",
+            "penalty": -10,
+            "condition": "Check-ins were not performed in ascending streak order"
+          }
+        ],
+        "doneCondition": "All previously incomplete habits are now checked in, in streak-priority order and changes verified in detail view, overview, and history log",
+        "failureCondition": "Any incomplete habit was missed or check-in order was wrong",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the check-in order matches ascending streak order",
+        "Check all previously incomplete habits are now done"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "sorting",
+        "batch_operations",
+        "check_in"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveIncompleteHabitsSortedByStreak()",
+        "successValidator": "assertAllIncompleteHabitsCheckedInOrder()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing batch check-in with streak-based prioritization.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "completedCheckins",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 check-ins completed"
+      }
+    },
+    {
+      "id": "habit__medium__002",
+      "appId": "habit",
+      "title": "Set a Habit as Today's Focus and Update Its Target",
+      "difficulty": "medium",
+      "instruction": "Find the habit with the longest current streak, set it as today's focus, and then increase its weekly target by 1. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test focus management and target modification based on streak analysis.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "At least 2 habits exist with different streak values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "habit",
+        "selectionRule": "select the habit with the maximum streak value, set as focus and increase its target by 1",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "focus state is set to the id of the habit with the longest streak",
+        "The focused habit's target value is 1 greater than its original target",
+        "The habit's name and other properties remain unchanged",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:habit:identify_longest_streak",
+            "reward": 15,
+            "once": true,
+            "label": "Identified habit with longest streak"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:habit:set_focus",
+            "reward": 10,
+            "once": true,
+            "label": "Set habit as today's focus"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:habit:update_target",
+            "reward": 15,
+            "once": true,
+            "label": "Increased weekly target"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:habit:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:habit:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:habit:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_habit_focused",
+            "penalty": -15,
+            "condition": "Focus was set on a habit that does not have the longest streak"
+          },
+          {
+            "name": "target_not_increased",
+            "penalty": -10,
+            "condition": "Target was not increased by exactly 1"
+          }
+        ],
+        "doneCondition": "Habit with longest streak is set as focus and its target increased by 1 and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong habit focused or target not updated correctly",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the focused habit truly has the longest streak",
+        "Check the target increased by exactly 1, not more or less"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "focus_management",
+        "target_modification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLongestStreakHabit()",
+        "successValidator": "assertFocusAndTargetUpdated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing streak-based focus selection and target modification.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "todayFocusHabitId"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "completedCheckins",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Focus habit set and check-in completed"
+      }
+    },
+    {
+      "id": "habit__medium__003",
+      "appId": "habit",
+      "title": "Apply a Template and Complete One Generated Habit",
+      "difficulty": "medium",
+      "instruction": "Navigate to the rituals or templates page and apply a habit template to generate new habits. After the template is applied, complete the check-in for the first newly generated habit. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test template application followed by immediate check-in of a generated habit.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "Templates are available (health, study, or focus types)"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "template",
+        "selectionRule": "select any available template type, apply it, then complete the first habit that was newly generated by that template",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "templateAppliedCount increased by 1",
+        "New habits were added to the habits list matching the template",
+        "The first newly generated habit has doneToday set to true",
+        "The templateAppliedCount event was emitted",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:habit:apply_template",
+            "reward": 20,
+            "once": true,
+            "label": "Applied habit template"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:habit:checkin_generated_habit",
+            "reward": 20,
+            "once": true,
+            "label": "Checked in first generated habit"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:habit:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:habit:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:habit:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_habit_checked",
+            "penalty": -15,
+            "condition": "Check-in was not performed on a habit generated by the template"
+          }
+        ],
+        "doneCondition": "Template applied and first generated habit checked in and changes verified in detail view, overview, and history log",
+        "failureCondition": "Template not applied or wrong habit checked in",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the checked-in habit was generated by the template, not a pre-existing one",
+        "Check templateAppliedCount actually increased"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "template_application",
+        "check_in",
+        "state_tracking"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTemplateAndGeneratedHabit()",
+        "successValidator": "assertTemplateAppliedAndHabitChecked()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing template application and immediate check-in.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "completedCheckins",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 check-ins completed"
+      }
+    },
+    {
+      "id": "habit__medium__004",
+      "appId": "habit",
+      "title": "Log a Fail Reason for an Incomplete Habit",
+      "difficulty": "medium",
+      "instruction": "Find a habit that has not been completed today, log a reason for why it was not completed, then view the fail reason statistics to see the most common failure reason across all habits. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test fail reason logging and statistics viewing for habit analysis.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "At least one habit exists with doneToday set to false"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "habit_and_reason",
+        "selectionRule": "select the incomplete habit with the highest streak (most at risk), log a descriptive fail reason, then view stats",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected habit is one that has doneToday set to false",
+        "The selected habit has the highest streak among all incomplete habits",
+        "A fail reason was recorded for the selected habit in failReasons",
+        "Fail reason statistics were viewed and topFailReason was computed",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 55,
+        "progressRewards": [
+          {
+            "id": "pr012",
+            "eventName": "apps:habit:identify_at_risk_habit",
+            "reward": 10,
+            "once": true,
+            "label": "Identified highest-streak incomplete habit"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:habit:log_fail_reason",
+            "reward": 15,
+            "once": true,
+            "label": "Logged fail reason"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:habit:view_fail_stats",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed fail reason statistics"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:habit:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:habit:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:habit:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_habit_selected",
+            "penalty": -10,
+            "condition": "Selected habit does not have the highest streak among incomplete habits"
+          },
+          {
+            "name": "fail_reason_empty",
+            "penalty": -10,
+            "condition": "Fail reason text is empty or not meaningful"
+          }
+        ],
+        "doneCondition": "Fail reason logged for highest-streak incomplete habit and stats viewed and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong habit selected or fail reason not recorded",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the selected habit is incomplete and has the highest streak among incomplete ones",
+        "Check the fail reason is actually stored in failReasons"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "comparison",
+        "fail_logging",
+        "statistics"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestStreakIncompleteHabit()",
+        "successValidator": "assertFailReasonLoggedAndStatsViewed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing fail reason management with streak-based prioritization.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "missReasonCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 miss reasons recorded"
+      }
+    },
+    {
+      "id": "habit__hard__001",
+      "appId": "habit",
+      "title": "Complete Weekly Challenge with All Checklist Items",
+      "difficulty": "hard",
+      "instruction": "Review the weekly challenge checklist. Complete each required checklist item: check in enough habits to meet the weekly target count, log at least one mood entry, and set a reminder window. After all checklist items are checked, submit the challenge. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test complete weekly challenge flow requiring multiple habit operations and challenge management.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "Challenge checklist exists with items: weekly check-ins, mood log, reminder window"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "challenge_completion",
+        "selectionRule": "complete the checklist items in order: first complete enough habits to meet weekTarget, then log mood, then set reminder window, finally submit",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The number of habits completed today meets or exceeds the challenge weekTarget",
+        "A mood entry was logged (moodLogs has at least one new entry)",
+        "The reminderWindow was set to a valid time range",
+        "All challenge checklist items have checked set to true",
+        "challenge.completed is set to true",
+        "The challenge submit event was emitted",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr015",
+            "eventName": "apps:habit:review_challenge_checklist",
+            "reward": 10,
+            "once": true,
+            "label": "Reviewed challenge checklist"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:habit:complete_required_checkins",
+            "reward": 25,
+            "once": true,
+            "label": "Completed required number of check-ins"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:habit:log_mood_entry",
+            "reward": 15,
+            "once": true,
+            "label": "Logged mood entry"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:habit:set_reminder_window",
+            "reward": 15,
+            "once": true,
+            "label": "Set reminder window"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:habit:submit_challenge",
+            "reward": 25,
+            "once": true,
+            "label": "Submitted weekly challenge"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:habit:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:habit:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "challenge_not_completed",
+            "penalty": -30,
+            "condition": "Challenge was submitted but not all checklist items were checked"
+          },
+          {
+            "name": "insufficient_checkins",
+            "penalty": -15,
+            "condition": "Number of check-ins does not meet the weekTarget"
+          },
+          {
+            "name": "no_mood_logged",
+            "penalty": -10,
+            "condition": "No mood entry was logged as required"
+          }
+        ],
+        "doneCondition": "All challenge checklist items completed and challenge submitted successfully and final state verified on overview page and history log",
+        "failureCondition": "Any checklist item not completed or challenge submission fails",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify all checklist items are actually checked before submission",
+        "Check the challenge.completed flag is set to true",
+        "Confirm enough check-ins were performed to meet the weekTarget"
+      ],
+      "estimatedSteps": 17,
+      "requiredCapabilities": [
+        "navigation",
+        "check_in",
+        "mood_logging",
+        "reminder_management",
+        "challenge_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveChallengeChecklistItems()",
+        "successValidator": "assertCompleteChallengeSubmission()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task testing complete weekly challenge lifecycle.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "stackCount",
+        "value": 0,
+        "description": "At least one habit has been added to a stack"
+      }
+    },
+    {
+      "id": "habit__hard__002",
+      "appId": "habit",
+      "title": "Habit Recovery: Analyze Failed Habits and Apply Recovery Wizard",
+      "difficulty": "hard",
+      "instruction": "Identify all habits that have not been checked in today and have a streak greater than 0 (at risk of breaking). For each at-risk habit, log a fail reason. Then view the fail reason statistics to determine the top failure reason. Run the recovery wizard to get a recovery suggestion. Apply the adaptive reminder adjustment based on the recovery suggestion. Finally, check in the habit that has the absolute highest streak among all at-risk habits. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test complex habit recovery workflow involving risk analysis, fail logging, statistics analysis, recovery wizard, and targeted check-in.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "At least 3 habits exist that are incomplete today with streak > 0"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "at_risk_habits",
+        "selectionRule": "filter habits where doneToday is false AND streak > 0, log fail reasons for all, then check in the one with the maximum streak",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All at-risk habits (incomplete with streak > 0) have fail reasons logged",
+        "Fail reason statistics were viewed and topFailReason is set",
+        "Recovery wizard was run (recoveryWizardRuns increased)",
+        "Adaptive reminder was applied (reminderWindow changed)",
+        "The habit with the highest streak among at-risk habits was checked in",
+        "That habit's doneToday is now true and streak increased",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr020",
+            "eventName": "apps:habit:identify_at_risk_habits",
+            "reward": 15,
+            "once": true,
+            "label": "Identified all at-risk habits"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:habit:log_all_fail_reasons",
+            "reward": 20,
+            "once": true,
+            "label": "Logged fail reasons for all at-risk habits"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:habit:view_fail_stats",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed fail reason statistics"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:habit:run_recovery_wizard",
+            "reward": 15,
+            "once": true,
+            "label": "Ran recovery wizard"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:habit:apply_adaptive_reminder",
+            "reward": 15,
+            "once": true,
+            "label": "Applied adaptive reminder"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:habit:checkin_highest_streak",
+            "reward": 25,
+            "once": true,
+            "label": "Checked in highest-streak at-risk habit"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:habit:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:habit:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_at_risk_habit",
+            "penalty": -20,
+            "condition": "Not all at-risk habits had fail reasons logged"
+          },
+          {
+            "name": "wrong_habit_checked",
+            "penalty": -20,
+            "condition": "The checked-in habit is not the one with the highest streak among at-risk habits"
+          },
+          {
+            "name": "recovery_not_applied",
+            "penalty": -10,
+            "condition": "Recovery wizard was not run or adaptive reminder not applied"
+          }
+        ],
+        "doneCondition": "All at-risk habits logged, recovery applied, highest-streak habit checked in and final state verified on overview page and history log",
+        "failureCondition": "Any analysis, logging, or check-in step fails",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify all at-risk habits (incomplete with streak > 0) had fail reasons logged",
+        "Check the final checked-in habit truly has the highest streak among at-risk habits",
+        "Confirm adaptive reminder was actually applied and reminderWindow changed"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "comparison",
+        "fail_logging",
+        "statistics",
+        "recovery_management",
+        "check_in",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveAtRiskHabitsAndHighestStreak()",
+        "successValidator": "assertCompleteHabitRecoveryWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task involving risk analysis, recovery workflow, and targeted intervention.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store",
+        "field": "challenge.completed",
+        "value": true,
+        "description": "Weekly challenge has been completed"
+      }
+    },
+    {
+      "id": "habit__hard__003",
+      "appId": "habit",
+      "title": "Create a Habit Stack, Build Insight Cards, and Apply Suggestions",
+      "difficulty": "hard",
+      "instruction": "Identify the group with the most habits. Create a habit stack for that group to link all its habits together. Then build insight cards based on current check-in data and fail reasons. View each insight card and apply its suggestion. After applying all suggestions, create a ritual with at least 3 steps. Complete the first step of the ritual and submit a reflection for it. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test advanced habit management involving group analysis, stack creation, insight generation and application, and ritual management.",
+      "preconditions": {
+        "requires": [
+          "habits_initialized"
+        ],
+        "resetGuarantee": "Habits are distributed across multiple groups with clear group sizes"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "largest_group",
+        "selectionRule": "count habits per group, select the group with maximum count, create stack for it, then build and apply all insight cards",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected group is the one with the most habits (matches groupStats)",
+        "A habit stack was created for the largest group (stackCount increased)",
+        "Insight cards were built (insightCards is not empty)",
+        "Each insight card was viewed (insightViewCount increased for each)",
+        "Each insight card's suggestion was applied (insightApplyCount matches card count)",
+        "A new ritual was created with at least 3 steps",
+        "The first ritual step was marked as done",
+        "A reflection was submitted for the ritual",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr026",
+            "eventName": "apps:habit:identify_largest_group",
+            "reward": 15,
+            "once": true,
+            "label": "Identified group with most habits"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:habit:create_habit_stack",
+            "reward": 20,
+            "once": true,
+            "label": "Created habit stack for largest group"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:habit:build_insight_cards",
+            "reward": 15,
+            "once": true,
+            "label": "Built insight cards"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:habit:apply_all_insights",
+            "reward": 25,
+            "once": true,
+            "label": "Viewed and applied all insight suggestions"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:habit:create_ritual",
+            "reward": 15,
+            "once": true,
+            "label": "Created ritual with 3+ steps"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:habit:complete_ritual_step",
+            "reward": 10,
+            "once": true,
+            "label": "Completed first ritual step"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:habit:submit_ritual_reflection",
+            "reward": 15,
+            "once": true,
+            "label": "Submitted ritual reflection"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:habit:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:habit:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_group_stacked",
+            "penalty": -20,
+            "condition": "Habit stack was not created for the group with the most habits"
+          },
+          {
+            "name": "insights_not_applied",
+            "penalty": -15,
+            "condition": "Not all insight cards had their suggestions applied"
+          },
+          {
+            "name": "ritual_incomplete",
+            "penalty": -15,
+            "condition": "Ritual was created but first step not completed or no reflection submitted"
+          }
+        ],
+        "doneCondition": "Largest group stacked, all insights applied, ritual created with first step done and reflection submitted and final state verified on overview page and history log",
+        "failureCondition": "Any step in the stack, insight, or ritual workflow fails",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify the habit stack was created for the group with the actual maximum habit count",
+        "Check all insight cards were both viewed and had their suggestions applied",
+        "Confirm the ritual has at least 3 steps and the first one is marked done"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "group_analysis",
+        "stack_creation",
+        "insight_management",
+        "ritual_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLargestGroupAndInsightFlow()",
+        "successValidator": "assertCompleteStackInsightRitualWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task covering stack creation, insight application, and ritual management.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "stackCount",
+        "value": 0,
+        "description": "At least one habit has been added to a stack"
+      }
+    }
+  ]
+}

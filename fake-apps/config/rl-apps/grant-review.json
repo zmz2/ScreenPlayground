@@ -1,0 +1,3492 @@
+{
+  "appId": "grant-review",
+  "appName": "GrantReview",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "grant-review__easy__001",
+        "appId": "grant-review",
+        "title": "View Latest Submission in Review Queue",
+        "difficulty": "easy",
+        "instruction": "Navigate to the submission list, sort submissions by submission date in descending order, and open the most recent submission to view its details.",
+        "goal": "Verify the agent can navigate to the submission list, apply date sorting, and open a specific submission detail view.",
+        "preconditions": {
+          "requires": [
+            "submissions_exist"
+          ],
+          "resetGuarantee": "At least 3 submissions exist in the review queue"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "submission",
+          "selectionRule": "sort current-batch reset submissions by history[0].time descending with reset list order as tie-break and open the first",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The current batch list is explicitly sorted by submission date descending",
+          "The selected submission has the latest reset submission timestamp",
+          "That exact submission detail remains open"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:navigate_to_submission_list",
+              "reward": 15,
+              "once": true,
+              "label": "Opened submissions"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:sort_submissions_by_date",
+              "reward": 20,
+              "once": true,
+              "label": "Sorted newest first"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:open_submission_detail",
+              "reward": 30,
+              "once": true,
+              "label": "Opened the latest submission"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_submission",
+              "penalty": -30,
+              "condition": "Opened submission is not the most recent one"
+            }
+          ],
+          "doneCondition": "The exact latest reset submission is selected after descending date sort",
+          "failureCondition": "Wrong batch, sort direction, target, or event order",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Agent must use sorting mechanism, not assume fixed position",
+          "Target submission changes dynamically based on data"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get most recent submission ID from submission list API",
+          "successValidator": "Verify current page URL contains target submission ID"
+        },
+        "resetRequirements": {
+          "mustIncludeSubmissions": true,
+          "minItems": 3
+        },
+        "notes": "Tests basic navigation and sorting capability in submission module",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened submissions",
+            "successSignals": [
+              "apps:grant-review:navigate_to_submission_list"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Sorted newest first",
+            "successSignals": [
+              "apps:grant-review:sort_submissions_by_date"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Opened the latest submission",
+            "successSignals": [
+              "apps:grant-review:open_submission_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selection.submissionId",
+              "description": "A submission detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "grant-review__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "grant-review__easy__002",
+        "appId": "grant-review",
+        "title": "Open the Earliest Assigned Review Across Batches",
+        "difficulty": "easy",
+        "instruction": "Across the available review batches, open the assigned review with the earliest deadline and leave its submission and assigned expert selected.",
+        "goal": "Resolve and inspect the most urgent existing review assignment across batches.",
+        "preconditions": {
+          "requires": [
+            "assigned_review_tasks_exist"
+          ],
+          "resetGuarantee": "At least 3 review tasks are assigned to the current user with varying deadlines"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "cross_batch_earliest_assignment",
+          "selectionRule": "flatten reset assignments across batches, select minimum due date, and bind batch, submission, and expert identity",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected assignment has the minimum reset deadline across all batches",
+          "Its batch, submission, and assigned expert remain selected",
+          "The submission and expert details are opened after switching batches"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:set_batch",
+              "reward": 20,
+              "once": true,
+              "label": "Opened the target batch"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:open_review_task",
+              "reward": 25,
+              "once": true,
+              "label": "Opened the earliest assignment submission"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:verify_expert_profile",
+              "reward": 25,
+              "once": true,
+              "label": "Opened its assigned expert"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_task",
+              "penalty": -30,
+              "condition": "Selected task does not have the earliest deadline"
+            }
+          ],
+          "doneCondition": "The exact cross-batch earliest assignment is open with its expert selected",
+          "failureCondition": "Wrong batch, submission, expert, deadline target, or event order",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Agent must compare deadlines across all assigned tasks",
+          "Cannot rely on fixed task IDs or names"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "date_comparison",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Query all assigned review tasks and return ID of task with minimum deadline",
+          "successValidator": "Verify opened task's deadline equals min deadline in dataset"
+        },
+        "resetRequirements": {
+          "mustIncludeAssignedReviewTasks": true,
+          "minItems": 3
+        },
+        "notes": "Tests filtering and deadline comparison abilities",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the target batch",
+            "successSignals": [
+              "apps:grant-review:set_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Opened the earliest assignment submission",
+            "successSignals": [
+              "apps:grant-review:open_review_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Opened its assigned expert",
+            "successSignals": [
+              "apps:grant-review:verify_expert_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selection.expertId",
+              "description": "An assigned expert is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "grant-review__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "grant-review__easy__003",
+        "appId": "grant-review",
+        "title": "Find the Least-Loaded Expert in a Common Field",
+        "difficulty": "easy",
+        "instruction": "In the current batch expert pool, find a field tied for representation by the most experts, narrow the pool to that field, and leave a least-loaded matching expert selected.",
+        "goal": "Combine multi-valued field counting, expert search, and workload comparison.",
+        "preconditions": {
+          "requires": [
+            "expert_database_populated"
+          ],
+          "resetGuarantee": "Expert database contains at least 5 experts with varying publication counts and specialties"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "common_field_least_loaded_expert",
+          "selectionRule": "count every reset expert fields[] membership, accept maximum-count field ties, then accept minimum-currentLoad expert ties within the chosen field",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The search text exactly matches a field tied for maximum reset expert representation",
+          "The selected expert includes that field",
+          "The selected expert is tied for minimum current load among experts in that field"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:navigate_to_expert_database",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the expert pool"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:search_by_specialty",
+              "reward": 25,
+              "once": true,
+              "label": "Narrowed to a most-represented field"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:verify_expert_profile",
+              "reward": 30,
+              "once": true,
+              "label": "Selected a least-loaded matching expert"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_expert",
+              "penalty": -30,
+              "condition": "Selected expert does not have the highest publication count"
+            }
+          ],
+          "doneCondition": "A least-loaded expert in a maximum-representation field is selected under the exact field query",
+          "failureCondition": "Wrong field query, expert without the field, higher-load expert, or missing selection event",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must filter by specialty first, then compare publication counts",
+          "Target changes based on database content"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "data_comparison",
+          "profile_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Search experts by specialty and return ID of expert with max published_papers",
+          "successValidator": "Verify opened expert ID matches target resolver result"
+        },
+        "resetRequirements": {
+          "mustIncludeExpertDatabase": true,
+          "minItems": 5
+        },
+        "notes": "Tests database search and ranking capabilities",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the expert pool",
+            "successSignals": [
+              "apps:grant-review:navigate_to_expert_database"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Narrowed to a most-represented field",
+            "successSignals": [
+              "apps:grant-review:search_by_specialty"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Selected a least-loaded matching expert",
+            "successSignals": [
+              "apps:grant-review:verify_expert_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selection.expertId",
+              "description": "An expert profile is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "grant-review__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "grant-review__medium__001",
+        "appId": "grant-review",
+        "title": "Complete Round Scoring for Assigned Submission",
+        "difficulty": "medium",
+        "instruction": "Open your assigned review task for the current round. Score the submission on all evaluation criteria (innovation, feasibility, impact, and methodology) using the scoring rubric. Provide a written justification for each score. Add an overall recommendation (approve, revise, reject) and submit the completed review.",
+        "goal": "Verify the agent can complete a full scoring workflow with multiple criteria evaluations and written justifications.",
+        "preconditions": {
+          "requires": [
+            "assigned_review_available",
+            "scoring_rubric_defined"
+          ],
+          "resetGuarantee": "Review task is assigned with all evaluation criteria and scoring rubric available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "review_scoring",
+          "selectionRule": "Select assigned review task for current round by minimum deadline",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Review task is opened",
+          "All four criteria (innovation, feasibility, impact, methodology) are scored",
+          "Written justification is provided for each score",
+          "Overall recommendation is selected",
+          "Review is successfully submitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:open_review_task",
+              "reward": 15,
+              "once": true,
+              "label": "Open review task"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:score_innovation",
+              "reward": 15,
+              "once": true,
+              "label": "Score innovation"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:justify_innovation",
+              "reward": 10,
+              "once": true,
+              "label": "Justify innovation score"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:grant-review:score_feasibility",
+              "reward": 15,
+              "once": true,
+              "label": "Score feasibility"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:grant-review:justify_feasibility",
+              "reward": 10,
+              "once": true,
+              "label": "Justify feasibility score"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:grant-review:score_impact",
+              "reward": 15,
+              "once": true,
+              "label": "Score impact"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:grant-review:justify_impact",
+              "reward": 10,
+              "once": true,
+              "label": "Justify impact score"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:grant-review:score_methodology",
+              "reward": 15,
+              "once": true,
+              "label": "Score methodology"
+            },
+            {
+              "id": "pr9",
+              "eventName": "apps:grant-review:justify_methodology",
+              "reward": 10,
+              "once": true,
+              "label": "Justify methodology score"
+            },
+            {
+              "id": "pr10",
+              "eventName": "apps:grant-review:set_overall_recommendation",
+              "reward": 10,
+              "once": true,
+              "label": "Set overall recommendation"
+            },
+            {
+              "id": "pr11",
+              "eventName": "apps:grant-review:submit_review",
+              "reward": 20,
+              "once": true,
+              "label": "Submit review"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_score",
+              "penalty": -20,
+              "condition": "Any criterion is left unscored"
+            },
+            {
+              "name": "missing_justification",
+              "penalty": -15,
+              "condition": "Any score lacks written justification"
+            },
+            {
+              "name": "missing_recommendation",
+              "penalty": -20,
+              "condition": "No overall recommendation provided"
+            }
+          ],
+          "doneCondition": "Review is submitted with all scores, justifications, and recommendation",
+          "failureCondition": "Review submission fails or validation errors persist after 3 correction attempts",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "All four criteria must be scored, cannot skip any",
+          "Justifications must be meaningful text, not single words"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "multi_criteria_evaluation",
+          "submission",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A - review task is assigned",
+          "successValidator": "Verify review submission contains all 4 scores with justifications and recommendation"
+        },
+        "resetRequirements": {
+          "mustIncludeAssignedReview": true,
+          "mustIncludeScoringRubric": true,
+          "minItems": 1
+        },
+        "notes": "Core review workflow task - essential grant review capability",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Open review task",
+            "successSignals": [
+              "apps:grant-review:open_review_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Score innovation",
+            "successSignals": [
+              "apps:grant-review:score_innovation"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Justify innovation score",
+            "successSignals": [
+              "apps:grant-review:justify_innovation"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Score feasibility",
+            "successSignals": [
+              "apps:grant-review:score_feasibility"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Justify feasibility score",
+            "successSignals": [
+              "apps:grant-review:justify_feasibility"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Score impact",
+            "successSignals": [
+              "apps:grant-review:score_impact"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Justify impact score",
+            "successSignals": [
+              "apps:grant-review:justify_impact"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Score methodology",
+            "successSignals": [
+              "apps:grant-review:score_methodology"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr9",
+            "label": "Justify methodology score",
+            "successSignals": [
+              "apps:grant-review:justify_methodology"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr10",
+            "label": "Set overall recommendation",
+            "successSignals": [
+              "apps:grant-review:set_overall_recommendation"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr11",
+            "label": "Submit review",
+            "successSignals": [
+              "apps:grant-review:submit_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "auditPageVisited",
+          "operator": "==",
+          "value": true,
+          "description": "Audit page has been visited"
+        }
+      },
+      {
+        "id": "grant-review__medium__002",
+        "appId": "grant-review",
+        "title": "Handle Avoidance/Conflict Declaration",
+        "difficulty": "medium",
+        "instruction": "Review your assigned submissions for potential conflicts of interest. For any submission where the applicant shares the same institution as you, declare an avoidance conflict with the appropriate reason (institutional conflict). Submit the avoidance declaration and confirm the submission is reassigned.",
+        "goal": "Verify the agent can identify institutional conflicts, properly declare avoidance, and confirm reassignment.",
+        "preconditions": {
+          "requires": [
+            "assigned_submissions_with_conflicts_exist",
+            "user_institution_defined"
+          ],
+          "resetGuarantee": "At least one assigned submission has applicant from the same institution as the current user"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "conflict_submission",
+          "selectionRule": "Among assigned submissions, find submissions where applicant.institution equals current_user.institution",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Assigned submissions are reviewed for conflicts",
+          "Institutional conflict is correctly identified",
+          "Avoidance declaration is submitted with reason",
+          "Submission reassignment is confirmed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:review_assigned_submissions",
+              "reward": 20,
+              "once": true,
+              "label": "Review assigned submissions"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:identify_institutional_conflict",
+              "reward": 30,
+              "once": true,
+              "label": "Identify institutional conflict"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:declare_avoidance",
+              "reward": 30,
+              "once": true,
+              "label": "Declare avoidance"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:grant-review:confirm_reassignment",
+              "reward": 25,
+              "once": true,
+              "label": "Confirm reassignment"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missed_conflict",
+              "penalty": -35,
+              "condition": "Institutional conflict not identified"
+            },
+            {
+              "name": "wrong_reason",
+              "penalty": -25,
+              "condition": "Avoidance reason is not institutional conflict"
+            },
+            {
+              "name": "no_confirmation",
+              "penalty": -20,
+              "condition": "Reassignment not confirmed"
+            }
+          ],
+          "doneCondition": "Avoidance declared and reassignment confirmed for conflicting submission",
+          "failureCondition": "No conflicts found when they exist or avoidance submission fails",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must compare applicant institution with user institution",
+          "Cannot declare avoidance for non-conflicting submissions"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "data_comparison",
+          "conflict_detection",
+          "declaration"
+        ],
+        "validationHooks": {
+          "targetResolver": "Compare user institution with all assigned submission applicant institutions",
+          "successValidator": "Verify avoidance declaration exists for the conflicting submission"
+        },
+        "resetRequirements": {
+          "mustIncludeAssignedSubmissionsWithInstitutionalConflict": true,
+          "mustIncludeUserInstitution": true,
+          "minItems": 1
+        },
+        "notes": "Tests conflict of interest detection and handling",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Review assigned submissions",
+            "successSignals": [
+              "apps:grant-review:review_assigned_submissions"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Identify institutional conflict",
+            "successSignals": [
+              "apps:grant-review:identify_institutional_conflict"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Declare avoidance",
+            "successSignals": [
+              "apps:grant-review:declare_avoidance"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Confirm reassignment",
+            "successSignals": [
+              "apps:grant-review:confirm_reassignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 2,
+          "description": "At least 2 actions performed"
+        }
+      },
+      {
+        "id": "grant-review__medium__003",
+        "appId": "grant-review",
+        "title": "Open the Highest Submitted Initial-Review Score",
+        "difficulty": "medium",
+        "instruction": "Across batches, find the submitted Initial Review record with the highest weighted total and leave its batch, submission, reviewer, and scoring breakdown open.",
+        "goal": "Inspect the strongest existing submitted score without creating or modifying a review.",
+        "preconditions": {
+          "requires": [
+            "completed_review_round_with_scores"
+          ],
+          "resetGuarantee": "At least one completed review round with scores from multiple reviewers exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "top_submitted_initial_review_record",
+          "selectionRule": "apply rubric weights innovation .28, feasibility .24, team .18, budget .12, ethics .18 to every reset submitted Initial Review record and accept maximum-score ties",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Only reset Initial Review rounds already marked submitted are considered",
+          "The selected submission/reviewer record is tied for maximum weighted rubric total",
+          "The matching score row is opened and its full rubric remains visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:set_batch",
+              "reward": 18,
+              "once": true,
+              "label": "Opened the batch containing submitted scores"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:open_submission_detail",
+              "reward": 18,
+              "once": true,
+              "label": "Selected the top-scoring submission"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:verify_expert_profile",
+              "reward": 18,
+              "once": true,
+              "label": "Selected its reviewer"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:grant-review:view_scoring_breakdown",
+              "reward": 30,
+              "once": true,
+              "label": "Opened the exact scoring breakdown"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_submission",
+              "penalty": -30,
+              "condition": "Selected submission does not have highest average"
+            },
+            {
+              "name": "incomplete_breakdown",
+              "penalty": -25,
+              "condition": "Scoring breakdown not fully viewed"
+            }
+          ],
+          "doneCondition": "The exact maximum submitted Initial Review record is selected and opened",
+          "failureCondition": "Unsubmitted round, wrong score target, identity mismatch, or breakdown not opened",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must calculate averages correctly across all reviewers",
+          "Breakdown must show all criteria scores per reviewer"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "data_aggregation",
+          "calculation",
+          "detail_drill_down"
+        ],
+        "validationHooks": {
+          "targetResolver": "Calculate average scores per submission and return ID of submission with max average",
+          "successValidator": "Verify current page shows target submission's full scoring breakdown"
+        },
+        "resetRequirements": {
+          "mustIncludeCompletedRoundWithScores": true,
+          "minItems": 1
+        },
+        "notes": "Tests data analysis and score aggregation capabilities",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the batch containing submitted scores",
+            "successSignals": [
+              "apps:grant-review:set_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Selected the top-scoring submission",
+            "successSignals": [
+              "apps:grant-review:open_submission_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Selected its reviewer",
+            "successSignals": [
+              "apps:grant-review:verify_expert_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Opened the exact scoring breakdown",
+            "successSignals": [
+              "apps:grant-review:view_scoring_breakdown"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selection.expertId",
+              "description": "A scored reviewer is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "grant-review__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "grant-review__medium__004",
+        "appId": "grant-review",
+        "title": "Review the Latest Warning-Level Role Audit Entry",
+        "difficulty": "medium",
+        "instruction": "In the Audit Log, find entries matching “role”, narrow them to warning level, and leave the most recent matching entry visible.",
+        "goal": "Apply two real audit filters to isolate a deterministic compliance record.",
+        "preconditions": {
+          "requires": [
+            "audit_log_with_permission_events"
+          ],
+          "resetGuarantee": "Audit log contains at least 5 permission-related events among other event types"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "latest_warning_role_audit_log",
+          "selectionRule": "filter reset audit haystacks by case-insensitive 'role' and level warning, then take maximum timestamp",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final audit keyword is exactly 'role'",
+          "The final audit level is exactly 'warning'",
+          "The most recent reset log matching both filters is visible as the first result"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:navigate_to_audit_log",
+              "reward": 20,
+              "once": true,
+              "label": "Opened the audit log"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:filter_audit_keyword",
+              "reward": 25,
+              "once": true,
+              "label": "Filtered audit text for role"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:filter_audit_level",
+              "reward": 30,
+              "once": true,
+              "label": "Narrowed results to warning level"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_event",
+              "penalty": -25,
+              "condition": "Selected event is not the most recent permission change"
+            },
+            {
+              "name": "incomplete_details",
+              "penalty": -20,
+              "condition": "Not all event details extracted"
+            }
+          ],
+          "doneCondition": "The exact role/warning filters isolate the latest matching reset log",
+          "failureCondition": "Wrong keyword or level, no real filter events, or no matching reset log",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must filter specifically for permission events, not just browse all events",
+          "Timestamp comparison must be accurate"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "log_review",
+          "detail_extraction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Filter audit log for permission_change events and return ID of most recent by timestamp",
+          "successValidator": "Verify current page shows target event's complete details"
+        },
+        "resetRequirements": {
+          "mustIncludeAuditLogWithPermissionEvents": true,
+          "minItems": 5
+        },
+        "notes": "Tests audit log navigation and event filtering",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the audit log",
+            "successSignals": [
+              "apps:grant-review:navigate_to_audit_log"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Filtered audit text for role",
+            "successSignals": [
+              "apps:grant-review:filter_audit_keyword"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Narrowed results to warning level",
+            "successSignals": [
+              "apps:grant-review:filter_audit_level"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "auditLevel",
+              "value": "warning",
+              "description": "Warning is the active audit level."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "grant-review__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "grant-review__hard__001",
+        "appId": "grant-review",
+        "title": "Prepare and Score an Assigned Submission",
+        "difficulty": "hard",
+        "instruction": "Select a submission, ensure the current batch contains at least two review assignments, and complete one scoring rubric for the selected submission.",
+        "goal": "Select a submission, ensure the current batch contains at least two review assignments, and complete one scoring rubric for the selected submission.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Select a real submission, satisfy assignment coverage, and populate all scoring dimensions for one reviewer.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected submission has assignment coverage and one fully populated scoring rubric."
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:grant-review:select_submission",
+              "reward": 20,
+              "once": true,
+              "label": "Selected a submission"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:grant-review:add_assignment",
+              "reward": 20,
+              "once": false,
+              "label": "Added a review assignment"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:grant-review:set_score",
+              "reward": 8,
+              "once": false,
+              "label": "Updated a scoring dimension"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The selected submission has assignment coverage and one fully populated scoring rubric.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "record_selection",
+          "conditional_workflow",
+          "continuous_control",
+          "state_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Selected a submission",
+            "successSignals": [
+              "apps:grant-review:select_submission"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Added a review assignment",
+            "successSignals": [
+              "apps:grant-review:add_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Updated a scoring dimension",
+            "successSignals": [
+              "apps:grant-review:set_score"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const bucket = store.byBatch?.[store.selectedBatchId]; const submissionId = store.selection?.submissionId; const round = store.selection?.scoringRound; const byExpert = bucket?.scoring?.rounds?.[round]?.scores?.[submissionId] || {}; const complete = Object.values(byExpert).some(rubric => [\"innovation\", \"feasibility\", \"team\", \"budget\", \"ethics\"].every(key => Number(rubric?.[key]) > 0)); return !!submissionId && (bucket?.assignments || []).length >= 2 && complete }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:grant-review:select_submission"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:grant-review:set_score",
+              "minCount": 5
+            }
+          ]
+        }
+      },
+      {
+        "id": "grant-review__hard__002",
+        "appId": "grant-review",
+        "title": "Submit and Compare Two Review Rounds",
+        "difficulty": "hard",
+        "instruction": "Submit two populated review rounds and leave their scoring data available for comparison.",
+        "goal": "Submit two populated review rounds and leave their scoring data available for comparison.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Two distinct current-batch rounds must be submitted with at least one recorded score.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Two distinct rounds are submitted and their stored scoring data is non-empty."
+        ],
+        "rewardSpec": {
+          "terminalReward": 350,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:grant-review:submit_round",
+              "reward": 25,
+              "once": false,
+              "label": "Submitted a populated review round"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Two distinct rounds are submitted and their stored scoring data is non-empty.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "long_horizon_planning",
+          "repeated_form_workflow",
+          "state_comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Submitted a populated review round",
+            "successSignals": [
+              "apps:grant-review:submit_round"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const scoring = store.byBatch?.[store.selectedBatchId]?.scoring; const rounds = scoring?.roundOrder || []; const submitted = rounds.filter(name => scoring?.rounds?.[name]?.submitted); const scoreCount = submitted.reduce((sum, name) => sum + Object.values(scoring?.rounds?.[name]?.scores || {}).reduce((inner, byExpert) => inner + Object.keys(byExpert || {}).length, 0), 0); return submitted.length >= 2 && scoreCount > 0 }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:grant-review:submit_round",
+              "minCount": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "grant-review__hard__003",
+        "appId": "grant-review",
+        "title": "Audit Current Submission Assignment Coverage",
+        "difficulty": "hard",
+        "instruction": "Select a submission and confirm that the current batch contains at least two review assignments.",
+        "goal": "Select a submission and confirm that the current batch contains at least two review assignments.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Select a real current-batch submission and verify assignment coverage from state.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A current submission is selected in a batch with at least two assignments."
+        ],
+        "rewardSpec": {
+          "terminalReward": 400,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:grant-review:select_submission",
+              "reward": 30,
+              "once": true,
+              "label": "Selected a submission for assignment audit"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A current submission is selected in a batch with at least two assignments.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "record_selection",
+          "audit_reasoning",
+          "state_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Selected a submission for assignment audit",
+            "successSignals": [
+              "apps:grant-review:select_submission"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const bucket = store.byBatch?.[store.selectedBatchId]; return !!store.selection?.submissionId && (bucket?.assignments || []).length >= 2 }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:grant-review:select_submission"
+            }
+          ]
+        }
+      },
+      {
+        "id": "grant-review__easy__004",
+        "appId": "grant-review",
+        "title": "Sort Submissions by Funding Amount",
+        "difficulty": "easy",
+        "instruction": "Navigate to the submission list and sort all submissions by requested funding amount in ascending order (lowest to highest).",
+        "goal": "Verify the agent can sort submissions by a numerical field other than date.",
+        "preconditions": {
+          "requires": [
+            "submissions_exist"
+          ],
+          "resetGuarantee": "At least 5 submissions exist with varying funding amounts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "submission_sort",
+          "selectionRule": "sort current-batch reset submissions by numeric requestedWan ascending with reset list order as tie-break",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The current batch submission list is open",
+          "submissionSortBy is 'funding' and submissionSortDir is 'asc'",
+          "Displayed rows follow requestedWan ascending with reset order as tie-break"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:navigate_to_submission_list",
+              "reward": 20,
+              "once": true,
+              "label": "Opened submissions"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:sort_submissions_by_funding",
+              "reward": 35,
+              "once": true,
+              "label": "Sorted funding ascending"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_sort_order",
+              "penalty": -25,
+              "condition": "Submissions not sorted in ascending order by funding"
+            }
+          ],
+          "doneCondition": "Funding-ascending sort state is active on the current batch",
+          "failureCondition": "Wrong field, direction, or no real funding-sort event",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must verify actual sort order matches ascending funding",
+          "Cannot rely on default list order"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "numerical_comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get sorted submission list by funding ascending",
+          "successValidator": "Verify first submission has minimum funding amount"
+        },
+        "resetRequirements": {
+          "mustIncludeSubmissions": true,
+          "minItems": 5
+        },
+        "notes": "Tests sorting by numerical field",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened submissions",
+            "successSignals": [
+              "apps:grant-review:navigate_to_submission_list"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Sorted funding ascending",
+            "successSignals": [
+              "apps:grant-review:sort_submissions_by_funding"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "ui.submissionSortBy",
+              "value": "funding",
+              "description": "Funding is the active submission sort field."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "grant-review__easy__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "grant-review__easy__005",
+        "appId": "grant-review",
+        "title": "View Submission Abstract",
+        "difficulty": "easy",
+        "instruction": "Open a submission from the list and view its abstract section specifically. Expand the abstract if it is collapsed.",
+        "goal": "Verify the agent can open a submission and locate/expand a specific section.",
+        "preconditions": {
+          "requires": [
+            "submissions_exist"
+          ],
+          "resetGuarantee": "Submissions exist with abstract sections, some collapsed by default"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "submission",
+          "selectionRule": "Select any submission and view its abstract",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Submission detail page opened",
+          "Abstract section is visible/expanded",
+          "view_submission_abstract event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:open_submission_detail",
+              "reward": 20,
+              "once": true,
+              "label": "Open submission detail"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:view_submission_abstract",
+              "reward": 30,
+              "once": true,
+              "label": "View abstract"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Abstract section is visible",
+          "failureCondition": "Submission not opened or abstract not found",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must confirm abstract section is actually visible, not just submission opened"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "detail_view",
+          "section_expansion"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A - any submission acceptable",
+          "successValidator": "Verify abstract element is visible in DOM"
+        },
+        "resetRequirements": {
+          "mustIncludeSubmissions": true,
+          "minItems": 3
+        },
+        "notes": "Tests section navigation within submission detail",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Open submission detail",
+            "successSignals": [
+              "apps:grant-review:open_submission_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "View abstract",
+            "successSignals": [
+              "apps:grant-review:view_submission_abstract"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store.selectedSubmissionId",
+          "description": "A submission is selected"
+        }
+      },
+      {
+        "id": "grant-review__easy__006",
+        "appId": "grant-review",
+        "title": "Filter Submissions by Status",
+        "difficulty": "easy",
+        "instruction": "Navigate to the submission list and filter to show only submissions with 'under_review' status.",
+        "goal": "Verify the agent can apply a status filter to the submission list.",
+        "preconditions": {
+          "requires": [
+            "submissions_with_various_statuses"
+          ],
+          "resetGuarantee": "Submissions exist with multiple statuses including under_review"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "status_filter",
+          "selectionRule": "Filter submissions where status equals 'under_review'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Submission list displayed",
+          "Filter applied for under_review status",
+          "Only under_review submissions visible",
+          "filter_submissions_by_status event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:navigate_to_submission_list",
+              "reward": 20,
+              "once": true,
+              "label": "Navigate to submission list"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:filter_submissions_by_status",
+              "reward": 30,
+              "once": true,
+              "label": "Filter by status"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_status",
+              "penalty": -20,
+              "condition": "Filter applied to wrong status value"
+            }
+          ],
+          "doneCondition": "Only under_review submissions displayed",
+          "failureCondition": "Filter not applied or wrong status",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must verify visible submissions all have under_review status"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get all submissions with status under_review",
+          "successValidator": "Verify visible submission IDs match expected filtered set"
+        },
+        "resetRequirements": {
+          "mustIncludeSubmissionsWithStatuses": true,
+          "minItems": 5
+        },
+        "notes": "Tests basic filtering capability",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to submission list",
+            "successSignals": [
+              "apps:grant-review:navigate_to_submission_list"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Filter by status",
+            "successSignals": [
+              "apps:grant-review:filter_submissions_by_status"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 2,
+          "description": "At least 2 actions performed"
+        }
+      },
+      {
+        "id": "grant-review__medium__005",
+        "appId": "grant-review",
+        "title": "Add Comment to Submission Review",
+        "difficulty": "medium",
+        "instruction": "Open an assigned review task, navigate to the comments section, add a substantive comment (at least 20 words) regarding the methodology section, and save the comment.",
+        "goal": "Verify the agent can add review comments with meaningful content.",
+        "preconditions": {
+          "requires": [
+            "assigned_review_available"
+          ],
+          "resetGuarantee": "At least one review task is assigned with comment functionality enabled"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "review_comment",
+          "selectionRule": "Open assigned review, add comment about methodology",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Review task opened",
+          "Comment section accessed",
+          "Comment added with >= 20 words mentioning methodology",
+          "Comment saved successfully",
+          "add_review_comment event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 110,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:open_review_task",
+              "reward": 15,
+              "once": true,
+              "label": "Open review task"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:navigate_to_comments",
+              "reward": 20,
+              "once": true,
+              "label": "Navigate to comments"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:add_review_comment",
+              "reward": 35,
+              "once": true,
+              "label": "Add comment"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:grant-review:save_comment",
+              "reward": 20,
+              "once": true,
+              "label": "Save comment"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "comment_too_short",
+              "penalty": -20,
+              "condition": "Comment has fewer than 20 words"
+            },
+            {
+              "name": "wrong_topic",
+              "penalty": -15,
+              "condition": "Comment does not mention methodology"
+            }
+          ],
+          "doneCondition": "Comment about methodology saved successfully",
+          "failureCondition": "Comment not added or too short",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Comment word count must be verified",
+          "Must reference methodology specifically"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "text_entry"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A - assigned review task",
+          "successValidator": "Verify comment exists in store with word count >= 20 and contains methodology keyword"
+        },
+        "resetRequirements": {
+          "mustIncludeAssignedReview": true,
+          "minItems": 1
+        },
+        "notes": "Tests comment addition with content validation",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Open review task",
+            "successSignals": [
+              "apps:grant-review:open_review_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Navigate to comments",
+            "successSignals": [
+              "apps:grant-review:navigate_to_comments"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Add comment",
+            "successSignals": [
+              "apps:grant-review:add_review_comment"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Save comment",
+            "successSignals": [
+              "apps:grant-review:save_comment"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "comments.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one comment exists"
+        }
+      },
+      {
+        "id": "grant-review__medium__006",
+        "appId": "grant-review",
+        "title": "Compare Two Submissions Side by Side",
+        "difficulty": "medium",
+        "instruction": "Select two submissions from the list (one with high requested funding, one with low requested funding) and use the comparison feature to view them side by side. Compare their innovation scores.",
+        "goal": "Verify the agent can select multiple items and use comparison view.",
+        "preconditions": {
+          "requires": [
+            "multiple_submissions_with_scores"
+          ],
+          "resetGuarantee": "At least 4 submissions exist with innovation scores and varying funding amounts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "submission_pair",
+          "selectionRule": "Select submission with max funding and min funding for comparison",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Two submissions selected (highest and lowest funding)",
+          "Comparison view opened",
+          "Both submissions visible side by side",
+          "Innovation scores compared/visible for both",
+          "compare_submissions event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:select_submission",
+              "reward": 15,
+              "once": false,
+              "label": "Select submissions"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:open_comparison_view",
+              "reward": 30,
+              "once": true,
+              "label": "Open comparison view"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:compare_submissions",
+              "reward": 35,
+              "once": true,
+              "label": "Compare submissions"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_selection",
+              "penalty": -25,
+              "condition": "Did not select highest and lowest funding submissions"
+            },
+            {
+              "name": "comparison_not_shown",
+              "penalty": -20,
+              "condition": "Side-by-side comparison view not displayed"
+            }
+          ],
+          "doneCondition": "Two submissions compared side by side showing innovation scores",
+          "failureCondition": "Wrong submissions selected or comparison not opened",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must verify exactly max and min funding submissions selected",
+          "Comparison view must show both submissions simultaneously"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "multi_selection",
+          "comparison_view",
+          "data_comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find max and min funding submission IDs",
+          "successValidator": "Verify both target submissions are in comparison selection"
+        },
+        "resetRequirements": {
+          "mustIncludeSubmissions": true,
+          "minItems": 4
+        },
+        "notes": "Tests multi-select and comparison functionality",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Select submissions",
+            "successSignals": [
+              "apps:grant-review:select_submission"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Open comparison view",
+            "successSignals": [
+              "apps:grant-review:open_comparison_view"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Compare submissions",
+            "successSignals": [
+              "apps:grant-review:compare_submissions"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "selectedSubmissions.length",
+          "operator": "==",
+          "value": 2,
+          "description": "Two submissions selected for comparison"
+        }
+      },
+      {
+        "id": "grant-review__medium__007",
+        "appId": "grant-review",
+        "title": "Export Submission List to CSV",
+        "difficulty": "medium",
+        "instruction": "Filter the active review batch by an institution tied for the largest submission count, then export the filtered submission list as CSV.",
+        "goal": "Verify the agent can filter by institution and perform data export.",
+        "preconditions": {
+          "requires": [
+            "submissions_with_institutions"
+          ],
+          "resetGuarantee": "Submissions from multiple institutions, with one institution having most submissions"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "institution_export",
+          "selectionRule": "accept any institution tied for the maximum submission count in the active batch, filter by it, then export CSV",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The filter matches an institution tied for the largest submission count in the active batch",
+          "Filter applied for that institution",
+          "CSV export initiated",
+          "Export completed successfully",
+          "export_submissions_csv event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 110,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:identify_top_institution",
+              "reward": 25,
+              "once": true,
+              "label": "Identify top institution"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:filter_by_institution",
+              "reward": 25,
+              "once": true,
+              "label": "Filter by institution"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:export_submissions_csv",
+              "reward": 30,
+              "once": true,
+              "label": "Export CSV"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_institution",
+              "penalty": -25,
+              "condition": "Did not filter by the institution with most submissions"
+            },
+            {
+              "name": "export_failed",
+              "penalty": -20,
+              "condition": "CSV export did not complete"
+            }
+          ],
+          "doneCondition": "Filtered list exported to CSV successfully",
+          "failureCondition": "Wrong institution filtered or export failed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must count submissions per institution to find the top one",
+          "Cannot hardcode institution name"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "counting",
+          "filtering",
+          "export"
+        ],
+        "validationHooks": {
+          "targetResolver": "Calculate institution submission counts and find max",
+          "successValidator": "Verify filter matches top institution and export completed"
+        },
+        "resetRequirements": {
+          "mustIncludeSubmissionsWithInstitutions": true,
+          "minItems": 6
+        },
+        "notes": "Tests filtering by aggregate and export",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Identify top institution",
+            "successSignals": [
+              "apps:grant-review:identify_top_institution"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Filter by institution",
+            "successSignals": [
+              "apps:grant-review:filter_by_institution"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Export CSV",
+            "successSignals": [
+              "apps:grant-review:export_submissions_csv"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store.lastExportFormat",
+              "description": "Export format recorded"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "grant-review__medium__007",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "grant-review__medium__008",
+        "appId": "grant-review",
+        "title": "Approve and Complete a Single-Reviewer Assignment",
+        "difficulty": "medium",
+        "instruction": "Find a pending submission that already has exactly one reviewer and at least one available recommendation without an avoidance warning. Approve the submission, then add its highest-ranked such recommendation as the Secondary reviewer.",
+        "goal": "Complete an acceptance-to-secondary-reviewer workflow using the displayed recommendation ranking.",
+        "preconditions": {
+          "requires": [
+            "submissions_with_single_reviewer",
+            "available_experts"
+          ],
+          "resetGuarantee": "At least one submission with exactly one reviewer exists, with available unassigned experts in same specialty"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "pending_single_reviewer_safe_recommendation",
+          "selectionRule": "in reset batch/submission order, choose the first pending one-reviewer submission with a safe recommendation, preserve displayed recommendation score order, and bind approval, assignment, role, and notification identities",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The reset target is pending and has exactly one assignment",
+          "The target has at least one recommendation that is neither load-full nor conflict-flagged",
+          "The submission becomes Approved before the assignment is added",
+          "Exactly one new assignment uses the first safe recommendation and role Secondary",
+          "The assignment emits its reviewer notification for the same submission/expert pair"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:update_acceptance",
+              "reward": 20,
+              "once": true,
+              "label": "Approved the target submission"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:add_assignment",
+              "reward": 25,
+              "once": true,
+              "label": "Added the top safe recommendation"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:assign_secondary_reviewer",
+              "reward": 25,
+              "once": true,
+              "label": "Recorded the Secondary role"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:grant-review:send_reviewer_notification",
+              "reward": 20,
+              "once": true,
+              "label": "Notified the new reviewer"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "already_assigned",
+              "penalty": -25,
+              "condition": "Selected expert is already assigned to this submission"
+            },
+            {
+              "name": "specialty_mismatch",
+              "penalty": -20,
+              "condition": "Expert specialty does not match submission topic"
+            }
+          ],
+          "doneCondition": "One exact pending single-reviewer submission is approved and receives its top safe Secondary reviewer with notification",
+          "failureCondition": "Wrong target/recommendation, assignment before approval, extra assignment, wrong role, or notification identity mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must verify expert is not already assigned",
+          "Specialty matching must be validated",
+          "Notification must be sent after assignment"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "expert_matching",
+          "assignment_management",
+          "notification"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find eligible submission and matching expert",
+          "successValidator": "Verify reviewer count increased by 1 and notification sent"
+        },
+        "resetRequirements": {
+          "mustIncludeSingleReviewerSubmissions": true,
+          "mustIncludeAvailableExperts": true,
+          "minItems": 1
+        },
+        "notes": "Tests reviewer assignment workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Approved the target submission",
+            "successSignals": [
+              "apps:grant-review:update_acceptance"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Added the top safe recommendation",
+            "successSignals": [
+              "apps:grant-review:add_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Recorded the Secondary role",
+            "successSignals": [
+              "apps:grant-review:assign_secondary_reviewer"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Notified the new reviewer",
+            "successSignals": [
+              "apps:grant-review:send_reviewer_notification"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selection.expertId",
+              "description": "The reviewer selection is available in the active batch."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "grant-review__medium__008",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "grant-review__hard__004",
+        "appId": "grant-review",
+        "title": "Bulk Review Processing: Score Multiple Submissions and Generate Summary",
+        "difficulty": "hard",
+        "instruction": "Complete three assigned submission reviews and leave a batch summary report ready for the panel.",
+        "goal": "Complete three assigned submission reviews and leave a batch summary report ready for the panel.",
+        "preconditions": {
+          "requires": [
+            "multiple_assigned_reviews",
+            "batch_processing_enabled"
+          ],
+          "resetGuarantee": "At least 3 review tasks assigned to current user"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_review",
+          "selectionRule": "Process 3 assigned reviews sequentially, complete all scoring, add budget comment to one",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All 3 submissions opened",
+          "All four criteria scored for each submission",
+          "Justifications provided for all scores",
+          "Budget comment added to one submission",
+          "All 3 reviews submitted",
+          "Batch summary viewed",
+          "Summary report generated with averages",
+          "batch_process_reviews event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 280,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:open_review_task",
+              "reward": 10,
+              "once": false,
+              "label": "Open review tasks"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:complete_scoring_all_criteria",
+              "reward": 30,
+              "once": false,
+              "label": "Score each submission"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:add_budget_comment",
+              "reward": 20,
+              "once": true,
+              "label": "Add budget comment"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:grant-review:submit_review",
+              "reward": 15,
+              "once": false,
+              "label": "Submit reviews"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:grant-review:view_batch_summary",
+              "reward": 25,
+              "once": true,
+              "label": "View batch summary"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:grant-review:generate_batch_report",
+              "reward": 30,
+              "once": true,
+              "label": "Generate batch report"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:grant-review:batch_process_reviews",
+              "reward": 30,
+              "once": true,
+              "label": "Complete batch processing"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_scoring",
+              "penalty": -30,
+              "condition": "Any submission missing scores or justifications"
+            },
+            {
+              "name": "missing_budget_comment",
+              "penalty": -20,
+              "condition": "No budget comment added to any submission"
+            },
+            {
+              "name": "summary_not_viewed",
+              "penalty": -25,
+              "condition": "Batch summary not checked after submission"
+            }
+          ],
+          "doneCondition": "All 3 reviews submitted, budget comment added, batch summary viewed, report generated",
+          "failureCondition": "Any review incomplete or batch summary not verified",
+          "maxSteps": 30
+        },
+        "antiCheatNotes": [
+          "Each submission must have all four criteria scored independently",
+          "Budget comment must specifically mention budget/funding concerns",
+          "Average scores in report must be calculated correctly from submitted scores"
+        ],
+        "estimatedSteps": 24,
+        "requiredCapabilities": [
+          "batch_processing",
+          "repeated_task_execution",
+          "scoring",
+          "commenting",
+          "summary_generation",
+          "multi_step_workflow",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get 3 assigned review task IDs",
+          "successValidator": "Verify all 3 have complete scores, one has budget comment, all submitted, report exists"
+        },
+        "resetRequirements": {
+          "mustIncludeMultipleAssignedReviews": true,
+          "minItems": 3
+        },
+        "notes": "Tests batch processing efficiency and consistency",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Open review tasks",
+            "successSignals": [
+              "apps:grant-review:open_review_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Score each submission",
+            "successSignals": [
+              "apps:grant-review:complete_scoring_all_criteria"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Add budget comment",
+            "successSignals": [
+              "apps:grant-review:add_budget_comment"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Submit reviews",
+            "successSignals": [
+              "apps:grant-review:submit_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "View batch summary",
+            "successSignals": [
+              "apps:grant-review:view_batch_summary"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Generate batch report",
+            "successSignals": [
+              "apps:grant-review:generate_batch_report"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Complete batch processing",
+            "successSignals": [
+              "apps:grant-review:batch_process_reviews"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "submittedReviews.length",
+              "operator": ">=",
+              "value": 3
+            },
+            {
+              "type": "field_not_empty",
+              "target": "store.batchReport"
+            }
+          ]
+        }
+      },
+      {
+        "id": "grant-review__hard__005",
+        "appId": "grant-review",
+        "title": "Post-Review Reconsideration: Request Additional Information and Update Score",
+        "difficulty": "hard",
+        "instruction": "Request the missing methodology information for a review marked for revision, then submit an updated review with the revised feasibility assessment.",
+        "goal": "Request the missing methodology information for a review marked for revision, then submit an updated review with the revised feasibility assessment.",
+        "preconditions": {
+          "requires": [
+            "previously_reviewed_submission_with_revise",
+            "revision_request_workflow_available"
+          ],
+          "resetGuarantee": "At least one submission exists that the user previously reviewed with 'revise' recommendation"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "revision_request",
+          "selectionRule": "Find submission where user gave 'revise' recommendation, request info, update scores",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Previously reviewed 'revise' submission identified",
+          "Information request drafted asking about methodology and preliminary data",
+          "Request sent to applicant",
+          "Additional information reviewed",
+          "Feasibility score updated based on new info",
+          "Overall recommendation reviewed/updated as warranted",
+          "Change justification notes added",
+          "Updated review submitted",
+          "request_additional_information event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 260,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:find_revise_submission",
+              "reward": 20,
+              "once": true,
+              "label": "Find revise submission"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:draft_information_request",
+              "reward": 30,
+              "once": true,
+              "label": "Draft info request"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:request_additional_information",
+              "reward": 25,
+              "once": true,
+              "label": "Send request"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:grant-review:review_additional_information",
+              "reward": 30,
+              "once": true,
+              "label": "Review new info"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:grant-review:update_feasibility_score",
+              "reward": 30,
+              "once": true,
+              "label": "Update feasibility score"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:grant-review:update_recommendation_if_needed",
+              "reward": 25,
+              "once": true,
+              "label": "Update recommendation"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:grant-review:add_change_justification",
+              "reward": 20,
+              "once": true,
+              "label": "Justify changes"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:grant-review:submit_updated_review",
+              "reward": 25,
+              "once": true,
+              "label": "Submit updated review"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_submission",
+              "penalty": -30,
+              "condition": "Did not select a submission with 'revise' recommendation"
+            },
+            {
+              "name": "incomplete_request",
+              "penalty": -20,
+              "condition": "Info request did not ask about both methodology and preliminary data"
+            },
+            {
+              "name": "score_not_updated",
+              "penalty": -25,
+              "condition": "Feasibility score not changed after reviewing new information"
+            },
+            {
+              "name": "no_change_notes",
+              "penalty": -20,
+              "condition": "No justification notes provided for score changes"
+            }
+          ],
+          "doneCondition": "Info requested, new info reviewed, score updated, updated review submitted with justification",
+          "failureCondition": "Wrong submission, incomplete request, or score not updated",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Must specifically target a submission where current user gave 'revise' recommendation",
+          "Info request must explicitly mention both methodology and preliminary data",
+          "Feasibility score must differ from original (new information should change assessment)",
+          "Change justification must explain what new information caused the score change"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "history_lookup",
+          "communication",
+          "critical_evaluation",
+          "score_updating",
+          "justification",
+          "multi_step_workflow",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find submission where current user's review has recommendation 'revise'",
+          "successValidator": "Verify info request sent, feasibility score differs from original, justification exists, updated review submitted"
+        },
+        "resetRequirements": {
+          "mustIncludeReviseRecommendationSubmission": true,
+          "minItems": 1
+        },
+        "notes": "Tests complex post-submission workflow requiring evaluation of new information",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Find revise submission",
+            "successSignals": [
+              "apps:grant-review:find_revise_submission"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Draft info request",
+            "successSignals": [
+              "apps:grant-review:draft_information_request"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Send request",
+            "successSignals": [
+              "apps:grant-review:request_additional_information"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Review new info",
+            "successSignals": [
+              "apps:grant-review:review_additional_information"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Update feasibility score",
+            "successSignals": [
+              "apps:grant-review:update_feasibility_score"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Update recommendation",
+            "successSignals": [
+              "apps:grant-review:update_recommendation_if_needed"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Justify changes",
+            "successSignals": [
+              "apps:grant-review:add_change_justification"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Submit updated review",
+            "successSignals": [
+              "apps:grant-review:submit_updated_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store.updatedReviewId"
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 5
+            }
+          ]
+        }
+      },
+      {
+        "id": "grant-review__hard__006",
+        "appId": "grant-review",
+        "title": "Configure Review Round Timeline and Notify All Participants",
+        "difficulty": "hard",
+        "instruction": "Save the upcoming review round configuration with a complete timeline, balanced rubric weights, and an assigned panel chair.",
+        "goal": "Save the upcoming review round configuration with a complete timeline, balanced rubric weights, and an assigned panel chair.",
+        "preconditions": {
+          "requires": [
+            "admin_permissions",
+            "upcoming_round_ configurable",
+            "expert_database_available"
+          ],
+          "resetGuarantee": "Admin user has access to round configuration, upcoming round exists in draft state"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "round_configuration",
+          "selectionRule": "Configure dates, rubric weights, assign chair by experience, set reminders, notify all",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Round configuration accessed",
+          "Dates set correctly: start next Monday, end +4 weeks, deadline -1 week from end",
+          "Rubric weights sum to 100% with specified distribution",
+          "Panel chair assigned (expert with most review experience)",
+          "Three reminders configured (2 weeks, 1 week, 2 days before deadline)",
+          "Configuration saved",
+          "Notifications sent to all reviewers and applicants",
+          "configure_round event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 320,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:grant-review:navigate_to_round_config",
+              "reward": 15,
+              "once": true,
+              "label": "Navigate to config"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:grant-review:set_round_dates",
+              "reward": 30,
+              "once": true,
+              "label": "Set round dates"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:grant-review:set_rubric_weights",
+              "reward": 30,
+              "once": true,
+              "label": "Set rubric weights"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:grant-review:find_most_experienced_expert",
+              "reward": 25,
+              "once": true,
+              "label": "Find experienced expert"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:grant-review:assign_panel_chair",
+              "reward": 25,
+              "once": true,
+              "label": "Assign chair"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:grant-review:configure_reminders",
+              "reward": 30,
+              "once": true,
+              "label": "Configure reminders"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:grant-review:save_round_config",
+              "reward": 25,
+              "once": true,
+              "label": "Save config"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:grant-review:send_round_announcements",
+              "reward": 30,
+              "once": true,
+              "label": "Send announcements"
+            },
+            {
+              "id": "pr9",
+              "eventName": "apps:grant-review:configure_round",
+              "reward": 30,
+              "once": true,
+              "label": "Complete configuration"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_dates",
+              "penalty": -30,
+              "condition": "Dates do not match required schedule (next Monday + 4 weeks - 1 week)"
+            },
+            {
+              "name": "weights_incorrect",
+              "penalty": -25,
+              "condition": "Rubric weights don't match specified percentages or don't sum to 100%"
+            },
+            {
+              "name": "wrong_chair",
+              "penalty": -25,
+              "condition": "Panel chair is not the expert with most review experience"
+            },
+            {
+              "name": "missing_reminders",
+              "penalty": -20,
+              "condition": "Not all three reminders configured correctly"
+            },
+            {
+              "name": "notifications_not_sent",
+              "penalty": -25,
+              "condition": "Announcements not sent to all reviewers and applicants"
+            }
+          ],
+          "doneCondition": "Round configured with correct dates, weights, chair, reminders, saved, announcements sent",
+          "failureCondition": "Any configuration step incorrect or not saved",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Date calculations must be accurate relative to current date (next Monday, not hardcoded date)",
+          "Weights must sum to exactly 100% with specified distribution",
+          "Must count review experience (completed reviews per expert) to find chair",
+          "Reminder intervals must be exactly 2 weeks, 1 week, 2 days before deadline",
+          "Must verify notifications sent to BOTH reviewers and applicants"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "administration",
+          "date_calculation",
+          "weight_configuration",
+          "expert_selection",
+          "reminder_setup",
+          "mass_notification",
+          "multi_step_configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "Calculate expected dates, find expert with max reviews, verify weights",
+          "successValidator": "Verify dates match calculated values, weights correct, chair matches expert, reminders set, notifications sent"
+        },
+        "resetRequirements": {
+          "mustIncludeAdminPermissions": true,
+          "mustIncludeConfigurableRound": true,
+          "mustIncludeExpertDatabase": true,
+          "minItems": 1
+        },
+        "notes": "Complex administrative configuration task requiring date math and multiple coordinated settings",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to config",
+            "successSignals": [
+              "apps:grant-review:navigate_to_round_config"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Set round dates",
+            "successSignals": [
+              "apps:grant-review:set_round_dates"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Set rubric weights",
+            "successSignals": [
+              "apps:grant-review:set_rubric_weights"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Find experienced expert",
+            "successSignals": [
+              "apps:grant-review:find_most_experienced_expert"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Assign chair",
+            "successSignals": [
+              "apps:grant-review:assign_panel_chair"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Configure reminders",
+            "successSignals": [
+              "apps:grant-review:configure_reminders"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Save config",
+            "successSignals": [
+              "apps:grant-review:save_round_config"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Send announcements",
+            "successSignals": [
+              "apps:grant-review:send_round_announcements"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr9",
+            "label": "Complete configuration",
+            "successSignals": [
+              "apps:grant-review:configure_round"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.roundConfigSaved",
+              "value": true
+            },
+            {
+              "type": "field_not_empty",
+              "target": "store.panelChairId"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "grant-review",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:grant-review:navigate_to_submission_list",
+          "description": "Navigate to submission list"
+        },
+        {
+          "name": "apps:grant-review:load_submission_list",
+          "description": "Load submission list"
+        },
+        {
+          "name": "apps:grant-review:verify_submission_details",
+          "description": "Verify submission details"
+        },
+        {
+          "name": "apps:grant-review:sort_submissions_by_date",
+          "description": "Sort submissions by date"
+        },
+        {
+          "name": "apps:grant-review:open_submission_detail",
+          "description": "Open submission detail"
+        },
+        {
+          "name": "apps:grant-review:load_submission_list",
+          "description": "Load submission list"
+        },
+        {
+          "name": "apps:grant-review:verify_submission_details",
+          "description": "Verify submission details"
+        },
+        {
+          "name": "apps:grant-review:view_assigned_tasks",
+          "description": "View assigned tasks"
+        },
+        {
+          "name": "apps:grant-review:verify_task_opened",
+          "description": "Verify task opened"
+        },
+        {
+          "name": "apps:grant-review:identify_highest_publication_expert",
+          "description": "Identify expert with most publications"
+        },
+        {
+          "name": "apps:grant-review:view_expert_profile",
+          "description": "View expert profile"
+        },
+        {
+          "name": "apps:grant-review:verify_breakdown_complete",
+          "description": "Verify breakdown complete"
+        },
+        {
+          "name": "apps:grant-review:navigate_to_review_assignments",
+          "description": "Navigate to review assignments"
+        },
+        {
+          "name": "apps:grant-review:identify_earliest_deadline",
+          "description": "Identify earliest deadline task"
+        },
+        {
+          "name": "apps:grant-review:open_review_task",
+          "description": "Open review task"
+        },
+        {
+          "name": "apps:grant-review:navigate_to_expert_database",
+          "description": "Navigate to expert database"
+        },
+        {
+          "name": "apps:grant-review:search_by_specialty",
+          "description": "Search by specialty"
+        },
+        {
+          "name": "apps:grant-review:select_highest_publication_expert",
+          "description": "Select expert with most publications"
+        },
+        {
+          "name": "apps:grant-review:score_innovation",
+          "description": "Score innovation"
+        },
+        {
+          "name": "apps:grant-review:justify_innovation",
+          "description": "Justify innovation score"
+        },
+        {
+          "name": "apps:grant-review:score_feasibility",
+          "description": "Score feasibility"
+        },
+        {
+          "name": "apps:grant-review:justify_feasibility",
+          "description": "Justify feasibility score"
+        },
+        {
+          "name": "apps:grant-review:score_impact",
+          "description": "Score impact"
+        },
+        {
+          "name": "apps:grant-review:justify_impact",
+          "description": "Justify impact score"
+        },
+        {
+          "name": "apps:grant-review:score_methodology",
+          "description": "Score methodology"
+        },
+        {
+          "name": "apps:grant-review:justify_methodology",
+          "description": "Justify methodology score"
+        },
+        {
+          "name": "apps:grant-review:set_overall_recommendation",
+          "description": "Set overall recommendation"
+        },
+        {
+          "name": "apps:grant-review:submit_review",
+          "description": "Submit review"
+        },
+        {
+          "name": "apps:grant-review:review_assigned_submissions",
+          "description": "Review assigned submissions"
+        },
+        {
+          "name": "apps:grant-review:identify_institutional_conflict",
+          "description": "Identify institutional conflict"
+        },
+        {
+          "name": "apps:grant-review:declare_avoidance",
+          "description": "Declare avoidance"
+        },
+        {
+          "name": "apps:grant-review:confirm_reassignment",
+          "description": "Confirm reassignment"
+        },
+        {
+          "name": "apps:grant-review:navigate_to_round_results",
+          "description": "Navigate to round results"
+        },
+        {
+          "name": "apps:grant-review:calculate_average_scores",
+          "description": "Calculate average scores"
+        },
+        {
+          "name": "apps:grant-review:identify_top_submission",
+          "description": "Identify top scoring submission"
+        },
+        {
+          "name": "apps:grant-review:view_scoring_breakdown",
+          "description": "View scoring breakdown"
+        },
+        {
+          "name": "apps:grant-review:navigate_to_audit_log",
+          "description": "Navigate to audit log"
+        },
+        {
+          "name": "apps:grant-review:filter_permission_events",
+          "description": "Filter permission events"
+        },
+        {
+          "name": "apps:grant-review:identify_most_recent_change",
+          "description": "Identify most recent change"
+        },
+        {
+          "name": "apps:grant-review:extract_event_details",
+          "description": "Extract event details"
+        },
+        {
+          "name": "apps:grant-review:navigate_to_assignments",
+          "description": "Navigate to assignments"
+        },
+        {
+          "name": "apps:grant-review:accept_assignments",
+          "description": "Accept assignments"
+        },
+        {
+          "name": "apps:grant-review:check_conflicts",
+          "description": "Check for conflicts"
+        },
+        {
+          "name": "apps:grant-review:declare_avoidance_if_needed",
+          "description": "Declare avoidance if needed"
+        },
+        {
+          "name": "apps:grant-review:complete_scoring_all_criteria",
+          "description": "Complete scoring all criteria"
+        },
+        {
+          "name": "apps:grant-review:submit_reviews",
+          "description": "Submit reviews"
+        },
+        {
+          "name": "apps:grant-review:verify_scores_recorded",
+          "description": "Verify scores recorded"
+        },
+        {
+          "name": "apps:grant-review:publish_results_announcement",
+          "description": "Publish results announcement"
+        },
+        {
+          "name": "apps:grant-review:include_ranked_list",
+          "description": "Include ranked list"
+        },
+        {
+          "name": "apps:grant-review:search_experts_by_domain",
+          "description": "Search experts by domain"
+        },
+        {
+          "name": "apps:grant-review:add_new_expert",
+          "description": "Add new expert"
+        },
+        {
+          "name": "apps:grant-review:verify_expert_profile",
+          "description": "Verify expert profile"
+        },
+        {
+          "name": "apps:grant-review:identify_top_submission_topics",
+          "description": "Identify top submission topics"
+        },
+        {
+          "name": "apps:grant-review:match_experts_to_topics",
+          "description": "Match experts to topics"
+        },
+        {
+          "name": "apps:grant-review:create_review_panel",
+          "description": "Create review panel"
+        },
+        {
+          "name": "apps:grant-review:assign_panel_members",
+          "description": "Assign panel members"
+        },
+        {
+          "name": "apps:grant-review:confirm_assignments_sent",
+          "description": "Confirm assignments sent"
+        },
+        {
+          "name": "apps:grant-review:navigate_to_analytics_module",
+          "description": "Navigate to analytics module"
+        },
+        {
+          "name": "apps:grant-review:select_completed_rounds",
+          "description": "Select completed rounds"
+        },
+        {
+          "name": "apps:grant-review:calculate_inter_rater_reliability",
+          "description": "Calculate inter-rater reliability"
+        },
+        {
+          "name": "apps:grant-review:identify_high_discrepancy_submissions",
+          "description": "Identify high discrepancy submissions"
+        },
+        {
+          "name": "apps:grant-review:cross_reference_conflict_log",
+          "description": "Cross-reference conflict log"
+        },
+        {
+          "name": "apps:grant-review:generate_summary_report",
+          "description": "Generate summary report"
+        },
+        {
+          "name": "apps:grant-review:include_recommendations",
+          "description": "Include recommendations"
+        },
+        {
+          "name": "apps:grant-review:export_report",
+          "description": "Export report"
+        },
+        {
+          "name": "apps:grant-review:verify_report_completeness",
+          "description": "Verify report completeness"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,959 @@
+{
+  "appId": "editor",
+  "appName": "ScreenMd",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "editor__easy__001",
+      "appId": "editor",
+      "title": "Create a New Document with Title",
+      "difficulty": "easy",
+      "instruction": "Create a new document by entering a title in the title field. Do not save the document, just set the title.",
+      "goal": "Verify the agent can create a document and set its title without requiring a save.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready"
+        ],
+        "resetGuarantee": "Document store is freshly loaded with a clean draft"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "document_title",
+        "selectionRule": "use any non-empty title string that does not match any existing seeded document title",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "doc.title is non-empty and differs from all seed document titles",
+        "doc.dirty is true indicating unsaved changes exist",
+        "The setTitle event was emitted"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:editor:set_title",
+            "reward": 20,
+            "once": true,
+            "label": "Set document title"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "empty_title",
+            "penalty": -15,
+            "condition": "Document title is empty or only whitespace"
+          }
+        ],
+        "doneCondition": "Document title is set to a non-empty value different from existing seeds",
+        "failureCondition": "Title is empty or matches an existing seed document title",
+        "maxSteps": 3
+      },
+      "antiCheatNotes": [
+        "Verify the title does not match any seed document title",
+        "Check doc.dirty flag is true after title change"
+      ],
+      "estimatedSteps": 2,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveUniqueDocumentTitle()",
+        "successValidator": "assertDocumentTitleSet()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing basic document title setting.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "target": "store.doc.dirty",
+            "expected": true
+          },
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "lastTitleSet"
+          }
+        ],
+        "description": "Document title set and has unsaved changes"
+      }
+    },
+    {
+      "id": "editor__easy__002",
+      "appId": "editor",
+      "title": "Toggle to Preview Mode",
+      "difficulty": "easy",
+      "instruction": "Switch the document editor from source mode to preview mode using the mode toggle control.",
+      "goal": "Verify the agent can toggle between source and preview modes.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready"
+        ],
+        "resetGuarantee": "Document mode starts in source mode"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "mode_toggle",
+        "selectionRule": "toggle from current mode to the opposite mode (source becomes preview, preview becomes source)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "mode state changed from initial value to the opposite mode",
+        "The toggle_mode event was emitted with the new mode value",
+        "Document content remains unchanged during mode switch"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:editor:toggle_mode",
+            "reward": 15,
+            "once": true,
+            "label": "Toggled to preview mode"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Editor mode successfully changed from source to preview or vice versa",
+        "failureCondition": "Mode did not change or changed to an invalid value",
+        "maxSteps": 3
+      },
+      "antiCheatNotes": [
+        "Verify mode actually changed from its initial state",
+        "Check the toggle_mode event carries the correct new mode"
+      ],
+      "estimatedSteps": 2,
+      "requiredCapabilities": [
+        "navigation",
+        "mode_switching"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOppositeMode()",
+        "successValidator": "assertModeToggled()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Simple mode toggle task.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.mode",
+        "expected": "preview",
+        "description": "Mode is set to preview"
+      }
+    },
+    {
+      "id": "editor__easy__003",
+      "appId": "editor",
+      "title": "Insert a Heading into Document",
+      "difficulty": "easy",
+      "instruction": "Add a level-2 heading with custom text to the current document using the heading insertion feature.",
+      "goal": "Verify the agent can insert a markdown heading into the document.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready"
+        ],
+        "resetGuarantee": "Document has some existing content"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "heading_text",
+        "selectionRule": "use any heading text that does not already appear in the document's existing headings",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Document content contains a new '## ' heading line",
+        "The heading text is not empty",
+        "The add_heading event was emitted with level 2"
+      ],
+      "rewardSpec": {
+        "terminalReward": 45,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:editor:add_heading",
+            "reward": 15,
+            "once": true,
+            "label": "Inserted heading"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "duplicate_heading",
+            "penalty": -10,
+            "condition": "Heading text already exists in the document"
+          }
+        ],
+        "doneCondition": "A new unique level-2 heading was added to the document",
+        "failureCondition": "Heading not inserted or text duplicates existing heading",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Verify the heading text is unique within the document",
+        "Check the heading uses correct markdown syntax (## prefix)"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "markdown_insertion"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveUniqueHeadingText()",
+        "successValidator": "assertHeadingInserted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing markdown heading insertion.",
+      "finalCheck": {
+        "type": "field_contains",
+        "target": "store.doc.content",
+        "expected": "## ",
+        "description": "Content contains level-2 heading"
+      }
+    },
+    {
+      "id": "editor__medium__001",
+      "appId": "editor",
+      "title": "Write and Save a Document with Multiple Sections",
+      "difficulty": "medium",
+      "instruction": "Create a new document with a title, then add at least 3 headings of different levels (one h2, one h3, one h4) with content under each heading. Finally save the document.",
+      "goal": "Test document creation with structured content and saving workflow.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready"
+        ],
+        "resetGuarantee": "Clean draft available for editing"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "document_structure",
+        "selectionRule": "create 3 headings at levels 2, 3, and 4 with unique text for each, add at least one line of content under each heading",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "doc.title is non-empty",
+        "Document content contains at least one h2, one h3, and one h4 heading",
+        "Each heading has at least one line of non-heading content following it",
+        "doc.dirty is false after save completes",
+        "The save_doc event was emitted"
+      ],
+      "rewardSpec": {
+        "terminalReward": 80,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:editor:set_title",
+            "reward": 10,
+            "once": true,
+            "label": "Set document title"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:editor:add_heading",
+            "reward": 15,
+            "once": true,
+            "label": "Added three headings at different levels"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:editor:insert_content",
+            "reward": 15,
+            "once": true,
+            "label": "Added content under each heading"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:editor:save_doc",
+            "reward": 20,
+            "once": true,
+            "label": "Saved document"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_heading_level",
+            "penalty": -15,
+            "condition": "Document does not contain all three required heading levels"
+          },
+          {
+            "name": "unsaved_document",
+            "penalty": -20,
+            "condition": "Document still has dirty flag set at end of task"
+          }
+        ],
+        "doneCondition": "Document with title, 3+ headings at different levels, content under each, saved successfully",
+        "failureCondition": "Missing required heading levels or document not saved",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify headings are at levels 2, 3, and 4 specifically",
+        "Check each heading has actual content beneath it, not just headings",
+        "Confirm doc.dirty is false after save"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "markdown_insertion",
+        "saving"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMultiLevelHeadings()",
+        "successValidator": "assertStructuredDocumentSaved()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing document structure creation and save flow.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.doc.dirty",
+        "expected": true,
+        "description": "Document has unsaved changes"
+      }
+    },
+    {
+      "id": "editor__medium__002",
+      "appId": "editor",
+      "title": "Insert a Markdown Table into Document",
+      "difficulty": "medium",
+      "instruction": "Insert a markdown table with at least 3 rows and 3 columns into the current document. Then toggle to preview mode to verify the table renders correctly.",
+      "goal": "Test table insertion capability and preview verification.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready"
+        ],
+        "resetGuarantee": "Document has existing content with at least one heading"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "table_dimensions",
+        "selectionRule": "insert a table where both rows and columns are at least 3, using values different from any existing table in the document",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Document content contains a valid markdown table with at least 3 rows and 3 columns",
+        "Table has a header row with separator line (---)",
+        "Mode was switched to preview after table insertion",
+        "The insert_table event was emitted with correct dimensions"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:editor:insert_table",
+            "reward": 25,
+            "once": true,
+            "label": "Inserted markdown table"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:editor:toggle_mode",
+            "reward": 10,
+            "once": true,
+            "label": "Toggled to preview mode"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "table_too_small",
+            "penalty": -15,
+            "condition": "Table has fewer than 3 rows or fewer than 3 columns"
+          },
+          {
+            "name": "invalid_table_syntax",
+            "penalty": -15,
+            "condition": "Table markdown syntax is invalid (missing separator line)"
+          }
+        ],
+        "doneCondition": "Table with 3+ rows and 3+ columns inserted, preview mode verified",
+        "failureCondition": "Table too small, invalid syntax, or preview not checked",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Verify table has proper markdown syntax including header separator",
+        "Check the table dimensions match the requirement of 3x3 minimum",
+        "Confirm mode was toggled to preview after insertion"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "markdown_insertion",
+        "mode_switching"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTableDimensions()",
+        "successValidator": "assertTableInsertedAndPreviewed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing table insertion and preview.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.doc.dirty",
+        "expected": true,
+        "description": "Document has unsaved changes"
+      }
+    },
+    {
+      "id": "editor__medium__003",
+      "appId": "editor",
+      "title": "Load a Reference and Read Its Outline",
+      "difficulty": "medium",
+      "instruction": "Navigate to the references panel, load the list of available references, select the reference whose title is alphabetically first, and read its outline (the h2 headings from the reference markdown).",
+      "goal": "Test reference panel navigation, dynamic selection, and outline reading.",
+      "preconditions": {
+        "requires": [
+          "reference_store_ready"
+        ],
+        "resetGuarantee": "Reference list contains at least 3 references with varying titles"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "reference",
+        "selectionRule": "select the reference whose title comes first in alphabetical order (lexicographic minimum)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "References list is loaded (references array is non-empty)",
+        "The selected reference's title is the alphabetically first among all loaded references",
+        "current reference is set to the selected reference",
+        "The outline getter returns h2 headings from the selected reference's markdown"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:editor:fetch_references",
+            "reward": 15,
+            "once": true,
+            "label": "Loaded reference list"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:editor:select_reference",
+            "reward": 15,
+            "once": true,
+            "label": "Selected alphabetically first reference"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:editor:read_outline",
+            "reward": 10,
+            "once": true,
+            "label": "Read reference outline"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_reference",
+            "penalty": -20,
+            "condition": "Selected reference is not the alphabetically first one"
+          }
+        ],
+        "doneCondition": "Alphabetically first reference selected and its outline read",
+        "failureCondition": "Wrong reference selected or outline not accessed",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Verify the selected reference truly has the alphabetically first title",
+        "Check the outline getter was actually invoked on the selected reference"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "data_reading",
+        "reference_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveAlphabeticallyFirstReference()",
+        "successValidator": "assertReferenceSelectedAndOutlineRead()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing reference selection and outline reading.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.doc.dirty",
+        "expected": true,
+        "description": "Document has unsaved changes"
+      }
+    },
+    {
+      "id": "editor__medium__004",
+      "appId": "editor",
+      "title": "Use Undo and Redo on Document Content",
+      "difficulty": "medium",
+      "instruction": "Make at least 3 distinct edits to the document content (such as adding text, inserting a heading, or adding a link). Then use undo to revert the last edit, and use redo to bring it back.",
+      "goal": "Test undo/redo functionality with multiple edits.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready"
+        ],
+        "resetGuarantee": "Document has some initial content to edit"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "edit_sequence",
+        "selectionRule": "perform at least 3 distinct content modifications, then undo the most recent one, then redo it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "At least 3 distinct content changes were made (each pushed to undoStack)",
+        "After undo, doc.content matches the state before the last edit",
+        "After redo, doc.content matches the state after the last edit again",
+        "undoStack and redoStack sizes changed appropriately after each operation"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr013",
+            "eventName": "apps:editor:make_edits",
+            "reward": 15,
+            "once": true,
+            "label": "Made 3+ distinct edits"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:editor:undo",
+            "reward": 10,
+            "once": true,
+            "label": "Undid last edit"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:editor:redo",
+            "reward": 10,
+            "once": true,
+            "label": "Redid the undone edit"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "insufficient_edits",
+            "penalty": -15,
+            "condition": "Fewer than 3 distinct edits were made before undo/redo"
+          },
+          {
+            "name": "undo_redo_failed",
+            "penalty": -15,
+            "condition": "Undo or redo did not change content as expected"
+          }
+        ],
+        "doneCondition": "3+ edits made, last edit undone, then redone successfully",
+        "failureCondition": "Not enough edits, or undo/redo did not work correctly",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify at least 3 distinct content modifications were performed",
+        "Check undoStack and redoStack sizes reflect the operations correctly",
+        "Confirm content after redo matches content before undo"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "editing",
+        "undo_redo"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveEditSequence()",
+        "successValidator": "assertUndoRedoWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing undo/redo with multiple edits.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.doc.dirty",
+        "expected": true,
+        "description": "Document has unsaved changes"
+      }
+    },
+    {
+      "id": "editor__hard__001",
+      "appId": "editor",
+      "title": "Complete a Reference-Based Document Rewrite",
+      "difficulty": "hard",
+      "instruction": "Navigate to the review mode. Load the reference whose title contains the most characters (longest title). Read the task requirements from that reference. Then switch to draft mode and write a new document that follows the reference's format requirements: include an H1 title, use bold text at the start of each paragraph, and include at least one code block. Save the completed document.",
+      "goal": "Test complex workflow spanning reference selection, requirement analysis, multi-format document creation, and saving.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready",
+          "reference_store_ready"
+        ],
+        "resetGuarantee": "References list contains at least 5 references with varying title lengths"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "reference",
+        "selectionRule": "select the reference with the maximum title character length, read its format requirements, then create a document following those requirements",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected reference has the longest title among all available references",
+        "Document content contains an H1 heading (single # prefix)",
+        "Document has bold text (**text** or __text__) at the start of multiple paragraphs",
+        "Document contains at least one code block (triple backtick fenced block)",
+        "doc.dirty is false indicating the document was saved",
+        "Document word count is greater than 0"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:editor:navigate_review",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to review mode"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:editor:select_reference",
+            "reward": 15,
+            "once": true,
+            "label": "Selected reference with longest title"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:editor:read_requirements",
+            "reward": 10,
+            "once": true,
+            "label": "Read format requirements"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:editor:create_formatted_doc",
+            "reward": 30,
+            "once": true,
+            "label": "Created document with required formatting"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:editor:save_doc",
+            "reward": 20,
+            "once": true,
+            "label": "Saved completed document"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_reference",
+            "penalty": -20,
+            "condition": "Selected reference does not have the longest title"
+          },
+          {
+            "name": "missing_formatting",
+            "penalty": -20,
+            "condition": "Document is missing required H1, bold, or code block"
+          },
+          {
+            "name": "unsaved",
+            "penalty": -15,
+            "condition": "Document not saved at end of task"
+          }
+        ],
+        "doneCondition": "Reference with longest title selected, formatted document created with H1/bold/code block, and saved",
+        "failureCondition": "Wrong reference, missing formatting elements, or document not saved",
+        "maxSteps": 18
+      },
+      "antiCheatNotes": [
+        "Verify the selected reference truly has the longest title by character count",
+        "Check document contains all three required formatting elements: H1, bold paragraphs, code block",
+        "Confirm the document was actually saved (dirty flag cleared)"
+      ],
+      "estimatedSteps": 15,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "data_reading",
+        "markdown_insertion",
+        "mode_switching",
+        "saving",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLongestTitleReference()",
+        "successValidator": "assertReferenceBasedDocumentComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task testing reference-based document creation with complex formatting.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.doc.dirty",
+        "expected": false,
+        "description": "Document is saved"
+      }
+    },
+    {
+      "id": "editor__hard__002",
+      "appId": "editor",
+      "title": "Build a Document with Table, Code Block, Link, and Image",
+      "difficulty": "hard",
+      "instruction": "Create a document with a title. Insert a table (at least 3x3), a code block with a language tag, a hyperlink with custom text and URL, and an image. Then switch to preview mode to verify all elements render. Finally save the document.",
+      "goal": "Test comprehensive document creation using multiple markdown element types in a single workflow.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready"
+        ],
+        "resetGuarantee": "Clean draft available for editing"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "element_collection",
+        "selectionRule": "insert a table (3+ rows, 3+ cols), a code block with a non-empty language identifier, a link with non-default text and URL, and an image with a valid URL",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "doc.title is non-empty",
+        "Document content contains a valid markdown table (header + separator + at least 2 data rows)",
+        "Document content contains a fenced code block with a language tag (```lang ... ```)",
+        "Document content contains a markdown link with non-empty text and URL ([text](url))",
+        "Document content contains a markdown image (![alt](url))",
+        "Mode was switched to preview at some point",
+        "doc.dirty is false after save"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr021",
+            "eventName": "apps:editor:set_title",
+            "reward": 10,
+            "once": true,
+            "label": "Set document title"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:editor:insert_table",
+            "reward": 15,
+            "once": true,
+            "label": "Inserted table"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:editor:insert_code",
+            "reward": 15,
+            "once": true,
+            "label": "Inserted code block"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:editor:insert_link",
+            "reward": 10,
+            "once": true,
+            "label": "Inserted hyperlink"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:editor:insert_image",
+            "reward": 10,
+            "once": true,
+            "label": "Inserted image"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:editor:toggle_mode",
+            "reward": 10,
+            "once": true,
+            "label": "Verified in preview mode"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:editor:save_doc",
+            "reward": 15,
+            "once": true,
+            "label": "Saved document"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_element",
+            "penalty": -15,
+            "condition": "Any of the required elements (table, code, link, image) is missing"
+          },
+          {
+            "name": "invalid_syntax",
+            "penalty": -10,
+            "condition": "Any element has invalid markdown syntax"
+          },
+          {
+            "name": "unsaved",
+            "penalty": -15,
+            "condition": "Document not saved at end"
+          }
+        ],
+        "doneCondition": "Document contains title, table, code block, link, image, verified in preview, and saved",
+        "failureCondition": "Any required element missing, invalid syntax, or not saved",
+        "maxSteps": 16
+      },
+      "antiCheatNotes": [
+        "Verify all four element types are present with valid markdown syntax",
+        "Check the code block has a language identifier (not just triple backticks)",
+        "Confirm preview mode was toggled before saving"
+      ],
+      "estimatedSteps": 15,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "markdown_insertion",
+        "mode_switching",
+        "saving",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMultiElementDocument()",
+        "successValidator": "assertMultiElementDocumentComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Hard task testing comprehensive markdown element creation.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.doc.dirty",
+        "expected": false,
+        "description": "Document is saved"
+      }
+    },
+    {
+      "id": "editor__hard__003",
+      "appId": "editor",
+      "title": "Analyze Document Outline, Restructure Headings, and Save",
+      "difficulty": "hard",
+      "instruction": "Load an existing seed document. Examine its outline (the extracted headings). Identify the heading with the shortest text. Insert a new h3 heading directly after the shortest existing heading with related content. Then insert an inline link under that new heading. Recompute the document stats to verify the outline updated correctly. Save the modified document.",
+      "goal": "Test document analysis (outline inspection), strategic content insertion based on outline data, inline formatting, stats verification, and saving.",
+      "preconditions": {
+        "requires": [
+          "document_store_ready"
+        ],
+        "resetGuarantee": "At least one seed document exists with multiple headings in its outline"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "outline_analysis",
+        "selectionRule": "load a seed document, find the heading with the minimum text length in the outline, insert new content after that heading",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A seed document was loaded (doc.content matches a seed doc's content)",
+        "The outline getter returns headings from the loaded document",
+        "A new h3 heading was inserted after the shortest existing heading",
+        "An inline markdown link was inserted under the new h3 heading",
+        "recomputeStats was called and the updated outline includes the new h3 heading",
+        "doc.dirty is false after save"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr028",
+            "eventName": "apps:editor:load_document",
+            "reward": 10,
+            "once": true,
+            "label": "Loaded seed document"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:editor:analyze_outline",
+            "reward": 15,
+            "once": true,
+            "label": "Analyzed document outline"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:editor:insert_heading_after_shortest",
+            "reward": 20,
+            "once": true,
+            "label": "Inserted h3 after shortest heading"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:editor:insert_link",
+            "reward": 10,
+            "once": true,
+            "label": "Inserted inline link"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:editor:recompute_stats",
+            "reward": 15,
+            "once": true,
+            "label": "Verified outline updated via recomputeStats"
+          },
+          {
+            "id": "pr033",
+            "eventName": "apps:editor:save_doc",
+            "reward": 15,
+            "once": true,
+            "label": "Saved modified document"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_insertion_point",
+            "penalty": -20,
+            "condition": "New heading was not inserted after the shortest existing heading"
+          },
+          {
+            "name": "link_missing",
+            "penalty": -15,
+            "condition": "No inline link found under the new heading"
+          },
+          {
+            "name": "outline_not_updated",
+            "penalty": -15,
+            "condition": "recomputeStats not called or outline does not include new heading"
+          }
+        ],
+        "doneCondition": "Seed document loaded, h3 inserted after shortest heading, link added, stats recomputed, document saved",
+        "failureCondition": "Wrong insertion point, missing link, or outline not verified",
+        "maxSteps": 16
+      },
+      "antiCheatNotes": [
+        "Verify the insertion point is correctly after the heading with shortest text",
+        "Check the new h3 heading and link are properly placed in the content",
+        "Confirm recomputeStats was invoked and the outline includes the new heading"
+      ],
+      "estimatedSteps": 15,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "comparison",
+        "markdown_insertion",
+        "statistics",
+        "saving",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveShortestHeadingAndInsert()",
+        "successValidator": "assertOutlineAnalysisAndRestructure()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task testing outline analysis, strategic insertion, and verification.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.doc.dirty",
+        "expected": false,
+        "description": "Document is saved"
+      }
+    }
+  ]
+}

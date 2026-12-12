@@ -1,0 +1,2218 @@
+{
+  "appId": "carbon-ops",
+  "appName": "Carbon Ops",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "carbon-ops__easy__001",
+        "appId": "carbon-ops",
+        "title": "View Ledger Entry with Largest Emission",
+        "difficulty": "easy",
+        "instruction": "Navigate to the emission baseline page and identify the ledger entry with the highest emission amount (tCO2e). Open its details to review the record.",
+        "goal": "Verify the agent can read the ledger table and identify the entry with the maximum emissionTons value.",
+        "preconditions": {
+          "requires": [
+            "ledger_entries_initialized"
+          ],
+          "resetGuarantee": "At least 5 ledger entries exist with varying emission amounts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "ledger_entry",
+          "selectionRule": "select the ledger entry with the maximum emissionTons value among all entries",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedLedgerIds contains the ID of the ledger entry with the highest emissionTons",
+          "The baseline page is currently displayed",
+          "The selected entry's emissionTons is the maximum among all ledgerEntries"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:carbon-ops:view_home",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to baseline page"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The ledger entry with the highest emission amount is selected on the baseline page",
+          "failureCondition": "Wrong entry selected or never reached baseline page",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded ledger IDs like L-003",
+          "Verify the selected entry actually has the max emissionTons at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLedgerWithMaxEmission()",
+          "successValidator": "assertMaxEmissionLedgerSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing basic data reading and comparison on the ledger table.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Navigated to baseline page",
+            "successSignals": [
+              "apps:carbon-ops:view_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedLedgerIds",
+              "description": "A ledger entry was selected on the baseline page"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "carbon-ops__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "carbon-ops__easy__002",
+        "appId": "carbon-ops",
+        "title": "Open the Highest-Coverage Emission Factor",
+        "difficulty": "easy",
+        "instruction": "On the factor experiment page, select the emission factor version with the highest coverage percentage.",
+        "goal": "On the factor experiment page, select the emission factor version with the highest coverage percentage.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Compare every factor version by coverage and select the maximum.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected left-panel factor has the maximum runtime coverage value."
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:carbon-ops:select_factor",
+              "reward": 25,
+              "once": true,
+              "label": "Selected an emission factor version"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The selected left-panel factor has the maximum runtime coverage value.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "dynamic_target_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Selected an emission factor version",
+            "successSignals": [
+              "apps:carbon-ops:select_factor"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "custom",
+                  "check": "() => { const items = store.factorVersions || []; if (!items.length) return false; const target = items.reduce((best, item) => Number(item.coverage || 0) > Number(best.coverage || 0) ? item : best, items[0]); return store.selectedFactorLeftId === target.id }"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:carbon-ops:select_factor"
+                }
+              ]
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:carbon-ops:select_factor"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "carbon-ops__easy__003",
+        "appId": "carbon-ops",
+        "title": "View Verification Stage Progress",
+        "difficulty": "easy",
+        "instruction": "Navigate to the verification channel page and review the current verification stage and its stage history.",
+        "goal": "Verify the agent can navigate to the verification page and read the current stage information.",
+        "preconditions": {
+          "requires": [
+            "verification_initialized"
+          ],
+          "resetGuarantee": "Verification has at least 2 stages in stageHistory"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "verification_stage",
+          "selectionRule": "navigate to the verification page and read the currentStage value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The verification page is currently displayed",
+          "The current verification stage is visible in the UI",
+          "At least one stage history entry is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:carbon-ops:view_verification",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to verification page"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Verification page is displayed with current stage visible",
+          "failureCondition": "Never reached verification page",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify actual navigation to the verification page occurred"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveVerificationPage()",
+          "successValidator": "assertVerificationPageDisplayed()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing basic navigation to verification page.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Navigated to verification page",
+            "successSignals": [
+              "apps:carbon-ops:view_verification"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "verification.currentStage",
+              "description": "The verification page is displayed and current stage is readable"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:carbon-ops:view_verification"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "carbon-ops__medium__001",
+        "appId": "carbon-ops",
+        "title": "Batch Create Corrections for Pending Ledgers",
+        "difficulty": "medium",
+        "instruction": "Navigate to the correction workshop page and use the batch correction canvas to create correction records for all ledger entries currently in 'Pending Verification' status. Set a valid corrected emission value lower than the original.",
+        "goal": "Verify the agent can create corrections for pending ledgers via the batch canvas.",
+        "preconditions": {
+          "requires": [
+            "ledger_entries_initialized",
+            "corrections_initialized"
+          ],
+          "resetGuarantee": "At least 2 ledger entries exist with status 'Pending Verification'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "correction_creation",
+          "selectionRule": "create corrections for all 'Pending Verification' ledger entries via batch canvas",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "New correction records exist in the corrections array",
+          "All new corrections have correctedEmission less than originalEmission",
+          "The correction status is 'Pending Approval'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:carbon-ops:view_correction",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to correction page"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:carbon-ops:create_correction",
+              "reward": 25,
+              "once": true,
+              "label": "Created correction record"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Valid correction records created for all pending ledgers with reduced emission values",
+          "failureCondition": "No corrections created or values invalid",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Ensure the new corrections were actually added to the store",
+          "Check correctedEmission is strictly less than originalEmission"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "form_filling",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingLedgers()",
+          "successValidator": "assertBatchCorrectionsCreated()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing batch correction creation.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Navigated to correction page",
+            "successSignals": [
+              "apps:carbon-ops:view_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Created correction record",
+            "successSignals": [
+              "apps:carbon-ops:create_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "corrections.length",
+          "value": 3,
+          "description": "New correction records were created beyond the initial set"
+        }
+      },
+      {
+        "id": "carbon-ops__medium__002",
+        "appId": "carbon-ops",
+        "title": "Compare Maximum and Minimum Emission Factors",
+        "difficulty": "medium",
+        "instruction": "Compare the factor version with the highest factor value on the left against the version with the lowest factor value on the right.",
+        "goal": "Compare the factor version with the highest factor value on the left against the version with the lowest factor value on the right.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Select the runtime maximum factor value on the left and the runtime minimum on the right.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The left and right panels contain the runtime maximum and minimum factor values."
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:carbon-ops:select_factor",
+              "reward": 15,
+              "once": false,
+              "label": "Selected a factor for comparison"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The left and right panels contain the runtime maximum and minimum factor values.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "comparison",
+          "dynamic_target_selection",
+          "multi_condition_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Selected a factor for comparison",
+            "successSignals": [
+              "apps:carbon-ops:select_factor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "custom",
+                  "check": "() => { const items = store.factorVersions || []; if (items.length < 2) return false; const hi = items.reduce((best, item) => Number(item.factorValue || 0) > Number(best.factorValue || 0) ? item : best, items[0]); const lo = items.reduce((best, item) => Number(item.factorValue || 0) < Number(best.factorValue || 0) ? item : best, items[0]); return hi.id !== lo.id && store.selectedFactorLeftId === hi.id && store.selectedFactorRightId === lo.id }"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:carbon-ops:select_factor",
+                  "minCount": 2
+                }
+              ]
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:carbon-ops:select_factor"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "carbon-ops__medium__003",
+        "appId": "carbon-ops",
+        "title": "Advance a Correction One Workflow Step",
+        "difficulty": "medium",
+        "instruction": "On the correction workshop page, advance a 'Pending Approval' correction record by exactly one step in the approval workflow.",
+        "goal": "Verify the agent can perform a single workflow step on a correction.",
+        "preconditions": {
+          "requires": [
+            "corrections_initialized"
+          ],
+          "resetGuarantee": "At least 2 corrections exist with status 'Pending Approval'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "correction_advance",
+          "selectionRule": "advance a 'Pending Approval' correction one step in the workflow",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A correction's status changed from 'Pending Approval' to 'Under Approval'",
+          "Only one correction had its status changed",
+          "The auditLog for the correction has a new entry recording the advancement"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:carbon-ops:advance_correction",
+              "reward": 20,
+              "once": true,
+              "label": "Advanced correction one step"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A correction advanced from 'Pending Approval' to 'Under Approval'",
+          "failureCondition": "No correction advanced",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Check only one status transition occurred in the workflow"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingApprovalCorrection()",
+          "successValidator": "assertCorrectCorrectionAdvancedOneStep()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing single-step workflow advancement.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Advanced correction one step",
+            "successSignals": [
+              "apps:carbon-ops:advance_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "custom",
+          "code": "Array.isArray(store.corrections) && store.corrections.some(c => c.status !== 'Pending Approval')",
+          "description": "At least one correction has been advanced out of Pending Approval"
+        }
+      },
+      {
+        "id": "carbon-ops__medium__004",
+        "appId": "carbon-ops",
+        "title": "Filter Ledger by Scope and Status",
+        "difficulty": "medium",
+        "instruction": "On the emission baseline page, use the ledger filters to show only entries with scope 'Scope 3' and status 'Pending Verification'. Verify the filtered results match the expected subset.",
+        "goal": "Verify the agent can apply compound filters (scope + status) to the ledger table.",
+        "preconditions": {
+          "requires": [
+            "ledger_entries_initialized"
+          ],
+          "resetGuarantee": "At least one Scope 3 entry with status 'Pending Verification' exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "ledger_filtering",
+          "selectionRule": "apply scope filter to 'Scope 3' and status filter to 'Pending Verification'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "ledgerFilters.scope is set to 'Scope 3'",
+          "ledgerFilters.status is set to 'Pending Verification'",
+          "The filteredLedgers getter returns only entries matching both criteria"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:carbon-ops:set_ledger_filters",
+              "reward": 20,
+              "once": true,
+              "label": "Applied compound filters to ledger"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Both scope and status filters applied correctly",
+          "failureCondition": "Filters not applied or wrong filter values used",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Verify both scope and status filters are set simultaneously"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveScope3PendingLedgers()",
+          "successValidator": "assertCompoundFiltersApplied()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing compound filter application on ledger data.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Applied compound filters to ledger",
+            "successSignals": [
+              "apps:carbon-ops:set_ledger_filters"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "ledgerFilters.scope",
+              "operator": "!=",
+              "value": ""
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "ledgerFilters.status",
+              "operator": "!=",
+              "value": "all"
+            }
+          ],
+          "description": "Both scope and status filters are applied"
+        }
+      },
+      {
+        "id": "carbon-ops__hard__001",
+        "appId": "carbon-ops",
+        "title": "Advance Verification and Create Correction from Nonconformity",
+        "difficulty": "hard",
+        "instruction": "On the verification channel page, advance the verification to the next stage. Then for an open nonconformity, create a correction record from the nonconformity. Navigate to the correction workshop and advance the newly created correction one workflow step.",
+        "goal": "Complete the verification advancement and NC-to-correction cascade.",
+        "preconditions": {
+          "requires": [
+            "verification_initialized",
+            "ledger_entries_initialized"
+          ],
+          "resetGuarantee": "Verification has at least 2 open nonconformities, current stage is not the final stage"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "verification_advance_and_nc_correction",
+          "selectionRule": "advance verification one stage, then create a correction from an open nonconformity, then advance the correction one step",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Verification currentStage advanced by exactly one position in the stages array",
+          "A correction was created from an open nonconformity",
+          "The created correction advanced exactly one status step in the workflow"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr009",
+              "eventName": "apps:carbon-ops:advance_verification",
+              "reward": 15,
+              "once": true,
+              "label": "Advanced verification stage"
+            },
+            {
+              "id": "pr010",
+              "eventName": "apps:carbon-ops:create_correction_from_nc",
+              "reward": 12,
+              "once": true,
+              "label": "Created correction from nonconformity"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:carbon-ops:advance_correction",
+              "reward": 8,
+              "once": true,
+              "label": "Advanced correction workflow step"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Verification advanced, correction created from NC, correction advanced one step",
+          "failureCondition": "Any step missing",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Track verification stage advancement",
+          "Verify correction was created from a nonconformity"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOpenNonconformities()",
+          "successValidator": "assertVerificationAdvanceAndNcCorrection()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 2
+        },
+        "notes": "Hard task covering verification advancement and NC-to-correction cascade.",
+        "stages": [
+          {
+            "id": "pr009",
+            "label": "Advanced verification stage",
+            "successSignals": [
+              "apps:carbon-ops:advance_verification"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010",
+            "label": "Created correction from nonconformity",
+            "successSignals": [
+              "apps:carbon-ops:create_correction_from_nc"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Advanced correction workflow step",
+            "successSignals": [
+              "apps:carbon-ops:advance_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "verification.stageHistory.length",
+              "value": 1,
+              "description": "Verification stage advanced"
+            },
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "corrections.length",
+              "value": 3,
+              "description": "A new correction was created"
+            }
+          ]
+        }
+      },
+      {
+        "id": "carbon-ops__hard__002",
+        "appId": "carbon-ops",
+        "title": "Batch Correction with Project Impact Analysis",
+        "difficulty": "hard",
+        "instruction": "On the correction workshop page, use the batch correction canvas to create correction records for all ledger entries currently in 'Pending Verification' status. Then navigate to the emission baseline page and select the emission reduction project most affected by the batch correction.",
+        "goal": "Complete batch correction creation and project selection cross-referencing.",
+        "preconditions": {
+          "requires": [
+            "ledger_entries_initialized",
+            "projects_initialized"
+          ],
+          "resetGuarantee": "At least 3 ledger entries in 'Pending Verification' status, at least 2 projects"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_correction_impact",
+          "selectionRule": "batch create corrections for all 'Pending Verification' ledgers, then select the most affected project",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "New correction records created for every ledger entry that was in 'Pending Verification' status",
+          "The most affected project is selected"
+        ],
+        "rewardSpec": {
+          "terminalReward": 135,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:carbon-ops:batch_correction",
+              "reward": 25,
+              "once": true,
+              "label": "Executed batch correction"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:carbon-ops:view_home",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to baseline for project analysis"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:carbon-ops:select_project",
+              "reward": 15,
+              "once": true,
+              "label": "Selected target project"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All pending ledgers batch-corrected and most affected project selected",
+          "failureCondition": "Incomplete batch or no project selected",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Count 'Pending Verification' ledgers BEFORE batch correction begins",
+          "Verify every one of those ledgers got a new correction"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "batch_operations",
+          "cross_referencing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingLedgersAndMostAffectedProject()",
+          "successValidator": "assertBatchCorrectionWithProjectImpact()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 3
+        },
+        "notes": "Hard task combining batch operations with project impact analysis.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Executed batch correction",
+            "successSignals": [
+              "apps:carbon-ops:batch_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Navigated to baseline for project analysis",
+            "successSignals": [
+              "apps:carbon-ops:view_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Selected target project",
+            "successSignals": [
+              "apps:carbon-ops:select_project"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_greater_than",
+                  "target": "store",
+                  "field": "corrections.length",
+                  "value": 3,
+                  "description": "New corrections were created from batch"
+                },
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "selectedProjectId",
+                  "operator": "!=",
+                  "value": "",
+                  "description": "A target project is selected"
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "carbon-ops__hard__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "carbon-ops__hard__003",
+        "appId": "carbon-ops",
+        "title": "Factor Reconciliation and Correction Cascade",
+        "difficulty": "hard",
+        "instruction": "Identify any factor version tied for use by the largest number of ledger entries and make it the left comparison factor. Complete a batch correction for every ledger currently in 'Pending Verification', then advance one newly created correction by one stage.",
+        "goal": "Complete factor usage analysis, batch correction creation, and workflow advancement.",
+        "preconditions": {
+          "requires": [
+            "factor_versions_initialized",
+            "ledger_entries_initialized"
+          ],
+          "resetGuarantee": "At least one factor version is used by 2+ ledgers"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "factor_and_pending_corrections",
+          "selectionRule": "accept any factor tied for maximum ledger usage, batch all initially pending-verification ledgers, then advance one new correction once",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The left comparison factor is one of the factor versions used by the largest number of ledger entries",
+          "Every ledger initially in 'Pending Verification' received a new correction from the batch",
+          "One newly created correction advanced by exactly one stage"
+        ],
+        "rewardSpec": {
+          "terminalReward": 145,
+          "progressRewards": [
+            {
+              "id": "pr016",
+              "eventName": "apps:carbon-ops:select_factor",
+              "reward": 15,
+              "once": true,
+              "label": "Identified and selected most-used factor"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:carbon-ops:create_correction",
+              "reward": 8,
+              "once": false,
+              "label": "Created correction via batch"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:carbon-ops:advance_correction",
+              "reward": 6,
+              "once": false,
+              "label": "Advanced a new correction"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A maximum-usage factor is selected, all initially pending ledgers are batch corrected, and one new correction advances once",
+          "failureCondition": "Wrong factor, incomplete batch coverage, or no newly created correction advances",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Factor usage must be counted by matching ledgerEntries.factorId to factorVersion.id"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "batch_operations",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostUsedFactor()",
+          "successValidator": "assertFactorReconciliationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 2
+        },
+        "notes": "Hard task requiring factor usage analysis and batch correction cascade.",
+        "stages": [
+          {
+            "id": "pr016",
+            "label": "Identified and selected most-used factor",
+            "successSignals": [
+              "apps:carbon-ops:select_factor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Created correction via batch",
+            "successSignals": [
+              "apps:carbon-ops:create_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Advanced a new correction",
+            "successSignals": [
+              "apps:carbon-ops:advance_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 6,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "corrections.length",
+              "value": 3,
+              "description": "New corrections were created via the batch cascade"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "carbon-ops__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "carbon-ops__easy__004",
+        "appId": "carbon-ops",
+        "title": "Select a Ledger Entry to Review",
+        "difficulty": "easy",
+        "instruction": "Navigate to the emission baseline page and click on a ledger entry to view its details.",
+        "goal": "Verify the agent can navigate to the baseline page and select a ledger entry.",
+        "preconditions": {
+          "requires": [
+            "ledger_entries_initialized"
+          ],
+          "resetGuarantee": "At least 5 ledger entries exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "ledger_entry",
+          "selectionRule": "select any ledger entry on the baseline page",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedLedgerIds contains a ledger ID",
+          "The baseline page is currently displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr004_easy004",
+              "eventName": "apps:carbon-ops:view_home",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to baseline page"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A ledger entry is selected on the baseline page",
+          "failureCondition": "Never reached baseline page or no selection",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify actual navigation and selection occurred"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstLedger()",
+          "successValidator": "assertLedgerSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing baseline navigation and ledger selection.",
+        "stages": [
+          {
+            "id": "pr004_easy004",
+            "label": "Navigated to baseline page",
+            "successSignals": [
+              "apps:carbon-ops:view_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selectedLedgerIds",
+          "description": "A ledger entry was selected"
+        }
+      },
+      {
+        "id": "carbon-ops__easy__005",
+        "appId": "carbon-ops",
+        "title": "Select a Factor Version in the Lab",
+        "difficulty": "easy",
+        "instruction": "Navigate to the factor experiment page and select a factor version in the left panel to review its details.",
+        "goal": "Verify the agent can navigate to the factor page and select a factor version.",
+        "preconditions": {
+          "requires": [
+            "factor_versions_initialized"
+          ],
+          "resetGuarantee": "At least 3 factor versions exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "factor_version",
+          "selectionRule": "select any factor version in the left panel",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedFactorLeftId is set to a valid factor version id",
+          "The factor page is currently displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr005_easy005",
+              "eventName": "apps:carbon-ops:select_factor",
+              "reward": 15,
+              "once": true,
+              "label": "Selected a factor version"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A factor version is selected in the left panel",
+          "failureCondition": "Never reached factor page or no selection",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify actual navigation and selection occurred"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstFactor()",
+          "successValidator": "assertFactorSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing factor page navigation and selection.",
+        "stages": [
+          {
+            "id": "pr005_easy005",
+            "label": "Selected a factor version",
+            "successSignals": [
+              "apps:carbon-ops:select_factor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedFactorLeftId",
+              "description": "A factor version is selected in the left panel"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:carbon-ops:select_factor"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "carbon-ops__easy__006",
+        "appId": "carbon-ops",
+        "title": "Open the Correction Workshop",
+        "difficulty": "easy",
+        "instruction": "Navigate to the correction workshop page and review the existing correction records on the kanban board.",
+        "goal": "Verify the agent can navigate to the correction workshop.",
+        "preconditions": {
+          "requires": [
+            "corrections_initialized"
+          ],
+          "resetGuarantee": "At least one correction exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "correction_page",
+          "selectionRule": "navigate to the correction workshop page",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The correction workshop page is currently displayed",
+          "At least one correction record is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 25,
+          "progressRewards": [
+            {
+              "id": "pr006_easy006",
+              "eventName": "apps:carbon-ops:view_correction",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to correction workshop"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Correction workshop page is displayed",
+          "failureCondition": "Never reached correction workshop",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify actual navigation to the correction page occurred"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCorrectionPage()",
+          "successValidator": "assertCorrectionPageDisplayed()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing navigation to the correction workshop.",
+        "stages": [
+          {
+            "id": "pr006_easy006",
+            "label": "Navigated to correction workshop",
+            "successSignals": [
+              "apps:carbon-ops:view_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "corrections.0.id",
+              "description": "The correction workshop is displayed with existing corrections"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:carbon-ops:view_correction"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "carbon-ops__easy__007",
+        "appId": "carbon-ops",
+        "title": "Advance the Verification Stage",
+        "difficulty": "easy",
+        "instruction": "Navigate to the verification channel page and advance the verification to the next stage.",
+        "goal": "Verify the agent can advance the verification workflow by one stage.",
+        "preconditions": {
+          "requires": [
+            "verification_initialized"
+          ],
+          "resetGuarantee": "Current stage is not the final stage"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "verification_advance",
+          "selectionRule": "advance the verification one stage",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Verification currentStage advanced by exactly one position",
+          "The verification stageHistory has a new entry"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr007_easy007",
+              "eventName": "apps:carbon-ops:advance_verification",
+              "reward": 15,
+              "once": true,
+              "label": "Advanced verification stage"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Verification advanced one stage",
+          "failureCondition": "Verification not advanced",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the stage actually advanced"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveVerificationStage()",
+          "successValidator": "assertVerificationAdvanced()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing verification stage advancement.",
+        "stages": [
+          {
+            "id": "pr007_easy007",
+            "label": "Advanced verification stage",
+            "successSignals": [
+              "apps:carbon-ops:advance_verification"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "verification.stageHistory.length",
+          "value": 1,
+          "description": "Verification stage history has a new entry"
+        }
+      },
+      {
+        "id": "carbon-ops__medium__005",
+        "appId": "carbon-ops",
+        "title": "Close a Nonconformity After Correction Approval",
+        "difficulty": "medium",
+        "instruction": "On the correction workshop page, advance the correction linked to a nonconformity's ledger until it reaches 'Approved' status. Then navigate to the verification channel page and close the related nonconformity.",
+        "goal": "Verify the agent can complete a correction approval and close the related nonconformity.",
+        "preconditions": {
+          "requires": [
+            "verification_initialized",
+            "corrections_initialized"
+          ],
+          "resetGuarantee": "At least one open nonconformity whose ledger has a pending correction"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "nc_closure",
+          "selectionRule": "advance the correction linked to an open NC's ledger to Approved, then close the NC",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The targeted correction reached 'Approved' status",
+          "The related nonconformity status changed to 'Closed'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr008_medium005",
+              "eventName": "apps:carbon-ops:advance_correction",
+              "reward": 15,
+              "once": true,
+              "label": "Advanced correction to Approved"
+            },
+            {
+              "id": "pr009_medium005",
+              "eventName": "apps:carbon-ops:close_nonconformity",
+              "reward": 20,
+              "once": true,
+              "label": "Closed a nonconformity"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Correction approved and related NC closed",
+          "failureCondition": "NC not closed or correction not approved",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the correction reached Approved before NC closure"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification",
+          "conditional_logic"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOpenNcWithPendingCorrection()",
+          "successValidator": "assertNcClosedAfterApproval()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing correction approval followed by NC closure.",
+        "stages": [
+          {
+            "id": "pr008_medium005",
+            "label": "Advanced correction to Approved",
+            "successSignals": [
+              "apps:carbon-ops:advance_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009_medium005",
+            "label": "Closed a nonconformity",
+            "successSignals": [
+              "apps:carbon-ops:close_nonconformity"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "custom",
+          "code": "Array.isArray((store.verification && store.verification.nonconformities) || []) && ((store.verification && store.verification.nonconformities) || []).some(n => n.status === 'Closed')",
+          "description": "A nonconformity has been closed"
+        }
+      },
+      {
+        "id": "carbon-ops__medium__006",
+        "appId": "carbon-ops",
+        "title": "Select Two Different Factor Versions for Comparison",
+        "difficulty": "medium",
+        "instruction": "On the factor experiment page, select a factor version in the left panel and a different factor version in the right panel to view their comparison.",
+        "goal": "Verify the agent can select two different factor versions for side-by-side comparison.",
+        "preconditions": {
+          "requires": [
+            "factor_versions_initialized"
+          ],
+          "resetGuarantee": "At least 3 factor versions exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "factor_comparison",
+          "selectionRule": "select two different factor versions, one in each panel",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedFactorLeftId and selectedFactorRightId are both set",
+          "The two selections are different factor versions"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr010_medium006",
+              "eventName": "apps:carbon-ops:select_factor",
+              "reward": 15,
+              "once": false,
+              "label": "Selected a factor version for comparison"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Two different factor versions selected for comparison",
+          "failureCondition": "Selections are missing or identical",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Ensure the two selections are different factors"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTwoDifferentFactors()",
+          "successValidator": "assertTwoDifferentFactorsSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing dual-factor selection.",
+        "stages": [
+          {
+            "id": "pr010_medium006",
+            "label": "Selected a factor version for comparison",
+            "successSignals": [
+              "apps:carbon-ops:select_factor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "code": "!!store.selectedFactorLeftId && !!store.selectedFactorRightId && store.selectedFactorLeftId !== store.selectedFactorRightId",
+              "description": "Two different factor versions are selected"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:carbon-ops:select_factor"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "carbon-ops__medium__007",
+        "appId": "carbon-ops",
+        "title": "Batch Correction and Advance Workflow",
+        "difficulty": "medium",
+        "instruction": "On the correction workshop page, execute a batch correction for all pending ledgers. Then advance one of the newly created corrections by one workflow step.",
+        "goal": "Verify the agent can run a batch correction and advance a new correction.",
+        "preconditions": {
+          "requires": [
+            "ledger_entries_initialized",
+            "corrections_initialized"
+          ],
+          "resetGuarantee": "At least 2 ledger entries in 'Pending Verification' status"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_and_advance",
+          "selectionRule": "batch create corrections for pending ledgers, then advance one new correction",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "New correction records created via batch",
+          "One of the new corrections advanced one step"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr011_medium007",
+              "eventName": "apps:carbon-ops:batch_correction",
+              "reward": 20,
+              "once": true,
+              "label": "Executed batch correction"
+            },
+            {
+              "id": "pr012_medium007",
+              "eventName": "apps:carbon-ops:advance_correction",
+              "reward": 15,
+              "once": true,
+              "label": "Advanced a new correction"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Batch correction run and one new correction advanced",
+          "failureCondition": "Batch incomplete or no advancement",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify new corrections were created and one advanced"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "batch_operations",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingLedgers()",
+          "successValidator": "assertBatchAndAdvance()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing batch correction plus workflow advancement.",
+        "stages": [
+          {
+            "id": "pr011_medium007",
+            "label": "Executed batch correction",
+            "successSignals": [
+              "apps:carbon-ops:batch_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012_medium007",
+            "label": "Advanced a new correction",
+            "successSignals": [
+              "apps:carbon-ops:advance_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "corrections.length",
+          "value": 3,
+          "description": "New corrections were created via batch"
+        }
+      },
+      {
+        "id": "carbon-ops__hard__004",
+        "appId": "carbon-ops",
+        "title": "Full Verification Cycle with Nonconformity Resolution",
+        "difficulty": "hard",
+        "instruction": "On the verification channel page, advance the verification to the next stage and create a correction from an open nonconformity. Then navigate to the correction workshop, advance the related correction until it reaches 'Approved', and finally return to the verification page and close the nonconformity.",
+        "goal": "Complete the complete verification-to-correction-to-closure workflow spanning multiple pages.",
+        "preconditions": {
+          "requires": [
+            "verification_initialized",
+            "ledger_entries_initialized"
+          ],
+          "resetGuarantee": "Verification has at least 2 open nonconformities, current stage is not the final stage"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "verification_full_cycle",
+          "selectionRule": "advance verification, create correction from NC, advance correction to Approved, close the NC",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Verification currentStage advanced by exactly one position",
+          "A correction was created from an open nonconformity",
+          "The correction reached 'Approved' status",
+          "The nonconformity was closed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr013_hard004",
+              "eventName": "apps:carbon-ops:advance_verification",
+              "reward": 15,
+              "once": true,
+              "label": "Advanced verification stage"
+            },
+            {
+              "id": "pr014_hard004",
+              "eventName": "apps:carbon-ops:create_correction_from_nc",
+              "reward": 12,
+              "once": true,
+              "label": "Created correction from nonconformity"
+            },
+            {
+              "id": "pr015_hard004",
+              "eventName": "apps:carbon-ops:advance_correction",
+              "reward": 8,
+              "once": true,
+              "label": "Advanced correction to Approved"
+            },
+            {
+              "id": "pr016_hard004",
+              "eventName": "apps:carbon-ops:close_nonconformity",
+              "reward": 10,
+              "once": true,
+              "label": "Closed a nonconformity"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Verification advanced, correction created from NC, correction approved, NC closed",
+          "failureCondition": "Any step missing",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Track verification stage advancement",
+          "Verify NC closure only after correction approved"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "batch_operations",
+          "state_modification",
+          "multi_step_reasoning",
+          "conditional_logic"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOpenNonconformities()",
+          "successValidator": "assertFullVerificationCycleComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 2
+        },
+        "notes": "Hard task covering verification advancement, NC-to-correction cascade, and closure.",
+        "stages": [
+          {
+            "id": "pr013_hard004",
+            "label": "Advanced verification stage",
+            "successSignals": [
+              "apps:carbon-ops:advance_verification"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014_hard004",
+            "label": "Created correction from nonconformity",
+            "successSignals": [
+              "apps:carbon-ops:create_correction_from_nc"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015_hard004",
+            "label": "Advanced correction to Approved",
+            "successSignals": [
+              "apps:carbon-ops:advance_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016_hard004",
+            "label": "Closed a nonconformity",
+            "successSignals": [
+              "apps:carbon-ops:close_nonconformity"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "verification.stageHistory.length",
+              "value": 1,
+              "description": "Verification stage advanced"
+            },
+            {
+              "type": "custom",
+              "code": "((store.verification && store.verification.nonconformities) || []).some(n => n.status === 'Closed')",
+              "description": "A nonconformity was closed"
+            }
+          ]
+        }
+      },
+      {
+        "id": "carbon-ops__hard__005",
+        "appId": "carbon-ops",
+        "title": "Factor Comparison and Ledger Filtering",
+        "difficulty": "hard",
+        "instruction": "Navigate to the factor experiment page and select two different factor versions for comparison. Then navigate to the emission baseline page and apply compound filters (scope and status) to the ledger table.",
+        "goal": "Complete dual-factor comparison and compound ledger filtering across pages.",
+        "preconditions": {
+          "requires": [
+            "factor_versions_initialized",
+            "ledger_entries_initialized"
+          ],
+          "resetGuarantee": "At least 3 factor versions and a Scope 3 pending ledger exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "factor_and_filter",
+          "selectionRule": "select two different factors, then apply scope+status filters to the ledger",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedFactorLeftId and selectedFactorRightId are set and different",
+          "ledgerFilters.scope and ledgerFilters.status are both set"
+        ],
+        "rewardSpec": {
+          "terminalReward": 110,
+          "progressRewards": [
+            {
+              "id": "pr017_hard005",
+              "eventName": "apps:carbon-ops:select_factor",
+              "reward": 15,
+              "once": false,
+              "label": "Selected factor versions for comparison"
+            },
+            {
+              "id": "pr018_hard005",
+              "eventName": "apps:carbon-ops:set_ledger_filters",
+              "reward": 20,
+              "once": true,
+              "label": "Applied compound filters to ledger"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Two factors selected and compound filters applied",
+          "failureCondition": "Missing factor selection or filters",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify both factor selections and both filters"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFactorsAndFilters()",
+          "successValidator": "assertFactorsAndFilters()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 3
+        },
+        "notes": "Hard task combining factor comparison and ledger filtering.",
+        "stages": [
+          {
+            "id": "pr017_hard005",
+            "label": "Selected factor versions for comparison",
+            "successSignals": [
+              "apps:carbon-ops:select_factor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018_hard005",
+            "label": "Applied compound filters to ledger",
+            "successSignals": [
+              "apps:carbon-ops:set_ledger_filters"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "selectedFactorLeftId",
+              "operator": "!=",
+              "value": "",
+              "description": "A left factor is selected"
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "ledgerFilters.scope",
+              "operator": "!=",
+              "value": "",
+              "description": "A scope filter is applied"
+            }
+          ]
+        }
+      },
+      {
+        "id": "carbon-ops__hard__006",
+        "appId": "carbon-ops",
+        "title": "Full Cycle: Factor, Batch, Verification, Nonconformity",
+        "difficulty": "hard",
+        "instruction": "Select any factor version tied for use by the largest number of ledger entries. Bring a correction linked to an open nonconformity to 'Approved', batch-correct every ledger currently in 'Pending Verification', advance the verification channel by one stage, and close that correction's nonconformity.",
+        "goal": "Complete a full cycle spanning factor selection, correction approval, batch correction, verification advancement, and NC closure.",
+        "preconditions": {
+          "requires": [
+            "factor_versions_initialized",
+            "ledger_entries_initialized",
+            "verification_initialized"
+          ],
+          "resetGuarantee": "At least one factor used by 2+ ledgers, an open NC with a pending correction, pending ledgers"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "full_cycle",
+          "selectionRule": "accept any factor tied for maximum ledger usage, approve a correction for an open NC, batch all pending-verification ledgers, advance verification once, and close the same NC",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedFactorLeftId is one of the factor versions tied for highest ledger usage",
+          "A correction linked to an NC reached 'Approved' status",
+          "New batch corrections were created",
+          "Verification stage advanced",
+          "The nonconformity was closed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 160,
+          "progressRewards": [
+            {
+              "id": "pr019_hard006",
+              "eventName": "apps:carbon-ops:select_factor",
+              "reward": 15,
+              "once": true,
+              "label": "Selected most-used factor"
+            },
+            {
+              "id": "pr020_hard006",
+              "eventName": "apps:carbon-ops:advance_correction",
+              "reward": 10,
+              "once": true,
+              "label": "Advanced NC correction to Approved"
+            },
+            {
+              "id": "pr021_hard006",
+              "eventName": "apps:carbon-ops:batch_correction",
+              "reward": 25,
+              "once": true,
+              "label": "Executed batch correction"
+            },
+            {
+              "id": "pr022_hard006",
+              "eventName": "apps:carbon-ops:advance_verification",
+              "reward": 15,
+              "once": true,
+              "label": "Advanced verification stage"
+            },
+            {
+              "id": "pr023_hard006",
+              "eventName": "apps:carbon-ops:close_nonconformity",
+              "reward": 10,
+              "once": true,
+              "label": "Closed a nonconformity"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Full cycle complete: factor selected, NC correction approved, batch run, verification advanced, NC closed",
+          "failureCondition": "Any step missing",
+          "maxSteps": 24
+        },
+        "antiCheatNotes": [
+          "Verify each step occurred in sequence",
+          "NC closure must follow correction approval"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "batch_operations",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullCycle()",
+          "successValidator": "assertFullCycleComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude": true,
+          "minItems": 2
+        },
+        "notes": "Hard task combining factor analysis, correction approval, batch, verification, and NC closure.",
+        "stages": [
+          {
+            "id": "pr019_hard006",
+            "label": "Selected most-used factor",
+            "successSignals": [
+              "apps:carbon-ops:select_factor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020_hard006",
+            "label": "Advanced NC correction to Approved",
+            "successSignals": [
+              "apps:carbon-ops:advance_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021_hard006",
+            "label": "Executed batch correction",
+            "successSignals": [
+              "apps:carbon-ops:batch_correction"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022_hard006",
+            "label": "Advanced verification stage",
+            "successSignals": [
+              "apps:carbon-ops:advance_verification"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023_hard006",
+            "label": "Closed a nonconformity",
+            "successSignals": [
+              "apps:carbon-ops:close_nonconformity"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_greater_than",
+                  "target": "store",
+                  "field": "corrections.length",
+                  "value": 3,
+                  "description": "New corrections were created via batch"
+                },
+                {
+                  "type": "field_greater_than",
+                  "target": "store",
+                  "field": "verification.stageHistory.length",
+                  "value": 1,
+                  "description": "Verification stage advanced"
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "carbon-ops__hard__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "carbon-ops",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:carbon-ops:view_home",
+          "description": "Navigated to baseline page"
+        },
+        {
+          "name": "apps:carbon-ops:select_factor",
+          "description": "Selected a factor version"
+        },
+        {
+          "name": "apps:carbon-ops:view_verification",
+          "description": "Navigated to verification page"
+        },
+        {
+          "name": "apps:carbon-ops:view_correction",
+          "description": "Navigated to correction page"
+        },
+        {
+          "name": "apps:carbon-ops:create_correction",
+          "description": "Created correction record"
+        },
+        {
+          "name": "apps:carbon-ops:advance_correction",
+          "description": "Advanced correction workflow"
+        },
+        {
+          "name": "apps:carbon-ops:set_ledger_filters",
+          "description": "Applied compound filters to ledger"
+        },
+        {
+          "name": "apps:carbon-ops:advance_verification",
+          "description": "Advanced verification stage"
+        },
+        {
+          "name": "apps:carbon-ops:create_correction_from_nc",
+          "description": "Created correction from nonconformity"
+        },
+        {
+          "name": "apps:carbon-ops:close_nonconformity",
+          "description": "Closed a nonconformity"
+        },
+        {
+          "name": "apps:carbon-ops:batch_correction",
+          "description": "Executed batch correction"
+        },
+        {
+          "name": "apps:carbon-ops:select_project",
+          "description": "Selected target project"
+        },
+        {
+          "name": "apps:carbon-ops:select_ledger",
+          "description": "Selected a ledger entry"
+        },
+        {
+          "name": "apps:carbon-ops:update_ledger_status",
+          "description": "Updated a ledger status"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,2985 @@
+{
+  "appId": "code-editor",
+  "appName": "代码工作区",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "code-editor__easy__001",
+        "appId": "code-editor",
+        "title": "Set the Code Language to a Specific Value",
+        "difficulty": "easy",
+        "instruction": "Change the current document's programming language to a language that is different from the current language setting.",
+        "goal": "Verify the agent can change the code document's language configuration.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with a language already set"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "language_selection",
+          "selectionRule": "select any programming language that is different from the current doc.language value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.language changed from its initial value",
+          "The new language value is a non-empty string",
+          "The set_language event was emitted with the new language"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 20,
+              "once": true,
+              "label": "Changed code language"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_language",
+              "penalty": -15,
+              "condition": "Language value did not change from initial value"
+            }
+          ],
+          "doneCondition": "Code language successfully changed to a different value",
+          "failureCondition": "Language unchanged or set to empty value",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify doc.language actually differs from its initial value",
+          "Check the set_language event carries the new language"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDifferentLanguage()",
+          "successValidator": "assertLanguageChanged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing language configuration change.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Changed code language",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store.doc.language",
+          "value": "javascript",
+          "description": "Language has been changed from default javascript"
+        }
+      },
+      {
+        "id": "code-editor__easy__002",
+        "appId": "code-editor",
+        "title": "Toggle Source and Render Mode",
+        "difficulty": "easy",
+        "instruction": "Switch the code editor from its current mode to the opposite mode (source to render, or render to source).",
+        "goal": "Verify the agent can toggle between source and render modes in the code editor.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code editor loaded with mode set to either source or render"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "mode_toggle",
+          "selectionRule": "toggle from current mode to the opposite mode",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "mode state changed from its initial value",
+          "The toggle_mode event was emitted",
+          "updatePreview was triggered after mode change"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:code-editor:toggle_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled editor mode"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Editor mode successfully toggled to opposite value",
+          "failureCondition": "Mode did not change",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify mode actually changed from its initial state",
+          "Check preview update was triggered"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "mode_switching"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOppositeMode()",
+          "successValidator": "assertModeToggled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Simple mode toggle task.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Toggled editor mode",
+            "successSignals": [
+              "apps:code-editor:toggle_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store.mode",
+          "expected": "render",
+          "description": "Mode has been toggled to render"
+        }
+      },
+      {
+        "id": "code-editor__easy__003",
+        "appId": "code-editor",
+        "title": "Set a Title for the Code Document",
+        "difficulty": "easy",
+        "instruction": "Set a title for the current code document. The title should be meaningful and relate to the code's purpose.",
+        "goal": "Verify the agent can set a title on a code document.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "document_title",
+          "selectionRule": "set a title that is different from the current doc.title value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.title is non-empty and differs from its initial value",
+          "doc.dirty is true after title change",
+          "The title was set via setTitle action"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:code-editor:set_title",
+              "reward": 15,
+              "once": true,
+              "label": "Set code document title"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "empty_title",
+              "penalty": -15,
+              "condition": "Document title is empty"
+            }
+          ],
+          "doneCondition": "Code document title set to a non-empty, different value",
+          "failureCondition": "Title empty or unchanged",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify doc.title differs from its initial value",
+          "Check doc.dirty flag is true after change"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewDocumentTitle()",
+          "successValidator": "assertTitleSet()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing code document title setting.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Set code document title",
+            "successSignals": [
+              "apps:code-editor:set_title"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store.doc.dirty",
+          "expected": true,
+          "description": "Document has unsaved changes"
+        }
+      },
+      {
+        "id": "code-editor__medium__001",
+        "appId": "code-editor",
+        "title": "Write Code, Run It, and Verify Console Output",
+        "difficulty": "medium",
+        "instruction": "Write a short program in the current language that prints at least 2 distinct output lines. Run the code and verify the console shows the expected output without errors.",
+        "goal": "Complete code writing, execution, and output verification workflow.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with a runnable language set"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "code_output",
+          "selectionRule": "write code that produces at least 2 distinct console output lines, execute it, and confirm logs contain both lines",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.content contains valid code for the current language",
+          "run action was invoked",
+          "logs array contains at least 2 entries",
+          "No error entries exist in the logs",
+          "The run event was emitted with correct language and line count"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote code content"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:code-editor:run",
+              "reward": 25,
+              "once": true,
+              "label": "Executed code"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:code-editor:verify_output",
+              "reward": 15,
+              "once": true,
+              "label": "Verified console output"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "execution_error",
+              "penalty": -20,
+              "condition": "Code execution produced error log entries"
+            },
+            {
+              "name": "insufficient_output",
+              "penalty": -15,
+              "condition": "Fewer than 2 distinct output lines in logs"
+            }
+          ],
+          "doneCondition": "Code written, executed successfully with 2+ output lines, no errors",
+          "failureCondition": "Code has errors or produces insufficient output",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the code actually runs without errors",
+          "Check logs contain at least 2 distinct output entries",
+          "Confirm no error-type log entries exist"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "code_execution",
+          "output_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRunnableCodeWithOutput()",
+          "successValidator": "assertCodeExecutedWithCleanOutput()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing code writing and execution.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Wrote code content",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Executed code",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Verified console output",
+            "successSignals": [
+              "apps:code-editor:verify_output"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store.logs.length",
+          "value": 1,
+          "description": "Console has at least 2 log entries after running code"
+        }
+      },
+      {
+        "id": "code-editor__medium__002",
+        "appId": "code-editor",
+        "title": "Use Undo and Redo to Modify Code",
+        "difficulty": "medium",
+        "instruction": "Write some initial code content. Make at least 3 separate content modifications (each appending or inserting different code). Use undo to go back 2 steps, then redo to come forward 1 step. Verify the content state is correct after each operation.",
+        "goal": "Complete undo/redo workflow with code content across multiple edit steps.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with some initial content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "edit_sequence",
+          "selectionRule": "perform at least 3 distinct setContent operations, undo twice, redo once, verify content state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "At least 3 distinct content changes pushed to undoStack",
+          "After 2 undos, doc.content matches the state 2 edits ago",
+          "After 1 redo, doc.content matches the state 1 edit ago",
+          "undoStack and redoStack sizes reflect all operations correctly"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Made 3+ distinct edits"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:code-editor:undo",
+              "reward": 10,
+              "once": true,
+              "label": "Performed undo operations"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:code-editor:redo",
+              "reward": 10,
+              "once": true,
+              "label": "Performed redo operation"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "insufficient_edits",
+              "penalty": -15,
+              "condition": "Fewer than 3 distinct edits before undo"
+            },
+            {
+              "name": "content_mismatch",
+              "penalty": -15,
+              "condition": "Content state after undo/redo does not match expected state"
+            }
+          ],
+          "doneCondition": "3+ edits made, undone twice, redone once with correct content state",
+          "failureCondition": "Not enough edits or undo/redo content mismatch",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify at least 3 distinct setContent calls were made",
+          "Check undoStack/redoStack sizes are correct after all operations",
+          "Confirm content after redo matches expected historical state"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "undo_redo"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEditSequence()",
+          "successValidator": "assertUndoRedoCorrectness()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing undo/redo with code edits.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Made 3+ distinct edits",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Performed undo operations",
+            "successSignals": [
+              "apps:code-editor:undo"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Performed redo operation",
+            "successSignals": [
+              "apps:code-editor:redo"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store.undoStack.length",
+          "value": 0,
+          "description": "Undo stack has entries from multiple edits"
+        }
+      },
+      {
+        "id": "code-editor__medium__003",
+        "appId": "code-editor",
+        "title": "Load a Task and Write Matching Code",
+        "difficulty": "medium",
+        "instruction": "Load a coding task from the task panel whose title has the most words (longest title). Read the task requirements, then write code that addresses the task's acceptance criteria. Run the code to verify it executes without errors.",
+        "goal": "Complete task loading, requirement analysis, and targeted code implementation.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready",
+            "tasks_available"
+          ],
+          "resetGuarantee": "At least 3 coding tasks available with varying title lengths"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "coding_task",
+          "selectionRule": "select the task whose title contains the maximum number of words (split by spaces), load it, write matching code, run it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The loaded task has the title with the most words among all available tasks",
+          "doc.content contains code relevant to the task requirements",
+          "doc.language matches the task's specified language",
+          "Code was run and produced no error log entries",
+          "The load_doc event was emitted with the task's id"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:code-editor:load_doc",
+              "reward": 15,
+              "once": true,
+              "label": "Loaded task with longest title"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 20,
+              "once": true,
+              "label": "Wrote task-matching code"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:code-editor:run",
+              "reward": 15,
+              "once": true,
+              "label": "Executed code successfully"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_task",
+              "penalty": -20,
+              "condition": "Loaded task does not have the longest title"
+            },
+            {
+              "name": "execution_error",
+              "penalty": -15,
+              "condition": "Code execution produced errors"
+            }
+          ],
+          "doneCondition": "Longest-title task loaded, relevant code written in correct language, executed without errors",
+          "failureCondition": "Wrong task loaded, code irrelevant, or execution failed",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the selected task truly has the most words in its title",
+          "Check the code content is relevant to the task requirements",
+          "Confirm code language matches the task's specified language"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "code_writing",
+          "code_execution",
+          "task_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLongestTitleTask()",
+          "successValidator": "assertTaskLoadedAndCodeImplemented()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing task-based code implementation.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Loaded task with longest title",
+            "successSignals": [
+              "apps:code-editor:load_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Wrote task-matching code",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Executed code successfully",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "store": "code-editor-task",
+          "target": "store.current.id",
+          "description": "Task has been loaded with a valid id"
+        }
+      },
+      {
+        "id": "code-editor__medium__004",
+        "appId": "code-editor",
+        "title": "Write Code, Save, and View in Preview Pane",
+        "difficulty": "medium",
+        "instruction": "Write HTML code that renders a visible element on the page. Save the document, then switch to the preview pane to verify the rendered output is correct.",
+        "goal": "Complete HTML code writing, saving, and preview verification workflow.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded, language can be changed"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "html_output",
+          "selectionRule": "write HTML code containing at least one visible element (e.g., heading, paragraph, div with text), save and preview",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.language is set to a value containing 'html'",
+          "doc.content contains valid HTML with at least one visible text element",
+          "save action was called (doc.dirty is false)",
+          "Mode was switched to render for preview",
+          "previewContent was updated via updatePreview"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 10,
+              "once": true,
+              "label": "Set language to HTML"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote HTML content"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:code-editor:save",
+              "reward": 10,
+              "once": true,
+              "label": "Saved document"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:code-editor:update_preview",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed rendered preview"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "not_html",
+              "penalty": -15,
+              "condition": "Language is not set to HTML"
+            },
+            {
+              "name": "unsaved",
+              "penalty": -10,
+              "condition": "Document not saved before preview"
+            }
+          ],
+          "doneCondition": "HTML code written, saved, and preview rendered",
+          "failureCondition": "Not HTML, not saved, or preview not checked",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify language contains 'html'",
+          "Check HTML content has visible text elements",
+          "Confirm preview was rendered after saving"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "saving",
+          "mode_switching",
+          "preview_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHtmlCodeWithVisibleElements()",
+          "successValidator": "assertHtmlSavedAndPreviewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing HTML workflow with preview.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Set language to HTML",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Wrote HTML content",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:code-editor:save"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Viewed rendered preview",
+            "successSignals": [
+              "apps:code-editor:update_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_contains",
+          "target": "store.doc.language",
+          "value": "html",
+          "description": "Language is set to HTML"
+        }
+      },
+      {
+        "id": "code-editor__hard__001",
+        "appId": "code-editor",
+        "title": "Verify a Clean Run After Clearing History",
+        "difficulty": "hard",
+        "instruction": "Review the current document status in History, return to the workspace, make a substantive edit while keeping its language, save it, run it successfully, clear the run feedback, and run it once more so only fresh error-free output remains.",
+        "goal": "Complete an auditable edit-save-run-clear-rerun cycle with fresh clean output.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready",
+            "history_available"
+          ],
+          "resetGuarantee": "Task history contains at least 3 completed tasks of different types"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "current_document_clean_rerun",
+          "selectionRule": "bind history, changed content, preserved language, save, two runs, intervening clear, and final clean logs to one rollout document",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "History is viewed before the document edit",
+          "Document content changes while its reset language is preserved",
+          "The edited document is saved before the first run",
+          "Run feedback is cleared after the first run",
+          "A second run occurs after clearing and leaves non-empty error-free output"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:code-editor:view_history",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed document history"
+            },
+            {
+              "id": "pr002",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Edited the current document"
+            },
+            {
+              "id": "pr003",
+              "eventName": "apps:code-editor:save",
+              "reward": 15,
+              "once": true,
+              "label": "Saved the edited document"
+            },
+            {
+              "id": "pr004",
+              "eventName": "apps:code-editor:run",
+              "reward": 15,
+              "once": true,
+              "label": "Completed the first run"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:code-editor:clear_logs",
+              "reward": 10,
+              "once": true,
+              "label": "Cleared the first run feedback"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:code-editor:run_again",
+              "reward": 15,
+              "once": true,
+              "label": "Completed the second run"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:code-editor:verify_output",
+              "reward": 20,
+              "once": true,
+              "label": "Verified fresh clean output"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "single_domain",
+              "penalty": -20,
+              "condition": "Code only addresses one task domain"
+            },
+            {
+              "name": "console_not_cleared",
+              "penalty": -15,
+              "condition": "Console was not cleared between runs"
+            },
+            {
+              "name": "errors_present",
+              "penalty": -15,
+              "condition": "Final execution has error log entries"
+            }
+          ],
+          "doneCondition": "The edited document is saved and run twice with a clear in between, leaving only fresh error-free output",
+          "failureCondition": "Wrong event order, content unchanged, language changed, unsaved document, or final output missing/errors",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify the code addresses at least 2 distinct functional domains",
+          "Check logs were cleared between the two runs",
+          "Confirm second run produced fresh output without errors"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "history_review",
+          "code_writing",
+          "code_execution",
+          "console_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiTaskSynthesis()",
+          "successValidator": "assertMultiDomainCodeWithDualExecution()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing multi-task synthesis and execution verification.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Reviewed document history",
+            "successSignals": [
+              "apps:code-editor:view_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002",
+            "label": "Edited the current document",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr003",
+            "label": "Saved the edited document",
+            "successSignals": [
+              "apps:code-editor:save"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr004",
+            "label": "Completed the first run",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Cleared the first run feedback",
+            "successSignals": [
+              "apps:code-editor:clear_logs"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Completed the second run",
+            "successSignals": [
+              "apps:code-editor:run_again"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Verified fresh clean output",
+            "successSignals": [
+              "apps:code-editor:verify_output"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "logs",
+              "description": "Fresh run feedback remains after the second run."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "code-editor__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "code-editor__hard__002",
+        "appId": "code-editor",
+        "title": "Write a Multi-Function Program with Error Handling and Clean Execution",
+        "difficulty": "hard",
+        "instruction": "Write a program that defines at least 3 functions, includes error handling (try/catch or equivalent), produces both informational and error output during execution. Run the code and verify the console shows a mix of info and error logs. Then modify the code to fix all error-producing sections so the second run produces only info/success logs. Run again to verify clean output.",
+        "goal": "Complete a complex program development with error handling, debugging, and iterative improvement.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with a language that supports error handling"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "iterative_program",
+          "selectionRule": "write a 3+ function program with intentional error paths, run and verify mixed logs, fix errors, run again to verify clean logs",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Code defines at least 3 named functions",
+          "Code includes error handling constructs (try/catch or equivalent)",
+          "First run produces both info/log and error type entries in logs",
+          "Code was modified between runs",
+          "Second run produces no error type entries in logs",
+          "logs array has entries from both execution runs"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr022",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 20,
+              "once": true,
+              "label": "Wrote multi-function program"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:code-editor:run",
+              "reward": 15,
+              "once": true,
+              "label": "First execution with errors"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:code-editor:fix_errors",
+              "reward": 25,
+              "once": true,
+              "label": "Fixed error-producing code"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:code-editor:run_clean",
+              "reward": 20,
+              "once": true,
+              "label": "Second clean execution"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "insufficient_functions",
+              "penalty": -15,
+              "condition": "Fewer than 3 functions defined"
+            },
+            {
+              "name": "no_error_handling",
+              "penalty": -15,
+              "condition": "Code has no error handling constructs"
+            },
+            {
+              "name": "errors_not_fixed",
+              "penalty": -25,
+              "condition": "Second run still has error log entries"
+            }
+          ],
+          "doneCondition": "3+ function program written with error handling, first run had errors, code fixed, second run clean",
+          "failureCondition": "Insufficient functions, no error handling, or errors not fixed in second run",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify at least 3 named functions exist in the code",
+          "Check first run produced both info and error log entries",
+          "Confirm second run has zero error entries"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "code_execution",
+          "debugging",
+          "iterative_improvement",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiFunctionWithErrorHandling()",
+          "successValidator": "assertIterativeDebugWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing iterative debugging and error resolution.",
+        "stages": [
+          {
+            "id": "pr022",
+            "label": "Wrote multi-function program",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "First execution with errors",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Fixed error-producing code",
+            "successSignals": [
+              "apps:code-editor:fix_errors"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Second clean execution",
+            "successSignals": [
+              "apps:code-editor:run_clean"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "custom",
+          "code": "store.logs.length > 0 && store.logs.every(l => l.type !== 'error')",
+          "description": "Console has log entries and none are errors after clean run"
+        }
+      },
+      {
+        "id": "code-editor__hard__003",
+        "appId": "code-editor",
+        "title": "Create a Task Description, Write Implementation, and Run with Preview",
+        "difficulty": "hard",
+        "instruction": "Load a task from the task list whose title is alphabetically last. Set the task description as the current task. Write a complete HTML implementation that addresses the task requirements (must include at least one interactive element like a button or form). Set the language to HTML. Write the implementation code. Save the document. Switch to render mode and verify the preview renders correctly. Then switch back to source mode and make one additional improvement to the code, and save again.",
+        "goal": "Complete complete task-to-implementation workflow including task selection, HTML development with interactive elements, save/preview cycle, and iterative improvement.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready",
+            "task_store_ready"
+          ],
+          "resetGuarantee": "At least 3 coding tasks available with varying titles"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task_implementation",
+          "selectionRule": "select the task whose title is alphabetically last (lexicographic maximum), load it as current task, implement in HTML with interactive elements",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The loaded task has the alphabetically last title among available tasks",
+          "task.current has been set to the selected task",
+          "doc.language contains 'html'",
+          "doc.content contains HTML with at least one interactive element (button, input, form, etc.)",
+          "save was called at least once (doc.dirty was false at some point)",
+          "Mode was switched to render for preview verification",
+          "After preview, mode was switched back to source",
+          "Additional code improvement was made and saved"
+        ],
+        "rewardSpec": {
+          "terminalReward": 135,
+          "progressRewards": [
+            {
+              "id": "pr026",
+              "eventName": "apps:code-editor:load_doc",
+              "reward": 15,
+              "once": true,
+              "label": "Loaded alphabetically last task"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 10,
+              "once": true,
+              "label": "Set language to HTML"
+            },
+            {
+              "id": "pr028",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 20,
+              "once": true,
+              "label": "Wrote HTML with interactive elements"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:code-editor:save",
+              "reward": 10,
+              "once": true,
+              "label": "First save"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:code-editor:toggle_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Previewed in render mode"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:code-editor:improve_and_save",
+              "reward": 20,
+              "once": true,
+              "label": "Improved code and saved again"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_task",
+              "penalty": -20,
+              "condition": "Loaded task is not the alphabetically last one"
+            },
+            {
+              "name": "no_interactive_element",
+              "penalty": -15,
+              "condition": "HTML has no interactive elements"
+            },
+            {
+              "name": "no_improvement",
+              "penalty": -15,
+              "condition": "No code improvement was made after preview"
+            }
+          ],
+          "doneCondition": "Last task loaded, HTML with interactive elements written, previewed, improved, and saved",
+          "failureCondition": "Wrong task, no interactive elements, or no post-preview improvement",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the loaded task has the alphabetically last title",
+          "Check HTML contains interactive elements (button, input, form, etc.)",
+          "Confirm code was modified after preview and saved again"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "task_management",
+          "code_writing",
+          "saving",
+          "mode_switching",
+          "preview_verification",
+          "iterative_improvement",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAlphabeticallyLastTask()",
+          "successValidator": "assertCompleteTaskToImplementationWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing full task-to-code lifecycle with preview and iteration.",
+        "stages": [
+          {
+            "id": "pr026",
+            "label": "Loaded alphabetically last task",
+            "successSignals": [
+              "apps:code-editor:load_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Set language to HTML",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr028",
+            "label": "Wrote HTML with interactive elements",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "First save",
+            "successSignals": [
+              "apps:code-editor:save"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Previewed in render mode",
+            "successSignals": [
+              "apps:code-editor:toggle_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Improved code and saved again",
+            "successSignals": [
+              "apps:code-editor:improve_and_save"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_contains",
+              "target": "store.doc.language",
+              "value": "html"
+            },
+            {
+              "type": "field_equals",
+              "target": "store.mode",
+              "expected": "source"
+            },
+            {
+              "type": "field_greater_than",
+              "target": "store.doc.updatedAt",
+              "value": 0
+            }
+          ],
+          "description": "HTML language set, mode back to source, document saved"
+        }
+      },
+      {
+        "id": "code-editor__easy__004",
+        "appId": "code-editor",
+        "title": "Format and Save the Code Document",
+        "difficulty": "easy",
+        "instruction": "Edit the current code document with some new content, then save the document to persist the changes.",
+        "goal": "Verify the agent can edit code content and save the document.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with editable content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "edit_and_save",
+          "selectionRule": "edit the document content and save it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.content was modified via setContent",
+          "save action was called (doc.dirty is false, doc.updatedAt > 0)",
+          "The edit_content event was emitted",
+          "The save event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_easy004_edit",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 20,
+              "once": true,
+              "label": "Edited code content"
+            },
+            {
+              "id": "pr_easy004_save",
+              "eventName": "apps:code-editor:save",
+              "reward": 20,
+              "once": true,
+              "label": "Saved document"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Code edited and saved successfully",
+          "failureCondition": "Code not edited or not saved",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify doc.content was actually changed",
+          "Check doc.updatedAt is greater than 0 after save"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "saving"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEditAndSave()",
+          "successValidator": "assertEditedAndSaved()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing edit and save workflow.",
+        "stages": [
+          {
+            "id": "pr_easy004_edit",
+            "label": "Edited code content",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_easy004_save",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:code-editor:save"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store.doc.updatedAt",
+          "value": 0,
+          "description": "Document has been saved (updatedAt > 0)"
+        }
+      },
+      {
+        "id": "code-editor__easy__005",
+        "appId": "code-editor",
+        "title": "Switch Language and Update Preview",
+        "difficulty": "easy",
+        "instruction": "Change the code document's programming language to a different value, then trigger a preview update to reflect the new language.",
+        "goal": "Verify the agent can switch language and update the preview pane.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with a language already set"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "language_and_preview",
+          "selectionRule": "set a different language and update the preview",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.language changed from its initial value",
+          "previewContent was updated",
+          "The set_language event was emitted",
+          "The update_preview event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_easy005_lang",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 20,
+              "once": true,
+              "label": "Changed code language"
+            },
+            {
+              "id": "pr_easy005_preview",
+              "eventName": "apps:code-editor:update_preview",
+              "reward": 20,
+              "once": true,
+              "label": "Updated preview"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Language changed and preview updated",
+          "failureCondition": "Language unchanged or preview not updated",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify doc.language differs from initial value",
+          "Check previewContent is non-empty"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration",
+          "preview"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLanguageAndPreview()",
+          "successValidator": "assertLanguageAndPreviewUpdated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing language switch and preview update.",
+        "stages": [
+          {
+            "id": "pr_easy005_lang",
+            "label": "Changed code language",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_easy005_preview",
+            "label": "Updated preview",
+            "successSignals": [
+              "apps:code-editor:update_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store.previewContent",
+          "description": "Preview content has been generated"
+        }
+      },
+      {
+        "id": "code-editor__easy__006",
+        "appId": "code-editor",
+        "title": "Set Document Title and Language",
+        "difficulty": "easy",
+        "instruction": "Set a meaningful title for the current code document and change its programming language to a different value.",
+        "goal": "Verify the agent can set both the document title and language.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "title_and_language",
+          "selectionRule": "set a non-empty title and a different language",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.title is non-empty and differs from initial value",
+          "doc.language differs from initial value",
+          "The set_title event was emitted",
+          "The set_language event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_easy006_title",
+              "eventName": "apps:code-editor:set_title",
+              "reward": 20,
+              "once": true,
+              "label": "Set document title"
+            },
+            {
+              "id": "pr_easy006_lang",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 20,
+              "once": true,
+              "label": "Changed language"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Title and language both set",
+          "failureCondition": "Title or language not set",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify doc.title is non-empty",
+          "Verify doc.language differs from initial value"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration",
+          "form_filling"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTitleAndLanguage()",
+          "successValidator": "assertTitleAndLanguageSet()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing title and language configuration.",
+        "stages": [
+          {
+            "id": "pr_easy006_title",
+            "label": "Set document title",
+            "successSignals": [
+              "apps:code-editor:set_title"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_easy006_lang",
+            "label": "Changed language",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store.doc.title"
+            },
+            {
+              "type": "field_not_equals",
+              "target": "store.doc.language",
+              "value": "javascript"
+            }
+          ],
+          "description": "Title is set and language differs from javascript"
+        }
+      },
+      {
+        "id": "code-editor__medium__005",
+        "appId": "code-editor",
+        "title": "Write Code, Run It, and Clear Console",
+        "difficulty": "medium",
+        "instruction": "Write a short program in the current language. Run the code to produce console output. Then clear the console to reset the logs.",
+        "goal": "Complete code writing, execution, and console management workflow.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with a runnable language set"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "code_run_clear",
+          "selectionRule": "write code, run it, then clear the console",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.content contains valid code",
+          "run action was invoked",
+          "logs array had entries after run",
+          "clearLogs was called and logs array is empty",
+          "The edit_content, run, and clear_logs events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_med005_edit",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote code content"
+            },
+            {
+              "id": "pr_med005_run",
+              "eventName": "apps:code-editor:run",
+              "reward": 20,
+              "once": true,
+              "label": "Executed code"
+            },
+            {
+              "id": "pr_med005_clear",
+              "eventName": "apps:code-editor:clear_logs",
+              "reward": 15,
+              "once": true,
+              "label": "Cleared console"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Code written, run, and console cleared",
+          "failureCondition": "Code not run or console not cleared",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify run was invoked",
+          "Check logs array is empty after clearLogs"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "code_execution",
+          "console_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCodeRunClear()",
+          "successValidator": "assertCodeRunAndCleared()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing code run and console clear.",
+        "stages": [
+          {
+            "id": "pr_med005_edit",
+            "label": "Wrote code content",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med005_run",
+            "label": "Executed code",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med005_clear",
+            "label": "Cleared console",
+            "successSignals": [
+              "apps:code-editor:clear_logs"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.logs.length",
+              "expected": 0,
+              "description": "Console logs cleared after clearLogs call"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:code-editor:run"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:code-editor:clear_logs"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "code-editor__medium__006",
+        "appId": "code-editor",
+        "title": "Edit Code with Undo and Save",
+        "difficulty": "medium",
+        "instruction": "Write some code content, make additional edits, then use undo to revert to a previous state. After undoing, save the document.",
+        "goal": "Complete code editing with undo and save workflow.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with some initial content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "edit_undo_save",
+          "selectionRule": "make multiple edits, undo at least once, then save",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "At least 2 distinct content changes were made",
+          "undo was called at least once",
+          "save was called after undo",
+          "doc.updatedAt > 0 after save",
+          "The edit_content, undo, and save events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_med006_edit",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Made code edits"
+            },
+            {
+              "id": "pr_med006_undo",
+              "eventName": "apps:code-editor:undo",
+              "reward": 15,
+              "once": true,
+              "label": "Performed undo"
+            },
+            {
+              "id": "pr_med006_save",
+              "eventName": "apps:code-editor:save",
+              "reward": 15,
+              "once": true,
+              "label": "Saved document"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Code edited, undone, and saved",
+          "failureCondition": "Not enough edits, no undo, or not saved",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify at least 2 edits were made before undo",
+          "Check save was called after undo"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "undo_redo",
+          "saving"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEditUndoSave()",
+          "successValidator": "assertEditUndoSave()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing edit, undo, and save.",
+        "stages": [
+          {
+            "id": "pr_med006_edit",
+            "label": "Made code edits",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med006_undo",
+            "label": "Performed undo",
+            "successSignals": [
+              "apps:code-editor:undo"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med006_save",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:code-editor:save"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store.doc.updatedAt",
+          "value": 0,
+          "description": "Document saved after undo (updatedAt > 0)"
+        }
+      },
+      {
+        "id": "code-editor__medium__007",
+        "appId": "code-editor",
+        "title": "Load Task, Set Language, and Run Code",
+        "difficulty": "medium",
+        "instruction": "Load a coding task from the task panel. Set the document language to match the task requirements. Write code that addresses the task and run it to verify execution.",
+        "goal": "Complete task loading, language configuration, code writing, and execution.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready",
+            "tasks_available"
+          ],
+          "resetGuarantee": "At least 3 coding tasks available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "load_lang_edit_run",
+          "selectionRule": "load a task, set language, write code, run it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A task was loaded (load_doc event emitted)",
+          "doc.language was set",
+          "doc.content contains code",
+          "run was invoked and produced logs",
+          "The load_doc, set_language, edit_content, and run events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr_med007_load",
+              "eventName": "apps:code-editor:load_doc",
+              "reward": 15,
+              "once": true,
+              "label": "Loaded task"
+            },
+            {
+              "id": "pr_med007_lang",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 15,
+              "once": true,
+              "label": "Set language"
+            },
+            {
+              "id": "pr_med007_edit",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote code"
+            },
+            {
+              "id": "pr_med007_run",
+              "eventName": "apps:code-editor:run",
+              "reward": 15,
+              "once": true,
+              "label": "Ran code"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Task loaded, language set, code written and run",
+          "failureCondition": "Any step missing",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify task was loaded",
+          "Check code was run with logs produced"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "task_management",
+          "code_writing",
+          "code_execution"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLoadLangEditRun()",
+          "successValidator": "assertLoadLangEditRun()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing full load-edit-run workflow.",
+        "stages": [
+          {
+            "id": "pr_med007_load",
+            "label": "Loaded task",
+            "successSignals": [
+              "apps:code-editor:load_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med007_lang",
+            "label": "Set language",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med007_edit",
+            "label": "Wrote code",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med007_run",
+            "label": "Ran code",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store.logs.length",
+          "value": 0,
+          "description": "Code was run and produced log entries"
+        }
+      },
+      {
+        "id": "code-editor__medium__008",
+        "appId": "code-editor",
+        "title": "Write HTML and Toggle Preview Mode",
+        "difficulty": "medium",
+        "instruction": "Set the document language to HTML. Write HTML code with visible elements. Toggle the editor to render mode to preview the output, then update the preview.",
+        "goal": "Complete HTML writing and preview mode workflow.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "html_toggle_preview",
+          "selectionRule": "set HTML language, write HTML, toggle to render, update preview",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.language contains 'html'",
+          "doc.content contains HTML with visible elements",
+          "mode was toggled to render",
+          "preview was updated",
+          "The set_language, edit_content, toggle_mode, and update_preview events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr_med008_lang",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 10,
+              "once": true,
+              "label": "Set HTML language"
+            },
+            {
+              "id": "pr_med008_edit",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote HTML"
+            },
+            {
+              "id": "pr_med008_toggle",
+              "eventName": "apps:code-editor:toggle_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled to render"
+            },
+            {
+              "id": "pr_med008_preview",
+              "eventName": "apps:code-editor:update_preview",
+              "reward": 15,
+              "once": true,
+              "label": "Updated preview"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "HTML written, mode toggled, preview updated",
+          "failureCondition": "Any step missing",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify language contains html",
+          "Check mode is render"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "mode_switching",
+          "preview"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHtmlTogglePreview()",
+          "successValidator": "assertHtmlTogglePreview()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing HTML and preview mode.",
+        "stages": [
+          {
+            "id": "pr_med008_lang",
+            "label": "Set HTML language",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med008_edit",
+            "label": "Wrote HTML",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med008_toggle",
+            "label": "Toggled to render",
+            "successSignals": [
+              "apps:code-editor:toggle_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med008_preview",
+            "label": "Updated preview",
+            "successSignals": [
+              "apps:code-editor:update_preview"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_contains",
+              "target": "store.doc.language",
+              "value": "html"
+            },
+            {
+              "type": "field_equals",
+              "target": "store.mode",
+              "expected": "render"
+            }
+          ],
+          "description": "HTML language set and mode is render"
+        }
+      },
+      {
+        "id": "code-editor__hard__004",
+        "appId": "code-editor",
+        "title": "Full Edit-Save-Run-Preview-Improve Cycle",
+        "difficulty": "hard",
+        "instruction": "Write code content and save the document. Run the code to see output. Toggle to render mode to preview. Make an improvement to the code and save again.",
+        "goal": "Complete the full code development cycle: edit, save, run, preview, improve, save.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "full_cycle",
+          "selectionRule": "edit, save, run, toggle mode, improve and save again",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.content was edited",
+          "save was called (first save)",
+          "run was invoked and produced logs",
+          "mode was toggled to render",
+          "code was improved and saved again (improve_and_save event)",
+          "doc.updatedAt > 0"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr_hard004_edit",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Edited code"
+            },
+            {
+              "id": "pr_hard004_save",
+              "eventName": "apps:code-editor:save",
+              "reward": 15,
+              "once": true,
+              "label": "Saved document"
+            },
+            {
+              "id": "pr_hard004_run",
+              "eventName": "apps:code-editor:run",
+              "reward": 15,
+              "once": true,
+              "label": "Ran code"
+            },
+            {
+              "id": "pr_hard004_toggle",
+              "eventName": "apps:code-editor:toggle_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled mode"
+            },
+            {
+              "id": "pr_hard004_improve",
+              "eventName": "apps:code-editor:improve_and_save",
+              "reward": 20,
+              "once": true,
+              "label": "Improved and saved again"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Full cycle completed: edit, save, run, toggle, improve, save",
+          "failureCondition": "Any step missing",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify all 5 events were emitted",
+          "Check improve_and_save fired (second save)"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "saving",
+          "code_execution",
+          "mode_switching",
+          "iterative_improvement"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullCycle()",
+          "successValidator": "assertFullCycle()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing full development cycle.",
+        "stages": [
+          {
+            "id": "pr_hard004_edit",
+            "label": "Edited code",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard004_save",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:code-editor:save"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard004_run",
+            "label": "Ran code",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard004_toggle",
+            "label": "Toggled mode",
+            "successSignals": [
+              "apps:code-editor:toggle_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard004_improve",
+            "label": "Improved and saved again",
+            "successSignals": [
+              "apps:code-editor:improve_and_save"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store.doc.updatedAt",
+              "value": 0
+            },
+            {
+              "type": "field_equals",
+              "target": "store.mode",
+              "expected": "render"
+            },
+            {
+              "type": "field_greater_than",
+              "target": "store.logs.length",
+              "value": 0
+            }
+          ],
+          "description": "Document saved, mode is render, logs exist from run"
+        }
+      },
+      {
+        "id": "code-editor__hard__005",
+        "appId": "code-editor",
+        "title": "Multi-Language Code Comparison with Console Clear",
+        "difficulty": "hard",
+        "instruction": "Write code in one language and run it. Switch to a different language, run the code again to compare outputs. After comparing, clear the console to reset.",
+        "goal": "Complete multi-language code execution, comparison, and console management.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready"
+          ],
+          "resetGuarantee": "Code document loaded with a runnable language"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_lang_compare",
+          "selectionRule": "edit, run, switch language, run again, clear console",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.content was edited",
+          "run was invoked (first run)",
+          "language was changed",
+          "run was invoked again (run_again event)",
+          "clearLogs was called",
+          "logs array is empty after clear"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr_hard005_edit",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote code"
+            },
+            {
+              "id": "pr_hard005_run",
+              "eventName": "apps:code-editor:run",
+              "reward": 15,
+              "once": true,
+              "label": "First run"
+            },
+            {
+              "id": "pr_hard005_lang",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 15,
+              "once": true,
+              "label": "Switched language"
+            },
+            {
+              "id": "pr_hard005_run_again",
+              "eventName": "apps:code-editor:run_again",
+              "reward": 15,
+              "once": true,
+              "label": "Second run"
+            },
+            {
+              "id": "pr_hard005_clear",
+              "eventName": "apps:code-editor:clear_logs",
+              "reward": 15,
+              "once": true,
+              "label": "Cleared console"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Code run in two languages and console cleared",
+          "failureCondition": "Any step missing",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify run and run_again both fired",
+          "Check logs is empty after clear"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "code_writing",
+          "code_execution",
+          "configuration",
+          "console_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiLangCompare()",
+          "successValidator": "assertMultiLangCompare()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing multi-language comparison and console clear.",
+        "stages": [
+          {
+            "id": "pr_hard005_edit",
+            "label": "Wrote code",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard005_run",
+            "label": "First run",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard005_lang",
+            "label": "Switched language",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard005_run_again",
+            "label": "Second run",
+            "successSignals": [
+              "apps:code-editor:run_again"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard005_clear",
+            "label": "Cleared console",
+            "successSignals": [
+              "apps:code-editor:clear_logs"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.logs.length",
+              "expected": 0,
+              "description": "Console cleared after multi-language comparison"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:code-editor:run_again"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:code-editor:clear_logs"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "code-editor__hard__006",
+        "appId": "code-editor",
+        "title": "Task-Driven Development with History Review",
+        "difficulty": "hard",
+        "instruction": "Review the task history page first. Then load a coding task from the task panel. Set the document language to match the task. Write code addressing the task requirements. Save the document. Run the code and verify the output.",
+        "goal": "Complete history review, task loading, code development, and verification workflow.",
+        "preconditions": {
+          "requires": [
+            "code_store_ready",
+            "tasks_available",
+            "history_available"
+          ],
+          "resetGuarantee": "Task history available with at least 3 tasks"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task_driven_dev",
+          "selectionRule": "view history, load task, set language, edit, save, run, verify output",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "History page was viewed (view_history event)",
+          "A task was loaded (load_doc event)",
+          "doc.language was set",
+          "doc.content was edited",
+          "save was called (doc.updatedAt > 0)",
+          "run was invoked and produced logs",
+          "verify_output event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr_hard006_history",
+              "eventName": "apps:code-editor:view_history",
+              "reward": 15,
+              "once": true,
+              "label": "Reviewed history"
+            },
+            {
+              "id": "pr_hard006_load",
+              "eventName": "apps:code-editor:load_doc",
+              "reward": 15,
+              "once": true,
+              "label": "Loaded task"
+            },
+            {
+              "id": "pr_hard006_lang",
+              "eventName": "apps:code-editor:set_language",
+              "reward": 15,
+              "once": true,
+              "label": "Set language"
+            },
+            {
+              "id": "pr_hard006_edit",
+              "eventName": "apps:code-editor:edit_content",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote code"
+            },
+            {
+              "id": "pr_hard006_save",
+              "eventName": "apps:code-editor:save",
+              "reward": 15,
+              "once": true,
+              "label": "Saved document"
+            },
+            {
+              "id": "pr_hard006_run",
+              "eventName": "apps:code-editor:run",
+              "reward": 15,
+              "once": true,
+              "label": "Ran code"
+            },
+            {
+              "id": "pr_hard006_verify",
+              "eventName": "apps:code-editor:verify_output",
+              "reward": 15,
+              "once": true,
+              "label": "Verified output"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "History reviewed, task loaded, code written, saved, run, and verified",
+          "failureCondition": "Any step missing",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify all 7 events were emitted",
+          "Check doc.updatedAt > 0 and logs.length > 0"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "history_review",
+          "task_management",
+          "code_writing",
+          "saving",
+          "code_execution",
+          "output_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTaskDrivenDev()",
+          "successValidator": "assertTaskDrivenDev()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task testing task-driven development with history review.",
+        "stages": [
+          {
+            "id": "pr_hard006_history",
+            "label": "Reviewed history",
+            "successSignals": [
+              "apps:code-editor:view_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard006_load",
+            "label": "Loaded task",
+            "successSignals": [
+              "apps:code-editor:load_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard006_lang",
+            "label": "Set language",
+            "successSignals": [
+              "apps:code-editor:set_language"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard006_edit",
+            "label": "Wrote code",
+            "successSignals": [
+              "apps:code-editor:edit_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard006_save",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:code-editor:save"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard006_run",
+            "label": "Ran code",
+            "successSignals": [
+              "apps:code-editor:run"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard006_verify",
+            "label": "Verified output",
+            "successSignals": [
+              "apps:code-editor:verify_output"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_greater_than",
+                  "target": "store.doc.updatedAt",
+                  "value": 0
+                },
+                {
+                  "type": "field_greater_than",
+                  "target": "store.logs.length",
+                  "value": 0
+                },
+                {
+                  "type": "field_not_empty",
+                  "store": "code-editor-task",
+                  "target": "store.current.id"
+                }
+              ],
+              "description": "Document saved, logs exist, task loaded"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "code-editor__hard__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "code-editor-doc",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:code-editor:set_language",
+          "description": "Set language to HTML"
+        },
+        {
+          "name": "apps:code-editor:toggle_mode",
+          "description": "Previewed in render mode"
+        },
+        {
+          "name": "apps:code-editor:set_title",
+          "description": "Set code document title"
+        },
+        {
+          "name": "apps:code-editor:edit_content",
+          "description": "Wrote HTML with interactive elements"
+        },
+        {
+          "name": "apps:code-editor:run",
+          "description": "First execution with errors"
+        },
+        {
+          "name": "apps:code-editor:verify_output",
+          "description": "Verified console output"
+        },
+        {
+          "name": "apps:code-editor:undo",
+          "description": "Performed undo operations"
+        },
+        {
+          "name": "apps:code-editor:redo",
+          "description": "Performed redo operation"
+        },
+        {
+          "name": "apps:code-editor:load_doc",
+          "description": "Loaded alphabetically last task"
+        },
+        {
+          "name": "apps:code-editor:save",
+          "description": "First save"
+        },
+        {
+          "name": "apps:code-editor:update_preview",
+          "description": "Viewed rendered preview"
+        },
+        {
+          "name": "apps:code-editor:view_history",
+          "description": "Reviewed task history"
+        },
+        {
+          "name": "apps:code-editor:clear_logs",
+          "description": "Cleared console"
+        },
+        {
+          "name": "apps:code-editor:run_again",
+          "description": "Re-executed after clear"
+        },
+        {
+          "name": "apps:code-editor:fix_errors",
+          "description": "Fixed error-producing code"
+        },
+        {
+          "name": "apps:code-editor:run_clean",
+          "description": "Second clean execution"
+        },
+        {
+          "name": "apps:code-editor:improve_and_save",
+          "description": "Improved code and saved again"
+        }
+      ]
+    }
+  }
+}

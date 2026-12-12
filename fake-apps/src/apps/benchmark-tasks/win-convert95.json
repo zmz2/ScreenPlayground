@@ -1,0 +1,908 @@
+{
+  "appId": "win-convert95",
+  "appName": "WinConvert95",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "win-convert95__easy__001",
+      "appId": "win-convert95",
+      "title": "Perform a Single Unit Conversion",
+      "difficulty": "easy",
+      "instruction": "Select the unit category that has the most units defined in the catalog, enter a value of 100, and execute the conversion between the first two units in that category.",
+      "goal": "Verify the agent can select a category by unit count, input a value, and perform a conversion.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "Catalog has multiple categories with varying unit counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category",
+        "selectionRule": "select the category with the maximum number of units in its units array",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "categoryId is set to the category with the most units",
+        "inputValue is set to '100'",
+        "outputText is not empty after conversion",
+        "fromUnitId and toUnitId are set to the first two units in the selected category"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:win-convert95:calculate",
+            "reward": 15,
+            "once": true,
+            "label": "Performed unit conversion"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Conversion executed in the category with the most units",
+        "failureCondition": "Wrong category selected or conversion not executed",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Verify the selected category truly has the most units at runtime",
+        "Check outputText is populated with a valid conversion result"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "category_selection",
+        "input",
+        "calculation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCategoryWithMostUnits()",
+        "successValidator": "assertConversionExecuted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing basic conversion with dynamic category selection.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Conversion was performed and result exists",
+        "check": "() => store.lastResult !== null || store.batchResults.length > 0"
+      }
+    },
+    {
+      "id": "win-convert95__easy__002",
+      "appId": "win-convert95",
+      "title": "Swap Units in Current Conversion",
+      "difficulty": "easy",
+      "instruction": "After a conversion is set up, swap the source and target units so that the conversion direction is reversed.",
+      "goal": "Verify the agent can use the swap units functionality.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "Current category has at least 2 units"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "unit_pair",
+        "selectionRule": "use the current fromUnitId and toUnitId, then swap them so fromUnitId becomes toUnitId and vice versa",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "fromUnitId and toUnitId have been swapped from their original values",
+        "The conversion was re-executed after the swap (outputText updated)",
+        "activeQuickPairId is cleared after swap"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:win-convert95:swap_units",
+            "reward": 15,
+            "once": true,
+            "label": "Swapped source and target units"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Units swapped and conversion recalculated in reverse direction",
+        "failureCondition": "Units were not swapped or conversion direction unchanged",
+        "maxSteps": 3
+      },
+      "antiCheatNotes": [
+        "Verify fromUnitId and toUnitId actually changed from their initial values",
+        "Check the swap event was emitted"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "unit_swapping"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCurrentUnitPair()",
+        "successValidator": "assertUnitsSwapped()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing unit swap capability.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "restoredCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 swaps/restores performed"
+      }
+    },
+    {
+      "id": "win-convert95__easy__003",
+      "appId": "win-convert95",
+      "title": "Apply a Quick Pair Preset",
+      "difficulty": "easy",
+      "instruction": "Navigate to the quick pairs section and apply the preset whose label contains the longest text among all available quick pairs.",
+      "goal": "Verify the agent can identify and apply a quick pair preset by comparing label lengths.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 3 quick pairs are available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "quick_pair",
+        "selectionRule": "select the quick pair whose label string has the maximum character length",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "activeQuickPairId is set to the id of the quick pair with the longest label",
+        "categoryId, fromUnitId, toUnitId, and inputValue all match the selected quick pair's configuration",
+        "Preview was updated after applying the quick pair"
+      ],
+      "rewardSpec": {
+        "terminalReward": 45,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:win-convert95:apply_quick_pair",
+            "reward": 15,
+            "once": true,
+            "label": "Applied quick pair preset"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_pair_applied",
+            "penalty": -10,
+            "condition": "Applied quick pair does not have the longest label"
+          }
+        ],
+        "doneCondition": "Quick pair with longest label applied and preview updated",
+        "failureCondition": "Wrong quick pair applied or preview not updated",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Verify the selected quick pair truly has the longest label at runtime",
+        "Check activeQuickPairId matches the correct quick pair id"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "preset_application"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveQuickPairWithLongestLabel()",
+        "successValidator": "assertQuickPairApplied()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing quick pair selection with dynamic comparison.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "exportCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 exports performed"
+      }
+    },
+    {
+      "id": "win-convert95__medium__001",
+      "appId": "win-convert95",
+      "title": "Save a Conversion as Favorite and Load It Later",
+      "difficulty": "medium",
+      "instruction": "Set up a conversion with any category and any unit pair that is not the current default pair. Save this combination as a favorite. Then clear the current selection, and later load the saved favorite from the favorites list.",
+      "goal": "Test the favorite save and load workflow with dynamic unit selection.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least one category has 3 or more units available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "unit_pair",
+        "selectionRule": "select any category with at least 3 units, use the first and third units as the pair (avoiding the default first-two pair)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new favorite was added (favorites length increased)",
+        "The favorite contains the correct categoryId, fromUnitId, and toUnitId",
+        "After clearing and loading the favorite, the current units match the saved favorite"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:win-convert95:add_favorite",
+            "reward": 15,
+            "once": true,
+            "label": "Saved conversion as favorite"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:win-convert95:load_favorite",
+            "reward": 15,
+            "once": true,
+            "label": "Loaded saved favorite"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:win-convert95:update_preview",
+            "reward": 10,
+            "once": true,
+            "label": "Preview updated after loading favorite"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "default_pair_used",
+            "penalty": -10,
+            "condition": "Saved favorite uses the default first-two unit pair"
+          }
+        ],
+        "doneCondition": "Favorite saved with non-default pair and successfully loaded",
+        "failureCondition": "Favorite not saved or loading does not restore the saved pair",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the saved favorite does not use the default unit pair",
+        "Check the favorite was successfully loaded back after clearing",
+        "Confirm the current state matches the saved favorite after loading"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "category_selection",
+        "favorite_management",
+        "state_restoration"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNonDefaultUnitPair()",
+        "successValidator": "assertFavoriteSavedAndLoaded()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing favorite save/load with non-default pair selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "favorites.length",
+        "operator": ">=",
+        "value": 1,
+        "description": "At least one favorite saved"
+      }
+    },
+    {
+      "id": "win-convert95__medium__002",
+      "appId": "win-convert95",
+      "title": "Batch Convert Multiple Values",
+      "difficulty": "medium",
+      "instruction": "Select the category that has the longest category name. Set up a conversion between the first two units. Enter at least 5 values (separated by newlines or commas) in the batch input field, then execute the batch conversion.",
+      "goal": "Test batch conversion capability with dynamic category selection and multiple values.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 3 categories available with varied name lengths"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category",
+        "selectionRule": "select the category whose name string has the maximum character length",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "categoryId is set to the category with the longest name",
+        "batchInput contains at least 5 values",
+        "batchResults array has at least 5 entries",
+        "At least 4 of the batch results have error set to false"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:win-convert95:batch_convert",
+            "reward": 25,
+            "once": true,
+            "label": "Executed batch conversion"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:win-convert95:select_category",
+            "reward": 10,
+            "once": true,
+            "label": "Selected category with longest name"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "too_few_values",
+            "penalty": -10,
+            "condition": "Less than 5 values were entered for batch conversion"
+          },
+          {
+            "name": "wrong_category",
+            "penalty": -10,
+            "condition": "Category selected does not have the longest name"
+          }
+        ],
+        "doneCondition": "Batch conversion with 5+ values completed in the category with the longest name",
+        "failureCondition": "Too few values or wrong category selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the selected category truly has the longest name",
+        "Check batchResults has at least 5 entries with most being successful",
+        "Confirm at least 5 values were actually entered in batchInput"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "category_selection",
+        "batch_operations",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCategoryWithLongestName()",
+        "successValidator": "assertBatchConversionCompleted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing batch conversion with dynamic category selection.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Conversion was performed and result exists",
+        "check": "() => store.lastResult !== null || store.batchResults.length > 0"
+      }
+    },
+    {
+      "id": "win-convert95__medium__003",
+      "appId": "win-convert95",
+      "title": "Clear Conversion History and Verify",
+      "difficulty": "medium",
+      "instruction": "Execute at least 3 different conversions in different categories. Then navigate to the history view and verify the action history count has increased. After that, reset the input to clear the current conversion.",
+      "goal": "Test conversion execution, history tracking, and input reset across multiple categories.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 3 categories available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category_sequence",
+        "selectionRule": "execute conversions in the first 3 categories by their catalog order (index 0, 1, 2)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "At least 3 conversions were executed (actionHistory length >= 3)",
+        "Each conversion was in a different category",
+        "Input was reset (inputValue set to '0')",
+        "actionHistory reflects all conversion attempts"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr009",
+            "eventName": "apps:win-convert95:calculate",
+            "reward": 10,
+            "once": true,
+            "label": "Executed multiple conversions"
+          },
+          {
+            "id": "pr010",
+            "eventName": "apps:win-convert95:reset_input",
+            "reward": 15,
+            "once": true,
+            "label": "Reset conversion input"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "too_few_conversions",
+            "penalty": -10,
+            "condition": "Less than 3 conversions were executed"
+          }
+        ],
+        "doneCondition": "At least 3 conversions in different categories executed and input reset",
+        "failureCondition": "Too few conversions or input not reset",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify each conversion was in a different category",
+        "Check actionHistory length reflects all 3 conversions",
+        "Confirm inputValue was actually reset to '0'"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "category_selection",
+        "calculation",
+        "history_tracking",
+        "input_reset"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFirstThreeCategories()",
+        "successValidator": "assertMultipleConversionsAndReset()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing multi-conversion history and reset.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Conversion was performed and result exists",
+        "check": "() => store.lastResult !== null || store.batchResults.length > 0"
+      }
+    },
+    {
+      "id": "win-convert95__medium__004",
+      "appId": "win-convert95",
+      "title": "Restore a Previous Conversion State",
+      "difficulty": "medium",
+      "instruction": "Execute a conversion in any category, then save a checkpoint. Change to a different category and execute another conversion. Then restore the most recent checkpoint to return to the previous conversion state.",
+      "goal": "Test checkpoint save and restore workflow with state verification.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 2 categories available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category_pair",
+        "selectionRule": "execute first conversion in the category at index 0, save checkpoint, switch to category at index 1, then restore the checkpoint",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A checkpoint was saved (actionHistory has an entry with reason 'manual-checkpoint')",
+        "After switching categories and restoring, the current state matches the checkpointed state",
+        "restoredCount increased by at least 1",
+        "The categoryId after restore matches the original checkpointed category"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr011",
+            "eventName": "apps:win-convert95:calculate",
+            "reward": 10,
+            "once": true,
+            "label": "Executed initial conversion"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:win-convert95:save_checkpoint",
+            "reward": 15,
+            "once": true,
+            "label": "Saved checkpoint"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:win-convert95:restore_action",
+            "reward": 15,
+            "once": true,
+            "label": "Restored checkpoint"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "restore_failed",
+            "penalty": -15,
+            "condition": "restoredCount did not increase after restore attempt"
+          },
+          {
+            "name": "wrong_state_restored",
+            "penalty": -10,
+            "condition": "Restored state does not match the checkpointed state"
+          }
+        ],
+        "doneCondition": "Checkpoint saved, category changed, and state successfully restored",
+        "failureCondition": "Checkpoint not saved or restore did not return to correct state",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the checkpoint was actually saved before switching categories",
+        "Check restoredCount increased, confirming successful restore",
+        "Confirm the restored state matches the original checkpointed state"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "category_selection",
+        "calculation",
+        "checkpoint_management",
+        "state_restoration"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCategoryPairForCheckpoint()",
+        "successValidator": "assertCheckpointSavedAndRestored()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing checkpoint and state restoration.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Conversion was performed and result exists",
+        "check": "() => store.lastResult !== null || store.batchResults.length > 0"
+      }
+    },
+    {
+      "id": "win-convert95__hard__001",
+      "appId": "win-convert95",
+      "title": "Multi-Category Conversion Chain with Favorites",
+      "difficulty": "hard",
+      "instruction": "Execute conversions in exactly 4 different categories. For each conversion, use the first two units in the category and input a value that is the number of units in that category. After each conversion, save the pair as a favorite. Once all 4 favorites are saved, load the favorite that was created first (oldest by createdAt), execute the conversion again, and then remove that favorite from the list.",
+      "goal": "Test complex multi-step workflow involving sequential category conversions, favorite management, and selective favorite removal.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 4 categories available with at least 2 units each"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category_chain",
+        "selectionRule": "process categories in catalog order (index 0-3), for each category use the number of units as the input value, save each pair as favorite, then load and remove the oldest favorite",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "4 conversions were executed in 4 different categories",
+        "Each conversion's inputValue matches the unit count of its category",
+        "4 favorites were saved (favorites length increased by 4)",
+        "The oldest favorite was loaded and its conversion executed",
+        "The oldest favorite was removed (favorites length decreased by 1)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr014",
+            "eventName": "apps:win-convert95:calculate",
+            "reward": 10,
+            "once": true,
+            "label": "Executed multi-category conversions"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:win-convert95:add_favorite",
+            "reward": 10,
+            "once": true,
+            "label": "Saved conversion favorites"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:win-convert95:load_favorite",
+            "reward": 15,
+            "once": true,
+            "label": "Loaded oldest favorite"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:win-convert95:remove_favorite",
+            "reward": 15,
+            "once": true,
+            "label": "Removed oldest favorite"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "insufficient_conversions",
+            "penalty": -20,
+            "condition": "Less than 4 conversions were executed in different categories"
+          },
+          {
+            "name": "wrong_input_values",
+            "penalty": -15,
+            "condition": "Input values do not match unit counts for their categories"
+          },
+          {
+            "name": "favorite_not_removed",
+            "penalty": -10,
+            "condition": "Oldest favorite was not removed after loading"
+          }
+        ],
+        "doneCondition": "4 conversions done, 4 favorites saved, oldest favorite loaded and removed",
+        "failureCondition": "Any step in the conversion chain or favorite workflow fails",
+        "maxSteps": 20
+      },
+      "antiCheatNotes": [
+        "Verify all 4 conversions were in different categories",
+        "Check each inputValue matches the unit count of its category",
+        "Confirm the oldest favorite (by createdAt) was the one loaded and removed",
+        "Validate favorites count increased by 4 then decreased by 1"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "category_selection",
+        "calculation",
+        "favorite_management",
+        "temporal_reasoning",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFourCategoriesForChain()",
+        "successValidator": "assertConversionChainAndFavoriteWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 4
+      },
+      "notes": "Hard task covering multi-category conversion chain with favorite lifecycle.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "exportCount",
+        "operator": ">=",
+        "value": 4,
+        "description": "At least 4 exports (one per category)"
+      }
+    },
+    {
+      "id": "win-convert95__hard__002",
+      "appId": "win-convert95",
+      "title": "Batch Conversion Analysis and Export",
+      "difficulty": "hard",
+      "instruction": "Select the category with the most units. Set up a conversion between the first and last units in that category. Enter a batch of at least 8 values ranging from the minimum to maximum value that makes sense for the unit type. Execute the batch conversion. Then identify which result has the largest output value (by numeric comparison). After that, change the category to the one with the fewest units and execute a single conversion there with the same input value as the largest batch result. Finally, export the conversion history.",
+      "goal": "Test complex workflow involving category analysis, batch conversion, result analysis, cross-category conversion, and history export.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 3 categories with varying unit counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category_and_batch",
+        "selectionRule": "select the category with maximum unit count for batch conversion, then find the category with minimum unit count for single conversion, using the largest batch output as the single conversion input",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Batch conversion was executed with at least 8 values",
+        "The batch category has the maximum unit count in the catalog",
+        "The largest batch output was identified correctly",
+        "A single conversion was executed in the category with the minimum unit count",
+        "The single conversion input matches the largest batch output value",
+        "Export was executed (exportCount increased)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr018",
+            "eventName": "apps:win-convert95:batch_convert",
+            "reward": 20,
+            "once": true,
+            "label": "Executed batch conversion"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:win-convert95:calculate",
+            "reward": 15,
+            "once": true,
+            "label": "Executed cross-category conversion"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:win-convert95:export_history",
+            "reward": 20,
+            "once": true,
+            "label": "Exported conversion history"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "too_few_batch_values",
+            "penalty": -15,
+            "condition": "Less than 8 values were entered for batch conversion"
+          },
+          {
+            "name": "wrong_category_selection",
+            "penalty": -15,
+            "condition": "Batch category is not the one with maximum units or single conversion category is not the one with minimum units"
+          },
+          {
+            "name": "export_not_executed",
+            "penalty": -10,
+            "condition": "History export was not executed"
+          }
+        ],
+        "doneCondition": "Batch conversion done, largest result identified, cross-category conversion done, history exported",
+        "failureCondition": "Any analysis or conversion step fails",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify the batch category truly has the maximum unit count",
+        "Check the single conversion category has the minimum unit count",
+        "Confirm the single conversion input matches the largest batch output",
+        "Validate exportCount increased"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "category_selection",
+        "batch_operations",
+        "comparison",
+        "calculation",
+        "export",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMaxAndMinUnitCategories()",
+        "successValidator": "assertBatchAnalysisAndExport()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task requiring batch analysis, cross-category conversion, and export.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Favorites exist after clearing batch results",
+        "check": "() => store.favorites.length > 0"
+      }
+    },
+    {
+      "id": "win-convert95__hard__003",
+      "appId": "win-convert95",
+      "title": "Full Session with Checkpoint Chain and State Recovery",
+      "difficulty": "hard",
+      "instruction": "Start a fresh session. Execute a conversion in the first category and save a checkpoint. Switch to the second category, execute a conversion, swap the units, and save another checkpoint. Switch to the third category and execute a batch conversion with at least 4 values. After all three phases, restore the first checkpoint (the earliest one in action history). Then navigate to the help panel and open it. Finally, navigate back and execute one more conversion in the category that was active in the first checkpoint.",
+      "goal": "Test complex session management with checkpoint chain, batch operations, state recovery, and help navigation across multiple conversion phases.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 3 categories available with at least 2 units each"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "checkpoint_chain",
+        "selectionRule": "process categories in catalog order (index 0, 1, 2), save checkpoint after phases 1 and 2, then restore the first checkpoint from action history",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Phase 1: Conversion in category 0 with checkpoint saved",
+        "Phase 2: Conversion in category 1, units swapped, checkpoint saved",
+        "Phase 3: Batch conversion in category 2 with at least 4 values",
+        "First checkpoint restored (restoredCount increased)",
+        "Help panel was opened (showHelpPanel is true)",
+        "Final conversion executed in the category from the first checkpoint (category 0)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr021",
+            "eventName": "apps:win-convert95:calculate",
+            "reward": 10,
+            "once": true,
+            "label": "Executed conversions across phases"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:win-convert95:save_checkpoint",
+            "reward": 10,
+            "once": true,
+            "label": "Saved multiple checkpoints"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:win-convert95:swap_units",
+            "reward": 10,
+            "once": true,
+            "label": "Swapped units in phase 2"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:win-convert95:batch_convert",
+            "reward": 15,
+            "once": true,
+            "label": "Executed batch conversion in phase 3"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:win-convert95:restore_action",
+            "reward": 20,
+            "once": true,
+            "label": "Restored first checkpoint"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:win-convert95:toggle_help_panel",
+            "reward": 10,
+            "once": true,
+            "label": "Opened help panel"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "checkpoint_not_saved",
+            "penalty": -15,
+            "condition": "Not all required checkpoints were saved"
+          },
+          {
+            "name": "restore_failed",
+            "penalty": -20,
+            "condition": "First checkpoint was not successfully restored"
+          },
+          {
+            "name": "wrong_final_category",
+            "penalty": -15,
+            "condition": "Final conversion was not executed in the category from the first checkpoint"
+          },
+          {
+            "name": "batch_too_small",
+            "penalty": -10,
+            "condition": "Batch conversion had fewer than 4 values"
+          }
+        ],
+        "doneCondition": "Three-phase session completed, first checkpoint restored, help opened, final conversion in original category",
+        "failureCondition": "Any phase, checkpoint, or recovery step fails",
+        "maxSteps": 25
+      },
+      "antiCheatNotes": [
+        "Verify all three phases were executed with correct operations",
+        "Check both checkpoints were saved (actionHistory has 2 manual-checkpoint entries)",
+        "Confirm the first checkpoint (earliest in actionHistory) was restored, not the latest",
+        "Validate final conversion is in category 0 (from first checkpoint)"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "category_selection",
+        "calculation",
+        "batch_operations",
+        "checkpoint_management",
+        "state_restoration",
+        "unit_swapping",
+        "help_navigation",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCheckpointChainTargets()",
+        "successValidator": "assertCompleteCheckpointChainRecovery()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task covering full session lifecycle with checkpoint chain and state recovery.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "exportCount",
+        "operator": ">=",
+        "value": 4,
+        "description": "At least 4 exports performed"
+      }
+    }
+  ]
+}

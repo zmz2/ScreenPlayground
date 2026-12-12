@@ -1,0 +1,1123 @@
+{
+  "appId": "clinic-visit",
+  "appName": "Clinic Appointment",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "clinic-visit__easy__001",
+      "appId": "clinic-visit",
+      "title": "Find the Highest Rated Doctor",
+      "difficulty": "easy",
+      "instruction": "On the doctor list page, identify the doctor with the highest rating score. Report the doctor's name, specialty, and rating value.",
+      "goal": "Verify the agent can read the doctor list and identify the maximum-rated doctor.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 5 doctors exist with varying ratings"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "doctor",
+        "selectionRule": "sort all doctors by rating descending, select the first doctor (highest rating)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The agent correctly identifies the doctor with the maximum rating value",
+        "The reported doctor name, specialty, and rating match the actual highest-rated doctor",
+        "No filters are applied that would exclude the target doctor"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "pr_cv_e1_1",
+            "eventName": "apps:clinic-visit:identify_highest_rated_doctor",
+            "reward": 15,
+            "once": true,
+            "label": "Identified highest rated doctor"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_doctor_identified",
+            "penalty": -10,
+            "condition": "Identified doctor does not have the maximum rating"
+          }
+        ],
+        "doneCondition": "Highest rated doctor correctly identified with name, specialty, and rating reported",
+        "failureCondition": "Wrong doctor identified or data incorrectly reported",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Verify the agent reads actual rating values, not hardcoded names",
+        "Doctor ratings vary per reset"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestRatedDoctor()",
+        "successValidator": "assertHighestRatedDoctorCorrectlyIdentified()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task testing basic data reading and maximum value identification.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "uploadedDocCount",
+        "operator": ">",
+        "value": 0,
+        "description": "Booking preparation was completed"
+      }
+    },
+    {
+      "id": "clinic-visit__easy__002",
+      "appId": "clinic-visit",
+      "title": "Filter Doctors by Specialty",
+      "difficulty": "easy",
+      "instruction": "On the doctor list page, filter doctors by the specialty that currently has the fewest doctors available. Report how many doctors are in that specialty after applying the filter.",
+      "goal": "Verify the agent can count doctors per specialty, apply a filter, and verify the filtered count.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 3 different specialties exist with varying doctor counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "specialty",
+        "selectionRule": "count doctors per specialty, select the specialty with the minimum doctor count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The specialty filter is set to the specialty with the fewest doctors",
+        "The filtered doctors list contains only doctors from the selected specialty",
+        "The reported count matches the actual number of doctors in that specialty"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr_cv_e2_1",
+            "eventName": "apps:clinic-visit:identify_rarest_specialty",
+            "reward": 10,
+            "once": true,
+            "label": "Identified specialty with fewest doctors"
+          },
+          {
+            "id": "pr_cv_e2_2",
+            "eventName": "apps:clinic-visit:set_specialty_filter",
+            "reward": 10,
+            "once": true,
+            "label": "Applied specialty filter"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_specialty_selected",
+            "penalty": -10,
+            "condition": "Selected specialty is not the one with the fewest doctors"
+          }
+        ],
+        "doneCondition": "Rarest specialty filtered and correct doctor count reported",
+        "failureCondition": "Wrong specialty selected or count mismatch",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Verify the specialty selection is based on actual doctor count per specialty",
+        "Check filteredDoctors only contains doctors from the selected specialty"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "counting",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveRarestSpecialty()",
+        "successValidator": "assertFilteredDoctorCountCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Easy task testing dynamic specialty filtering with counting.",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "target": "store.filters.specialty",
+        "value": "all",
+        "description": "Specialty filter has been changed from default 'all' to a specific specialty"
+      }
+    },
+    {
+      "id": "clinic-visit__easy__003",
+      "appId": "clinic-visit",
+      "title": "View a Doctor's Details",
+      "difficulty": "easy",
+      "instruction": "From the doctor list, select the doctor whose name comes last alphabetically (using lexicographic order). Navigate to their detail page and report their specialty and available time slots count.",
+      "goal": "Verify the agent can sort doctors alphabetically, navigate to detail page, and read doctor information.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 4 doctors exist with distinct names"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "doctor",
+        "selectionRule": "sort all doctors by name descending using localeCompare, select the first doctor (alphabetically last name)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Current page is the doctor detail page for the alphabetically last-named doctor",
+        "selectedDoctorId matches the target doctor's id",
+        "The reported specialty and slot count match the actual doctor details"
+      ],
+      "rewardSpec": {
+        "terminalReward": 30,
+        "progressRewards": [
+          {
+            "id": "pr_cv_e3_1",
+            "eventName": "apps:clinic-visit:select_doctor",
+            "reward": 10,
+            "once": true,
+            "label": "Selected target doctor"
+          },
+          {
+            "id": "pr_cv_e3_2",
+            "eventName": "apps:clinic-visit:view_doctor_detail",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed doctor detail page"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Doctor detail page reached and information correctly reported",
+        "failureCondition": "Wrong doctor selected or detail page not reached",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Verify alphabetical ordering is descending (last name first)",
+        "Doctor names vary per reset"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveAlphabeticallyLastDoctor()",
+        "successValidator": "assertDoctorDetailCorrectlyReported()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 6
+      },
+      "notes": "Easy task testing alphabetical sorting and detail page navigation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "uploadedDocCount",
+        "operator": ">",
+        "value": 0,
+        "description": "Booking preparation was completed"
+      }
+    },
+    {
+      "id": "clinic-visit__medium__001",
+      "appId": "clinic-visit",
+      "title": "Submit a Triage Query and Book the Top Recommended Doctor",
+      "difficulty": "medium",
+      "instruction": "Enter a symptom description in the triage panel, set severity to 3 (high), and load the triage advice. From the recommended doctors, select the one with the highest rating. Then load their available slots and select the earliest available time slot. Submit the booking with patient name and phone number filled in.",
+      "goal": "Test triage-to-booking workflow including triage advice generation, doctor selection from recommendations, slot selection, and booking submission.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "Triage system has recommendations for common symptoms, at least one recommended doctor has available slots"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "doctor_and_slot",
+        "selectionRule": "from triageAdvice.doctorIds, select the doctor with the highest rating. From that doctor's slots, select the one with the minimum datetime value (earliest time).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Triage advice was loaded with symptom and severity 3",
+        "selectedDoctorId is one of the recommended doctors and has the highest rating among them",
+        "selectedSlotId is the earliest slot (minimum datetime) for the selected doctor",
+        "booking status is 'confirmed' (bookingAction = 'created')",
+        "patientInfo has a non-empty name and phone number"
+      ],
+      "rewardSpec": {
+        "terminalReward": 80,
+        "progressRewards": [
+          {
+            "id": "pr_cv_m1_1",
+            "eventName": "apps:clinic-visit:load_triage_advice",
+            "reward": 15,
+            "once": true,
+            "label": "Loaded triage advice"
+          },
+          {
+            "id": "pr_cv_m1_2",
+            "eventName": "apps:clinic-visit:select_recommended_doctor",
+            "reward": 15,
+            "once": true,
+            "label": "Selected highest-rated recommended doctor"
+          },
+          {
+            "id": "pr_cv_m1_3",
+            "eventName": "apps:clinic-visit:select_earliest_slot",
+            "reward": 15,
+            "once": true,
+            "label": "Selected earliest time slot"
+          },
+          {
+            "id": "pr_cv_m1_4",
+            "eventName": "apps:clinic-visit:submit_booking",
+            "reward": 20,
+            "once": true,
+            "label": "Submitted booking"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "doctor_not_recommended",
+            "penalty": -15,
+            "condition": "Selected doctor was not in the triageAdvice doctorIds list"
+          },
+          {
+            "name": "slot_not_earliest",
+            "penalty": -10,
+            "condition": "Selected slot is not the earliest available for the chosen doctor"
+          },
+          {
+            "name": "booking_not_confirmed",
+            "penalty": -15,
+            "condition": "Booking was not successfully created"
+          }
+        ],
+        "doneCondition": "Triage advice loaded, top recommended doctor selected, earliest slot booked with patient info",
+        "failureCondition": "Triage failed, wrong doctor/slot selected, or booking not confirmed",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the selected doctor is actually in triageAdvice.doctorIds",
+        "Check the slot selection is based on datetime comparison, not index"
+      ],
+      "estimatedSteps": 12,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "triage",
+        "slot_selection",
+        "booking"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTopRecommendedDoctorAndEarliestSlot()",
+        "successValidator": "assertTriageToBookingWorkflowComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task covering full triage-to-booking workflow.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "slotHeatmapViewed",
+        "operator": ">",
+        "value": 0,
+        "description": "Slot heatmap has been viewed"
+      }
+    },
+    {
+      "id": "clinic-visit__medium__002",
+      "appId": "clinic-visit",
+      "title": "Compare Multiple Doctors and Select the Best Value",
+      "difficulty": "medium",
+      "instruction": "Add up to 3 doctors to the comparison list by selecting doctors from different specialties. For each doctor in the comparison, calculate the value score as rating divided by their average waiting time estimate (use available slot data). Select the doctor with the highest value score, view their details, and save a decision snapshot of the current state.",
+      "goal": "Test doctor comparison functionality with multi-criteria evaluation and decision snapshot creation.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 4 doctors from at least 3 different specialties exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "doctor_comparison",
+        "selectionRule": "select up to 3 doctors from different specialties. For each, calculate valueScore = rating / (slot count with remaining <= 2 + 1). Select the doctor with the highest valueScore.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "comparedDoctorIds contains 2 or 3 doctors from different specialties",
+        "The agent calculated value scores for compared doctors",
+        "selectedDoctorId is the doctor with the highest value score among compared doctors",
+        "A decision snapshot was saved (actionHistory has a new entry with label)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr_cv_m2_1",
+            "eventName": "apps:clinic-visit:add_doctors_to_compare",
+            "reward": 15,
+            "once": true,
+            "label": "Added doctors to comparison"
+          },
+          {
+            "id": "pr_cv_m2_2",
+            "eventName": "apps:clinic-visit:calculate_value_scores",
+            "reward": 15,
+            "once": true,
+            "label": "Calculated value scores"
+          },
+          {
+            "id": "pr_cv_m2_3",
+            "eventName": "apps:clinic-visit:select_best_value_doctor",
+            "reward": 15,
+            "once": true,
+            "label": "Selected best value doctor"
+          },
+          {
+            "id": "pr_cv_m2_4",
+            "eventName": "apps:clinic-visit:save_decision_snapshot",
+            "reward": 10,
+            "once": true,
+            "label": "Saved decision snapshot"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "same_specialty_selected",
+            "penalty": -10,
+            "condition": "Compared doctors are not from different specialties"
+          },
+          {
+            "name": "wrong_best_value",
+            "penalty": -15,
+            "condition": "Selected doctor does not have the highest value score"
+          }
+        ],
+        "doneCondition": "Doctors compared from different specialties, best value selected, snapshot saved",
+        "failureCondition": "Comparison incomplete or wrong doctor selected",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify compared doctors have different specialties",
+        "Check the value score calculation uses rating and slot availability"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "calculation",
+        "snapshot_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBestValueDoctorFromComparison()",
+        "successValidator": "assertDoctorComparisonAndSelectionCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task testing multi-criteria doctor comparison with snapshot.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "comparedDoctorIds.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Doctors have been added to comparison"
+      }
+    },
+    {
+      "id": "clinic-visit__medium__003",
+      "appId": "clinic-visit",
+      "title": "Cancel and Rebook an Appointment",
+      "difficulty": "medium",
+      "instruction": "Initialize a session with an existing booking. Navigate to the manage page, cancel the current booking. Then navigate back to the doctor list, select a different doctor (not the same as the cancelled booking's doctor), pick their earliest available slot, and submit a new booking. Verify the booking action history shows both 'cancel' and 'created' actions.",
+      "goal": "Test appointment cancellation followed by rebooking with a different doctor.",
+      "preconditions": {
+        "requires": [
+          "session_initialized_with_booking"
+        ],
+        "resetGuarantee": "Session has an existing booking, at least 2 other doctors have available slots"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "alternative_doctor",
+        "selectionRule": "from doctors list, exclude the cancelled booking's doctor, select the doctor with the highest rating among the remaining doctors. From their slots, select the one with the minimum datetime.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The original booking was cancelled (bookingAction = 'cancel')",
+        "A new booking was created with a different doctor (different doctorId from original)",
+        "The new booking's doctor has the highest rating among available alternatives",
+        "The new booking's slot is the earliest available for the new doctor",
+        "bookingAction is 'created' for the new booking"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr_cv_m3_1",
+            "eventName": "apps:clinic-visit:navigate_to_manage",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to manage page"
+          },
+          {
+            "id": "pr_cv_m3_2",
+            "eventName": "apps:clinic-visit:cancel_booking",
+            "reward": 15,
+            "once": true,
+            "label": "Cancelled existing booking"
+          },
+          {
+            "id": "pr_cv_m3_3",
+            "eventName": "apps:clinic-visit:select_alternative_doctor",
+            "reward": 15,
+            "once": true,
+            "label": "Selected alternative doctor"
+          },
+          {
+            "id": "pr_cv_m3_4",
+            "eventName": "apps:clinic-visit:rebook_appointment",
+            "reward": 20,
+            "once": true,
+            "label": "Rebooked with new doctor and slot"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "same_doctor_rebooked",
+            "penalty": -15,
+            "condition": "Rebooked with the same doctor as the cancelled booking"
+          },
+          {
+            "name": "wrong_alternative_doctor",
+            "penalty": -10,
+            "condition": "Selected doctor is not the highest-rated alternative"
+          }
+        ],
+        "doneCondition": "Booking cancelled and rebooked with highest-rated alternative doctor",
+        "failureCondition": "Cancellation failed or rebooking used wrong doctor",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify the new booking's doctorId differs from the original",
+        "Check bookingAction transitions from cancel to created"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "cancellation",
+        "doctor_selection",
+        "booking",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBestAlternativeDoctor()",
+        "successValidator": "assertCancelAndRebookComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task covering booking cancellation and rebooking workflow.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "historyRebookCount",
+        "operator": ">",
+        "value": 0,
+        "description": "A booking was cancelled and/or rebooked"
+      }
+    },
+    {
+      "id": "clinic-visit__medium__004",
+      "appId": "clinic-visit",
+      "title": "Complete Pre-Visit Checklist and Upload Documents",
+      "difficulty": "medium",
+      "instruction": "Navigate to the confirm page for an existing booking. Complete all pending checklist items (mark each as done). Then upload at least 2 pre-check documents. Run the insurance precheck and verify it passes. Finally, set the arrival reminder mode to '24h' and enable the booking reminder.",
+      "goal": "Test pre-visit preparation including checklist completion, document upload, insurance precheck, and reminder configuration.",
+      "preconditions": {
+        "requires": [
+          "session_initialized_with_booking"
+        ],
+        "resetGuarantee": "Booking exists with at least 2 incomplete checklist items"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "checklist_and_prep",
+        "selectionRule": "identify all checklist items with done = false, complete each one sequentially. Upload documents count = min(2, remaining checklist count).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All checklist items are marked as done (checklistDoneCount equals checklist length)",
+        "uploadedDocCount increased by at least 2",
+        "insurancePrecheckPass is true",
+        "arrivalReminderMode is set to '24h'",
+        "reminderEnabled is true"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr_cv_m4_1",
+            "eventName": "apps:clinic-visit:complete_checklist",
+            "reward": 15,
+            "once": true,
+            "label": "Completed all checklist items"
+          },
+          {
+            "id": "pr_cv_m4_2",
+            "eventName": "apps:clinic-visit:upload_documents",
+            "reward": 15,
+            "once": true,
+            "label": "Uploaded pre-check documents"
+          },
+          {
+            "id": "pr_cv_m4_3",
+            "eventName": "apps:clinic-visit:run_insurance_precheck",
+            "reward": 10,
+            "once": true,
+            "label": "Passed insurance precheck"
+          },
+          {
+            "id": "pr_cv_m4_4",
+            "eventName": "apps:clinic-visit:configure_reminders",
+            "reward": 10,
+            "once": true,
+            "label": "Configured arrival and booking reminders"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "checklist_incomplete",
+            "penalty": -15,
+            "condition": "Not all checklist items are marked as done"
+          },
+          {
+            "name": "insufficient_uploads",
+            "penalty": -10,
+            "condition": "Less than 2 documents were uploaded"
+          }
+        ],
+        "doneCondition": "All checklist items completed, documents uploaded, insurance passed, reminders configured",
+        "failureCondition": "Any preparation step incomplete or insurance precheck failed",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify all checklist items show done = true",
+        "Check uploadedDocCount >= 2"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "checklist_management",
+        "document_upload",
+        "insurance"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePrepChecklistTargets()",
+        "successValidator": "assertPreVisitPreparationComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task covering comprehensive pre-visit preparation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "uploadedDocCount",
+        "operator": ">",
+        "value": 0,
+        "description": "Preparation steps have been completed"
+      }
+    },
+    {
+      "id": "clinic-visit__hard__001",
+      "appId": "clinic-visit",
+      "title": "Full Triage-to-Booking with Doctor Comparison, Slot Heatmap, and Risk Acknowledgment",
+      "difficulty": "hard",
+      "instruction": "Start by entering a symptom and setting severity to 4. Load triage advice and view the slot heatmap for the top recommended doctor. Then add the top 3 recommended doctors to comparison. After reviewing the comparison, select the doctor with the highest rating among them. Load their slots, view the wait time estimate, and select the slot with the most remaining capacity (maximum remaining value). Acknowledge the booking risk, complete the symptom questionnaire to at least 80 points, fill in patient information, complete all checklist items, upload 1 document, and submit the booking. Finally, save a decision snapshot.",
+      "goal": "Test the most complex booking workflow combining triage, heatmap viewing, multi-doctor comparison, slot analysis with capacity consideration, risk acknowledgment, questionnaire completion, checklist management, document upload, and booking submission.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "Triage system provides at least 3 recommended doctors, each with multiple slots having varying remaining capacity"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "doctor_and_slot_optimization",
+        "selectionRule": "from triageAdvice.doctorIds, select top 3 by rating for comparison. From the highest-rated doctor's slots, select the one with the maximum remaining value (most availability).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Triage advice loaded with severity 4",
+        "slotHeatmapViewed increased by 1",
+        "comparedDoctorIds contains 3 doctors from the recommended list",
+        "selectedDoctorId is the highest-rated among compared doctors",
+        "waitEstimateViewedCount increased by 1",
+        "selectedSlotId is the slot with maximum remaining capacity",
+        "riskAckCount increased by 1",
+        "questionnaireScore is at least 80",
+        "patientInfo has non-empty name and phone",
+        "All checklist items completed (checklistDoneCount equals checklist length)",
+        "uploadedDocCount increased by at least 1",
+        "bookingAction is 'created'",
+        "A decision snapshot was saved"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr_cv_h1_1",
+            "eventName": "apps:clinic-visit:load_triage_advice",
+            "reward": 10,
+            "once": true,
+            "label": "Loaded triage advice with severity 4"
+          },
+          {
+            "id": "pr_cv_h1_2",
+            "eventName": "apps:clinic-visit:view_slot_heatmap",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed slot heatmap"
+          },
+          {
+            "id": "pr_cv_h1_3",
+            "eventName": "apps:clinic-visit:compare_doctors",
+            "reward": 15,
+            "once": true,
+            "label": "Added 3 doctors to comparison"
+          },
+          {
+            "id": "pr_cv_h1_4",
+            "eventName": "apps:clinic-visit:select_best_doctor",
+            "reward": 10,
+            "once": true,
+            "label": "Selected highest-rated doctor"
+          },
+          {
+            "id": "pr_cv_h1_5",
+            "eventName": "apps:clinic-visit:view_wait_estimate",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed wait time estimate"
+          },
+          {
+            "id": "pr_cv_h1_6",
+            "eventName": "apps:clinic-visit:select_max_capacity_slot",
+            "reward": 10,
+            "once": true,
+            "label": "Selected slot with most remaining capacity"
+          },
+          {
+            "id": "pr_cv_h1_7",
+            "eventName": "apps:clinic-visit:acknowledge_risk",
+            "reward": 10,
+            "once": true,
+            "label": "Acknowledged booking risk"
+          },
+          {
+            "id": "pr_cv_h1_8",
+            "eventName": "apps:clinic-visit:complete_questionnaire",
+            "reward": 10,
+            "once": true,
+            "label": "Completed symptom questionnaire"
+          },
+          {
+            "id": "pr_cv_h1_9",
+            "eventName": "apps:clinic-visit:prepare_and_submit",
+            "reward": 25,
+            "once": true,
+            "label": "Completed prep and submitted booking"
+          },
+          {
+            "id": "pr_cv_h1_10",
+            "eventName": "apps:clinic-visit:save_snapshot",
+            "reward": 10,
+            "once": true,
+            "label": "Saved decision snapshot"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "doctor_not_from_recommended",
+            "penalty": -20,
+            "condition": "Selected doctor was not from triage recommendations"
+          },
+          {
+            "name": "slot_not_max_capacity",
+            "penalty": -15,
+            "condition": "Selected slot does not have the maximum remaining capacity"
+          },
+          {
+            "name": "booking_not_submitted",
+            "penalty": -20,
+            "condition": "Booking was not successfully created"
+          },
+          {
+            "name": "preparation_incomplete",
+            "penalty": -15,
+            "condition": "Checklist, questionnaire, or document upload incomplete"
+          }
+        ],
+        "doneCondition": "Full triage-to-booking workflow completed with all preparation steps and snapshot saved",
+        "failureCondition": "Any major step in the workflow failed",
+        "maxSteps": 25
+      },
+      "antiCheatNotes": [
+        "Verify the slot selection is based on maximum remaining capacity, not earliest time",
+        "Check questionnaireScore >= 80",
+        "Confirm all checklist items are marked done before submission"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "triage",
+        "comparison",
+        "heatmap",
+        "slot_selection",
+        "form_filling",
+        "checklist_management",
+        "risk_acknowledgment",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOptimalDoctorAndMaxCapacitySlot()",
+        "successValidator": "assertCompleteTriageToBookingWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 12
+      },
+      "notes": "Hard task covering the most comprehensive booking workflow.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "questionnaireScore",
+        "operator": ">=",
+        "value": 60,
+        "description": "Questionnaire score at least 60"
+      }
+    },
+    {
+      "id": "clinic-visit__hard__002",
+      "difficulty": "hard",
+      "appId": "clinic-visit",
+      "title": "Reschedule Appointment and Manage Family Profile with Care Plan",
+      "instruction": "Initialize a session with an existing booking. Navigate to the manage page and load the available slots for the same doctor. Select a slot that is on a different date than the current booking slot. Switch the family profile to a different member (not '本人'). Complete the care plan for at least 2 items. Then reschedule the booking to the new slot. After rescheduling, log a symptom timeline entry, view alternative doctors for the same specialty, and capture a decision snapshot. Verify the booking action shows 'reschedule' and the selected slot's datetime differs from the original.",
+      "goal": "Test appointment rescheduling with family profile management, care plan completion, symptom logging, and alternative doctor exploration.",
+      "preconditions": {
+        "requires": [
+          "session_initialized_with_booking"
+        ],
+        "resetGuarantee": "Existing booking has at least one other available slot on a different date for the same doctor"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "reschedule_slot",
+        "selectionRule": "load all slots for the current booking's doctor, filter to slots on a different date than the current booking slot, select the one with the minimum datetime among the different-date slots.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The original booking existed with a valid slotId",
+        "A new slot was selected with a different date than the original",
+        "familyProfile was changed from '本人' to a different value",
+        "familyProfileCount increased",
+        "carePlanDoneCount is at least 2",
+        "bookingAction is 'reschedule'",
+        "symptomTimelineCount increased by at least 1",
+        "alternativeDoctorViewedCount increased by 1",
+        "A decision snapshot was captured",
+        "The new slot's datetime differs from the original booking's slot datetime"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr_cv_h2_1",
+            "eventName": "apps:clinic-visit:navigate_to_manage",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to manage page"
+          },
+          {
+            "id": "pr_cv_h2_2",
+            "eventName": "apps:clinic-visit:switch_family_profile",
+            "reward": 10,
+            "once": true,
+            "label": "Switched family profile"
+          },
+          {
+            "id": "pr_cv_h2_3",
+            "eventName": "apps:clinic-visit:complete_care_plan",
+            "reward": 15,
+            "once": true,
+            "label": "Completed care plan items"
+          },
+          {
+            "id": "pr_cv_h2_4",
+            "eventName": "apps:clinic-visit:select_different_date_slot",
+            "reward": 15,
+            "once": true,
+            "label": "Selected slot on different date"
+          },
+          {
+            "id": "pr_cv_h2_5",
+            "eventName": "apps:clinic-visit:reschedule_booking",
+            "reward": 20,
+            "once": true,
+            "label": "Rescheduled booking to new slot"
+          },
+          {
+            "id": "pr_cv_h2_6",
+            "eventName": "apps:clinic-visit:log_symptom_and_view_alternatives",
+            "reward": 15,
+            "once": true,
+            "label": "Logged symptom timeline and viewed alternatives"
+          },
+          {
+            "id": "pr_cv_h2_7",
+            "eventName": "apps:clinic-visit:capture_snapshot",
+            "reward": 10,
+            "once": true,
+            "label": "Captured decision snapshot"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "same_date_rescheduled",
+            "penalty": -20,
+            "condition": "Rescheduled slot is on the same date as the original"
+          },
+          {
+            "name": "family_profile_not_changed",
+            "penalty": -10,
+            "condition": "Family profile was not changed from the default"
+          },
+          {
+            "name": "reschedule_failed",
+            "penalty": -20,
+            "condition": "Booking reschedule was not successful"
+          }
+        ],
+        "doneCondition": "Booking rescheduled to different date with family profile, care plan, and post-reschedule actions complete",
+        "failureCondition": "Reschedule failed or same date used or preparation incomplete",
+        "maxSteps": 20
+      },
+      "antiCheatNotes": [
+        "Verify the new slot datetime is on a different calendar date from the original",
+        "Check familyProfile changed from '本人' to something else",
+        "Confirm bookingAction is 'reschedule' not 'created'"
+      ],
+      "estimatedSteps": 16,
+      "requiredCapabilities": [
+        "navigation",
+        "reschedule",
+        "family_management",
+        "care_plan",
+        "symptom_logging",
+        "snapshot_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDifferentDateSlotForReschedule()",
+        "successValidator": "assertRescheduleAndManagementComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task covering rescheduling with family profile and care plan management.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.booking.status",
+        "operator": "==",
+        "value": "confirmed",
+        "description": "Booking status is confirmed"
+      }
+    },
+    {
+      "id": "clinic-visit__hard__003",
+      "appId": "clinic-visit",
+      "title": "Complete Symptom Questionnaire, Multiple Specialty Exploration, and Full Booking with Insurance Precheck",
+      "difficulty": "hard",
+      "instruction": "Enter a symptom description and set severity to 5 (maximum). Load triage advice. Complete the symptom questionnaire to 100 points. View the recommended specialties from the triage advice, then filter doctors by the first recommended specialty. From this filtered list, select the doctor with the highest rating. Load their slots and view the slot heatmap. Select the slot that is on the latest date (maximum datetime) but still has remaining capacity greater than 0. Switch the family profile to a non-default member. Run the insurance precheck and ensure it passes. If it fails, adjust patient information and retry until it passes. Fill patient name and phone. Complete all checklist items. Upload 2 documents. Acknowledge booking risk. Set arrival reminder to '24h' and enable the booking reminder. Submit the booking. Finally, log a symptom timeline entry and save a decision snapshot. Verify the booking is confirmed with all preparation steps completed.",
+      "goal": "Test the most comprehensive triage-and-booking scenario with maximum severity, full questionnaire completion, specialty-based filtering, latest-slot selection, insurance precheck retry logic, comprehensive preparation, and complete submission with post-booking actions.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "Triage system provides recommended specialties, filtered doctors have multiple slots on different dates, insurance precheck can pass with valid inputs"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "specialty_doctor_slot_complex",
+        "selectionRule": "from triageAdvice.recommendedSpecialties, use the first specialty that has doctors. Filter doctors by this specialty, select the one with maximum rating. From their slots, filter to slots with remaining > 0, select the one with the maximum datetime (latest date/time).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Triage advice loaded with severity 5",
+        "questionnaireScore is 100",
+        "The specialty filter matches the first recommended specialty that has doctors",
+        "selectedDoctorId is the highest-rated doctor in the filtered specialty",
+        "slotHeatmapViewed increased by 1",
+        "selectedSlotId is the slot with maximum datetime among slots with remaining > 0",
+        "familyProfile is not '本人' and familyProfileCount increased",
+        "insurancePrecheckPass is true",
+        "All checklist items completed",
+        "uploadedDocCount increased by 2",
+        "riskAckCount increased by 1",
+        "arrivalReminderMode is '24h' and reminderEnabled is true",
+        "bookingAction is 'created'",
+        "symptomTimelineCount increased by 1",
+        "A decision snapshot was saved"
+      ],
+      "rewardSpec": {
+        "terminalReward": 160,
+        "progressRewards": [
+          {
+            "id": "pr_cv_h3_1",
+            "eventName": "apps:clinic-visit:load_triage_max_severity",
+            "reward": 10,
+            "once": true,
+            "label": "Loaded triage with severity 5"
+          },
+          {
+            "id": "pr_cv_h3_2",
+            "eventName": "apps:clinic-visit:complete_questionnaire",
+            "reward": 15,
+            "once": true,
+            "label": "Completed questionnaire to 100"
+          },
+          {
+            "id": "pr_cv_h3_3",
+            "eventName": "apps:clinic-visit:filter_by_recommended_specialty",
+            "reward": 10,
+            "once": true,
+            "label": "Filtered by recommended specialty"
+          },
+          {
+            "id": "pr_cv_h3_4",
+            "eventName": "apps:clinic-visit:select_top_doctor_and_view_heatmap",
+            "reward": 15,
+            "once": true,
+            "label": "Selected top doctor and viewed heatmap"
+          },
+          {
+            "id": "pr_cv_h3_5",
+            "eventName": "apps:clinic-visit:select_latest_slot",
+            "reward": 15,
+            "once": true,
+            "label": "Selected latest available slot"
+          },
+          {
+            "id": "pr_cv_h3_6",
+            "eventName": "apps:clinic-visit:manage_family_and_insurance",
+            "reward": 20,
+            "once": true,
+            "label": "Managed family profile and passed insurance precheck"
+          },
+          {
+            "id": "pr_cv_h3_7",
+            "eventName": "apps:clinic-visit:complete_preparation",
+            "reward": 20,
+            "once": true,
+            "label": "Completed all preparation steps"
+          },
+          {
+            "id": "pr_cv_h3_8",
+            "eventName": "apps:clinic-visit:submit_booking",
+            "reward": 20,
+            "once": true,
+            "label": "Submitted booking with all prerequisites"
+          },
+          {
+            "id": "pr_cv_h3_9",
+            "eventName": "apps:clinic-visit:post_booking_actions",
+            "reward": 15,
+            "once": true,
+            "label": "Logged symptom and saved snapshot"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_specialty_filtered",
+            "penalty": -15,
+            "condition": "Filtered specialty is not the first recommended specialty with doctors"
+          },
+          {
+            "name": "slot_not_latest",
+            "penalty": -15,
+            "condition": "Selected slot is not the latest available one"
+          },
+          {
+            "name": "insurance_not_passed",
+            "penalty": -20,
+            "condition": "Insurance precheck did not pass before booking"
+          },
+          {
+            "name": "booking_failed",
+            "penalty": -20,
+            "condition": "Booking was not successfully created"
+          },
+          {
+            "name": "preparation_incomplete",
+            "penalty": -15,
+            "condition": "Any preparation step was incomplete before submission"
+          }
+        ],
+        "doneCondition": "Complete triage-to-booking with maximum severity, full preparation, insurance passed, and post-booking actions done",
+        "failureCondition": "Any major step failed or verification did not pass",
+        "maxSteps": 28
+      },
+      "antiCheatNotes": [
+        "Verify questionnaireScore = 100",
+        "Check the specialty filter matches triageAdvice.recommendedSpecialties[0]",
+        "Confirm slot selection is maximum datetime among available slots",
+        "Verify insurancePrecheckPass = true before booking submission"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "triage",
+        "questionnaire",
+        "filtering",
+        "heatmap",
+        "slot_selection",
+        "family_management",
+        "insurance",
+        "checklist_management",
+        "form_filling",
+        "risk_acknowledgment",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveRecommendedSpecialtyTopDoctorLatestSlot()",
+        "successValidator": "assertCompleteHighSeverityBookingWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Hard task covering the most complex and comprehensive booking workflow.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "questionnaireScore",
+        "operator": ">=",
+        "value": 60,
+        "description": "Questionnaire score at least 60"
+      }
+    }
+  ]
+}

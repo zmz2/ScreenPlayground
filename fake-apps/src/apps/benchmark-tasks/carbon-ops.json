@@ -1,0 +1,890 @@
+{
+  "appId": "carbon-ops",
+  "appName": "Carbon Ops",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "carbon-ops__easy__001",
+      "appId": "carbon-ops",
+      "title": "View Ledger Entry with Largest Emission",
+      "difficulty": "easy",
+      "instruction": "Navigate to the emission baseline page and identify the ledger entry with the highest emission amount (tCO2e). Open its details to review the record.",
+      "goal": "Verify the agent can read the ledger table and identify the entry with the maximum emissionTons value.",
+      "preconditions": {
+        "requires": [
+          "ledger_entries_initialized"
+        ],
+        "resetGuarantee": "At least 5 ledger entries exist with varying emission amounts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "ledger_entry",
+        "selectionRule": "select the ledger entry with the maximum emissionTons value among all entries",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedLedgerIds contains the ID of the ledger entry with the highest emissionTons",
+        "The baseline page is currently displayed",
+        "The selected entry's emissionTons is the maximum among all ledgerEntries"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:carbon-ops:view_home",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to baseline page"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_ledger_selected",
+            "penalty": -10,
+            "condition": "The selected ledger entry is not the one with the highest emissionTons"
+          }
+        ],
+        "doneCondition": "The ledger entry with the highest emission amount is selected on the baseline page",
+        "failureCondition": "Wrong entry selected or never reached baseline page",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Do not accept hardcoded ledger IDs like L-003",
+        "Verify the selected entry actually has the max emissionTons at runtime"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLedgerWithMaxEmission()",
+        "successValidator": "assertMaxEmissionLedgerSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing basic data reading and comparison on the ledger table.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "showCorrectionPanel",
+        "operator": "==",
+        "value": true,
+        "description": "A ledger/correction action was performed"
+      }
+    },
+    {
+      "id": "carbon-ops__easy__002",
+      "appId": "carbon-ops",
+      "title": "View Emission Factor Version Details",
+      "difficulty": "easy",
+      "instruction": "Navigate to the factor experiment page and select the emission factor version with the highest coverage percentage to review its details.",
+      "goal": "Verify the agent can navigate to the factor page and identify the factor version with the maximum coverage.",
+      "preconditions": {
+        "requires": [
+          "factor_versions_initialized"
+        ],
+        "resetGuarantee": "At least 3 factor versions exist with varying coverage values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "factor_version",
+        "selectionRule": "select the factor version with the maximum coverage percentage",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedFactorLeftId matches the factor version with the highest coverage",
+        "The factor page is currently displayed",
+        "The selected factor's coverage is the maximum among all factorVersions"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:carbon-ops:select_factor",
+            "reward": 15,
+            "once": true,
+            "label": "Selected a factor version"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_factor_selected",
+            "penalty": -10,
+            "condition": "The selected factor version does not have the highest coverage"
+          }
+        ],
+        "doneCondition": "The factor version with highest coverage is selected on the factor page",
+        "failureCondition": "Wrong factor selected or never reached factor page",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Do not accept hardcoded factor IDs",
+        "Verify coverage comparison is done at runtime"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFactorWithMaxCoverage()",
+        "successValidator": "assertMaxCoverageFactorSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing factor version selection by coverage.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store",
+        "field": "selectedFactorLeftId",
+        "value": "fv-2026-02",
+        "description": "The factor version with the highest coverage (fv-2026-02, 100%) is selected in the left panel"
+      }
+    },
+    {
+      "id": "carbon-ops__easy__003",
+      "appId": "carbon-ops",
+      "title": "View Verification Stage Progress",
+      "difficulty": "easy",
+      "instruction": "Navigate to the verification channel page and review the current verification stage and its stage history.",
+      "goal": "Verify the agent can navigate to the verification page and read the current stage information.",
+      "preconditions": {
+        "requires": [
+          "verification_initialized"
+        ],
+        "resetGuarantee": "Verification has at least 2 stages in stageHistory"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "verification_stage",
+        "selectionRule": "navigate to the verification page and read the currentStage value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The verification page is currently displayed",
+        "The current verification stage is visible in the UI",
+        "At least one stage history entry is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 30,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:carbon-ops:view_verification",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to verification page"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Verification page is displayed with current stage visible",
+        "failureCondition": "Never reached verification page",
+        "maxSteps": 3
+      },
+      "antiCheatNotes": [
+        "Verify actual navigation to the verification page occurred",
+        "Do not accept mere sidebar hover without page change"
+      ],
+      "estimatedSteps": 2,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveVerificationPage()",
+        "successValidator": "assertVerificationPageDisplayed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 0
+      },
+      "notes": "Easy task testing basic navigation to verification page.",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "target": "store",
+        "field": "verification.currentStage",
+        "value": "Application",
+        "description": "Verification stage has been advanced from initial 'Application'"
+      }
+    },
+    {
+      "id": "carbon-ops__medium__001",
+      "appId": "carbon-ops",
+      "title": "Create Correction Record for Pending Ledger",
+      "difficulty": "medium",
+      "instruction": "Navigate to the correction workshop page and create a correction record for the ledger entry that has been in '修正中' status for the longest time (oldest updatedAt among entries with status '修正中'). Set a valid corrected emission value lower than the original.",
+      "goal": "Verify the agent can identify the oldest correction-stuck ledger and create a proper correction record.",
+      "preconditions": {
+        "requires": [
+          "ledger_entries_initialized",
+          "corrections_initialized"
+        ],
+        "resetGuarantee": "At least 2 ledger entries exist with status '修正中'"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "correction_creation",
+        "selectionRule": "among ledger entries with status '修正中', select the one with the minimum updatedAt (oldest), then create a correction for it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new correction record exists in the corrections array",
+        "The new correction's ledgerId matches the oldest '修正中' ledger entry",
+        "The correctedEmission value is less than the originalEmission",
+        "The correction status is '待审批'"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:carbon-ops:view_correction",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to correction page"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:carbon-ops:create_correction",
+            "reward": 25,
+            "once": true,
+            "label": "Created correction record"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_ledger_targeted",
+            "penalty": -15,
+            "condition": "Correction was created for a ledger that was not the oldest '修正中' entry"
+          },
+          {
+            "name": "invalid_correction_value",
+            "penalty": -10,
+            "condition": "correctedEmission is not less than originalEmission"
+          }
+        ],
+        "doneCondition": "A valid correction record created for the oldest '修正中' ledger with reduced emission value",
+        "failureCondition": "Wrong ledger targeted or correction values invalid",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Verify the target ledger has status '修正中' and the oldest updatedAt",
+        "Check correctedEmission is strictly less than originalEmission",
+        "Ensure the new correction was actually added to the store"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "form_filling",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOldestCorrectionStuckLedger()",
+        "successValidator": "assertValidCorrectionCreatedForOldestLedger()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing correction creation with time-based target selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "showCorrectionPanel",
+        "operator": "==",
+        "value": true,
+        "description": "Correction panel has been opened and action taken"
+      }
+    },
+    {
+      "id": "carbon-ops__medium__002",
+      "appId": "carbon-ops",
+      "title": "Compare Two Factor Versions and Assess Impact",
+      "difficulty": "medium",
+      "instruction": "On the factor experiment page, select two different factor versions for comparison: pick the version with the highest factor value for the left panel and the version with the lowest factor value for the right panel. Review the comparison results and impact analysis.",
+      "goal": "Verify the agent can perform factor version comparison using max/min selection rules.",
+      "preconditions": {
+        "requires": [
+          "factor_versions_initialized"
+        ],
+        "resetGuarantee": "At least 3 factor versions exist with different factorValue numbers"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "factor_comparison",
+        "selectionRule": "left panel: factor version with maximum factorValue; right panel: factor version with minimum factorValue",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedFactorLeftId matches the factor with the highest factorValue",
+        "selectedFactorRightId matches the factor with the lowest factorValue",
+        "The left and right selections are different factor versions",
+        "The factor comparison page shows the diff between the two selected versions"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr006",
+            "eventName": "apps:carbon-ops:select_factor",
+            "reward": 15,
+            "once": false,
+            "label": "Selected a factor version for comparison"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_factor_selection",
+            "penalty": -15,
+            "condition": "Either the left or right factor selection does not match the max/min rule"
+          }
+        ],
+        "doneCondition": "Both factor panels correctly display the max and min factorValue versions",
+        "failureCondition": "Wrong factors selected or comparison not displayed",
+        "maxSteps": 6
+      },
+      "antiCheatNotes": [
+        "Verify both selections follow the max/min factorValue rule independently",
+        "Ensure the two selections are not the same factor",
+        "Check factorDiffRows are populated with comparison data"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMaxAndMinFactorVersions()",
+        "successValidator": "assertCorrectFactorComparison()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing dual-factor comparison with independent max/min selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedFactorLeftId",
+        "operator": "!=",
+        "value": "",
+        "description": "Factor versions have been selected for comparison"
+      }
+    },
+    {
+      "id": "carbon-ops__medium__003",
+      "appId": "carbon-ops",
+      "title": "Advance Correction Through Approval Workflow",
+      "difficulty": "medium",
+      "instruction": "On the correction workshop page, find the correction record in '待审批' status that has the largest emission reduction (originalEmission minus correctedEmission). Advance this correction through exactly one step in the approval workflow.",
+      "goal": "Verify the agent can calculate emission reduction, identify the correct target, and perform a single workflow step.",
+      "preconditions": {
+        "requires": [
+          "corrections_initialized"
+        ],
+        "resetGuarantee": "At least 2 corrections exist with status '待审批' and different reduction amounts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "correction_advance",
+        "selectionRule": "among corrections with status '待审批', select the one with the maximum (originalEmission - correctedEmission), then advance it one step",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted correction's status changed from '待审批' to '审批中'",
+        "The corrected correction was the one with the largest emission reduction",
+        "Only one correction had its status changed",
+        "The auditLog for the correction has a new entry recording the advancement"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:carbon-ops:advance_correction",
+            "reward": 20,
+            "once": true,
+            "label": "Advanced correction one step"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_correction_advanced",
+            "penalty": -15,
+            "condition": "The advanced correction was not the one with the largest reduction"
+          },
+          {
+            "name": "overskipped_status",
+            "penalty": -10,
+            "condition": "The correction status advanced by more than one step"
+          }
+        ],
+        "doneCondition": "The correction with largest emission reduction advanced from '待审批' to '审批中'",
+        "failureCondition": "Wrong correction advanced or status skipped multiple steps",
+        "maxSteps": 7
+      },
+      "antiCheatNotes": [
+        "Verify the reduction calculation (originalEmission - correctedEmission) is correct",
+        "Check only one status transition occurred in the workflow",
+        "Confirm auditLog has exactly one new entry for this action"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "comparison",
+        "state_modification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCorrectionWithMaxReduction()",
+        "successValidator": "assertCorrectCorrectionAdvancedOneStep()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing calculated target selection and single-step workflow advancement.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "showCorrectionPanel",
+        "operator": "==",
+        "value": true,
+        "description": "Correction panel has been opened and action taken"
+      }
+    },
+    {
+      "id": "carbon-ops__medium__004",
+      "appId": "carbon-ops",
+      "title": "Filter Ledger by Scope and Status",
+      "difficulty": "medium",
+      "instruction": "On the emission baseline page, use the ledger filters to show only entries with scope 'Scope 3' and status '待核证'. Verify the filtered results match the expected subset.",
+      "goal": "Verify the agent can apply compound filters (scope + status) to the ledger table.",
+      "preconditions": {
+        "requires": [
+          "ledger_entries_initialized"
+        ],
+        "resetGuarantee": "At least one Scope 3 entry with status '待核证' exists, and at least one Scope 3 entry with a different status exists"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "ledger_filtering",
+        "selectionRule": "apply scope filter to 'Scope 3' and status filter to '待核证', then count the filtered results",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "ledgerFilters.scope is set to 'Scope 3'",
+        "ledgerFilters.status is set to '待核证'",
+        "The filteredLedgers getter returns only entries matching both criteria",
+        "The filtered result count matches the expected subset size"
+      ],
+      "rewardSpec": {
+        "terminalReward": 55,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:carbon-ops:set_ledger_filters",
+            "reward": 20,
+            "once": true,
+            "label": "Applied compound filters to ledger"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_filtering",
+            "penalty": -10,
+            "condition": "Only one filter was applied instead of both scope and status"
+          }
+        ],
+        "doneCondition": "Both scope and status filters applied correctly showing only Scope 3 pending entries",
+        "failureCondition": "Filters not applied or wrong filter values used",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Verify both scope and status filters are set simultaneously",
+        "Check filteredLedgers only contains entries matching both criteria",
+        "Do not accept navigation-only actions without actual filter application"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "filtering"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveScope3PendingLedgers()",
+        "successValidator": "assertCompoundFiltersApplied()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing compound filter application on ledger data with verification step.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "verificationStageIndex",
+        "operator": ">",
+        "value": 0,
+        "description": "Verification has been advanced"
+      }
+    },
+    {
+      "id": "carbon-ops__hard__001",
+      "appId": "carbon-ops",
+      "title": "Full Verification Cycle with Nonconformity Resolution",
+      "difficulty": "hard",
+      "instruction": "On the verification channel page, advance the verification to the next stage. Then for each open nonconformity (status '未关闭'), create a correction record from the nonconformity. After creating all corrections, advance each correction through two approval workflow steps. Finally, close all nonconformities whose related corrections have reached '已通过' status.",
+      "goal": "Test the complete verification-to-correction-to-closure workflow spanning multiple pages and state transitions.",
+      "preconditions": {
+        "requires": [
+          "verification_initialized",
+          "ledger_entries_initialized"
+        ],
+        "resetGuarantee": "Verification has at least 2 open nonconformities, current stage is not the final stage"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "verification_full_cycle",
+        "selectionRule": "advance verification one stage, then for each nonconformity with status '未关闭' create a correction, advance each correction two steps, then close all nonconformities with '已通过' related corrections",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Verification currentStage advanced by exactly one position in the stages array",
+        "A correction was created for each previously open nonconformity",
+        "Each created correction advanced exactly two status steps in the workflow",
+        "All nonconformities with '已通过' related corrections now have status '已关闭'",
+        "No nonconformity was closed without having an '已通过' related correction"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr009",
+            "eventName": "apps:carbon-ops:advance_verification",
+            "reward": 15,
+            "once": true,
+            "label": "Advanced verification stage"
+          },
+          {
+            "id": "pr010",
+            "eventName": "apps:carbon-ops:create_correction_from_nc",
+            "reward": 12,
+            "once": false,
+            "label": "Created correction from nonconformity"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:carbon-ops:advance_correction",
+            "reward": 8,
+            "once": false,
+            "label": "Advanced correction workflow step"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:carbon-ops:close_nonconformity",
+            "reward": 10,
+            "once": false,
+            "label": "Closed a nonconformity"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_correction_for_nc",
+            "penalty": -15,
+            "condition": "An open nonconformity did not get a correction created"
+          },
+          {
+            "name": "premature_nc_closure",
+            "penalty": -20,
+            "condition": "A nonconformity was closed without having an '已通过' related correction"
+          },
+          {
+            "name": "verification_over_advanced",
+            "penalty": -10,
+            "condition": "Verification advanced by more than one stage"
+          }
+        ],
+        "doneCondition": "Verification advanced, corrections created for all open NCs, corrections advanced two steps, eligible NCs closed",
+        "failureCondition": "Any NC without correction, premature closure, or verification over-advanced",
+        "maxSteps": 20
+      },
+      "antiCheatNotes": [
+        "Track which nonconformities were open before the task started",
+        "Verify each open NC got exactly one correction created",
+        "Each correction must advance exactly two steps, not more",
+        "Only close NCs that have related corrections reaching '已通过'"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "batch_operations",
+        "state_modification",
+        "multi_step_reasoning",
+        "conditional_logic"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOpenNonconformities()",
+        "successValidator": "assertFullVerificationCycleComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Hard task covering verification advancement, NC-to-correction cascade, and conditional closure.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "corrections.length",
+            "value": 3,
+            "description": "More than the initial 3 corrections exist"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "corrections.0.status",
+            "value": "Pending Approval",
+            "description": "Latest correction is in Pending Approval status"
+          }
+        ]
+      }
+    },
+    {
+      "id": "carbon-ops__hard__002",
+      "appId": "carbon-ops",
+      "title": "Batch Correction with Project Impact Analysis",
+      "difficulty": "hard",
+      "instruction": "On the correction workshop page, use the batch correction canvas to create correction records for all ledger entries currently in '待核证' status with reason '核证退回'. Then navigate to the emission baseline page and identify the emission reduction project with the lowest completion rate (actualReduction divided by annualTarget, expressed as percentage). Document which project is most affected by the batch correction by noting how many of the newly created corrections link to ledgers associated with that project.",
+      "goal": "Test batch correction creation, cross-referencing between corrections and projects, and impact analysis.",
+      "preconditions": {
+        "requires": [
+          "ledger_entries_initialized",
+          "projects_initialized"
+        ],
+        "resetGuarantee": "At least 3 ledger entries in '待核证' status, at least 2 projects with different completion rates"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "batch_correction_impact",
+        "selectionRule": "batch create corrections for all '待核证' ledgers, then among all projects select the one with minimum (actualReduction / annualTarget * 100)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "New correction records created for every ledger entry that was in '待核证' status",
+        "All new corrections have reason set to '核证退回'",
+        "The project with the minimum completion rate is correctly identified",
+        "The affected ledger count for the lowest-completion project is accurately determined",
+        "All previously '待核证' ledgers now have status '修正中'"
+      ],
+      "rewardSpec": {
+        "terminalReward": 135,
+        "progressRewards": [
+          {
+            "id": "pr013",
+            "eventName": "apps:carbon-ops:batch_correction",
+            "reward": 25,
+            "once": true,
+            "label": "Executed batch correction"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:carbon-ops:view_home",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to baseline for project analysis"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:carbon-ops:select_project",
+            "reward": 15,
+            "once": true,
+            "label": "Selected target project"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_batch",
+            "penalty": -20,
+            "condition": "Not all '待核证' ledgers received a correction"
+          },
+          {
+            "name": "wrong_project_identified",
+            "penalty": -15,
+            "condition": "The identified project does not have the minimum completion rate"
+          },
+          {
+            "name": "wrong_reason",
+            "penalty": -10,
+            "condition": "Batch corrections do not have reason '核证退回'"
+          }
+        ],
+        "doneCondition": "All pending ledgers batch-corrected with correct reason, lowest-completion project identified with impact count",
+        "failureCondition": "Incomplete batch, wrong project, or wrong reason",
+        "maxSteps": 16
+      },
+      "antiCheatNotes": [
+        "Count '待核证' ledgers BEFORE batch correction begins",
+        "Verify every one of those ledgers got a new correction",
+        "Completion rate must be calculated as actualReduction/annualTarget*100",
+        "Check all batch corrections share the same reason '核证退回'"
+      ],
+      "estimatedSteps": 15,
+      "requiredCapabilities": [
+        "navigation",
+        "batch_operations",
+        "calculation",
+        "cross_referencing",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePendingLedgersAndLowestProject()",
+        "successValidator": "assertBatchCorrectionWithProjectImpact()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task combining batch operations with cross-entity impact analysis.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "verification.stageHistory.length",
+            "value": 1,
+            "description": "Verification stage history has new entries beyond initial"
+          },
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "corrections.length",
+            "value": 3,
+            "description": "New corrections were created from nonconformities"
+          }
+        ]
+      }
+    },
+    {
+      "id": "carbon-ops__hard__003",
+      "appId": "carbon-ops",
+      "title": "Multi-Source Data Reconciliation and Correction Cascade",
+      "difficulty": "hard",
+      "instruction": "First, navigate to the factor experiment page and identify which factor version is used by the most ledger entries. Select this factor as the left panel factor. Then calculate what the total emission would be if all ledgers using this factor were recalculated using the factor with the second-highest factorValue (among factors that share at least one applicableSource with the most-used factor). Navigate to the correction workshop and create correction records for all ledgers using the most-used factor, setting each correctedEmission to the recalculated value. Finally, advance all newly created corrections to '审批中' status.",
+      "goal": "Test complex multi-step reasoning involving factor usage analysis, cross-factor impact calculation, batch correction creation, and workflow advancement.",
+      "preconditions": {
+        "requires": [
+          "factor_versions_initialized",
+          "ledger_entries_initialized"
+        ],
+        "resetGuarantee": "At least one factor version is used by 2+ ledgers, at least two factors share an applicableSource"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "factor_reconciliation",
+        "selectionRule": "find the factor used by the most ledgers (by counting ledgerEntries where factorId matches), find the factor with the second-highest factorValue among those sharing applicableSource, recalculate emissions, create corrections, advance all to '审批中'",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedFactorLeftId is the factor version used by the most ledger entries",
+        "Correction records created for all ledgers using the most-used factor",
+        "Each correctedEmission equals originalEmission * (secondHighestFactorValue / mostUsedFactorValue)",
+        "All newly created corrections have status '审批中'",
+        "No corrections were created for ledgers not using the most-used factor"
+      ],
+      "rewardSpec": {
+        "terminalReward": 145,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:carbon-ops:select_factor",
+            "reward": 15,
+            "once": true,
+            "label": "Identified and selected most-used factor"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:carbon-ops:create_correction",
+            "reward": 8,
+            "once": false,
+            "label": "Created recalculated correction"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:carbon-ops:advance_correction",
+            "reward": 6,
+            "once": false,
+            "label": "Advanced correction to 审批中"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_most_used_factor",
+            "penalty": -20,
+            "condition": "The selected factor is not the one used by the most ledgers"
+          },
+          {
+            "name": "incorrect_recalculation",
+            "penalty": -15,
+            "condition": "A correctedEmission does not match the recalculated value within 0.1 tolerance"
+          },
+          {
+            "name": "extraneous_corrections",
+            "penalty": -10,
+            "condition": "Corrections created for ledgers not using the most-used factor"
+          }
+        ],
+        "doneCondition": "Most-used factor identified, all its ledgers corrected with recalculated values, all corrections advanced to 审批中",
+        "failureCondition": "Wrong factor, incorrect recalculation, or corrections not properly advanced",
+        "maxSteps": 20
+      },
+      "antiCheatNotes": [
+        "Factor usage must be counted by matching ledgerEntries.factorId to factorVersion.id",
+        "Second-highest factorValue must be among factors sharing at least one applicableSource",
+        "Recalculation: correctedEmission = originalEmission * (newFactorValue / oldFactorValue)",
+        "Tolerance of 0.1 allowed for floating point rounding"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "data_analysis",
+        "calculation",
+        "batch_operations",
+        "state_modification",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostUsedFactorAndRecalculate()",
+        "successValidator": "assertFactorReconciliationComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Hard task requiring factor usage analysis, cross-factor math, and batch correction cascade.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "corrections.length",
+            "value": 3,
+            "description": "More than the initial 3 corrections exist"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "corrections.0.status",
+            "value": "Pending Approval",
+            "description": "Latest correction is in Pending Approval status"
+          }
+        ]
+      }
+    }
+  ]
+}

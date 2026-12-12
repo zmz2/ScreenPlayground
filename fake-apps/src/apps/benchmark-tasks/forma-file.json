@@ -1,0 +1,1403 @@
+{
+  "appId": "forma-file",
+  "appName": "FormaFile Property Manager",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "forma-file__easy__001",
+      "appId": "forma-file",
+      "title": "View Property List",
+      "difficulty": "easy",
+      "instruction": "Navigate to the property management section and display the full list of managed properties. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can navigate to the property list view and see all properties displayed.",
+      "preconditions": {
+        "requires": [
+          "properties_exist"
+        ],
+        "resetGuarantee": "At least 3 properties must be available in the system"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "property",
+        "selectionRule": "Select the first property when sorted alphabetically by name",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Property list page is displayed",
+        "At least one property card is visible",
+        "Each property card shows name, address, and status",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "nav_001",
+            "eventName": "apps:forma-file:navigate_to_properties",
+            "reward": 3,
+            "once": true,
+            "label": "Navigated to properties"
+          },
+          {
+            "id": "view_001",
+            "eventName": "apps:forma-file:view_property_list",
+            "reward": 2,
+            "once": true,
+            "label": "Viewed property list"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:forma-file:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:forma-file:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_section",
+            "penalty": -2,
+            "condition": "Navigated to a section other than properties"
+          }
+        ],
+        "doneCondition": "Property list is fully rendered on screen and result verified in detail view and list view",
+        "failureCondition": "Cannot find property section after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Do not hardcode property names - the list content is dynamic",
+        "Agent must use navigation elements, not direct URL access"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "list_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePropertyByName(sortDirection=asc, field=name)",
+        "successValidator": "checkPageContains('propertyList') && getPropertyCount() >= 1"
+      },
+      "resetRequirements": {
+        "mustIncludeProperties": true,
+        "minItems": 3
+      },
+      "notes": "Basic navigation task - ensure the properties module is populated before testing",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "properties.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Properties exist after search"
+      }
+    },
+    {
+      "id": "forma-file__easy__002",
+      "appId": "forma-file",
+      "title": "View Property Details",
+      "difficulty": "easy",
+      "instruction": "Find the property with the highest monthly rent and view its detailed information page. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can identify a property by rent value and navigate to its details page.",
+      "preconditions": {
+        "requires": [
+          "properties_exist_with_rent_data"
+        ],
+        "resetGuarantee": "At least 3 properties with varying rent amounts must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "property",
+        "selectionRule": "Select the property with the maximum monthly rent value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Property detail page is opened",
+        "Property name matches the highest-rent property",
+        "Rent amount, address, and unit count are displayed",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "sort_001",
+            "eventName": "apps:forma-file:sort_properties",
+            "reward": 2,
+            "once": true,
+            "label": "Sorted properties by rent"
+          },
+          {
+            "id": "select_001",
+            "eventName": "apps:forma-file:select_property",
+            "reward": 2,
+            "once": true,
+            "label": "Selected target property"
+          },
+          {
+            "id": "detail_001",
+            "eventName": "apps:forma-file:view_property_detail",
+            "reward": 3,
+            "once": true,
+            "label": "Viewed property detail"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:forma-file:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:forma-file:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_property",
+            "penalty": -3,
+            "condition": "Opened details of a property that is not the highest-rent one"
+          }
+        ],
+        "doneCondition": "Property detail page is fully loaded with all fields visible and result verified in detail view and list view",
+        "failureCondition": "Agent selects wrong property or cannot find detail view after 5 steps",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Rent values are dynamic - agent must actually compare values",
+        "Property names change between test runs"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "detail_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePropertyByMaxRent()",
+        "successValidator": "getCurrentPage() === 'propertyDetail' && getFieldValue('rent') === getMaxRent()"
+      },
+      "resetRequirements": {
+        "mustIncludeProperties": true,
+        "minItems": 3
+      },
+      "notes": "Tests sorting capability combined with detail navigation",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "properties.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Properties exist after filter"
+      }
+    },
+    {
+      "id": "forma-file__easy__003",
+      "appId": "forma-file",
+      "title": "View Bill Summary",
+      "difficulty": "easy",
+      "instruction": "Navigate to the billing section and view the summary of all outstanding bills. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can access the billing module and see unpaid bills.",
+      "preconditions": {
+        "requires": [
+          "bills_exist"
+        ],
+        "resetGuarantee": "At least 2 unpaid bills must exist in the system"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "bill",
+        "selectionRule": "Display all bills with status 'unpaid' sorted by due date ascending",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Bill list page is displayed",
+        "Unpaid bills are visible in the list",
+        "Total outstanding amount is shown",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "nav_bill_001",
+            "eventName": "apps:forma-file:navigate_to_bills",
+            "reward": 3,
+            "once": true,
+            "label": "Navigated to bills"
+          },
+          {
+            "id": "filter_001",
+            "eventName": "apps:forma-file:filter_unpaid_bills",
+            "reward": 2,
+            "once": true,
+            "label": "Filtered unpaid bills"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:forma-file:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:forma-file:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_filter",
+            "penalty": -2,
+            "condition": "Applied incorrect filter that hides unpaid bills"
+          }
+        ],
+        "doneCondition": "Unpaid bill list is rendered with at least one entry and result verified in detail view and list view",
+        "failureCondition": "Cannot access bill section after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Bill amounts and due dates are randomized each run",
+        "Agent should not rely on bill ID patterns"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "list_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBillsByStatus('unpaid')",
+        "successValidator": "getCurrentPage() === 'billList' && getUnpaidBillCount() >= 1"
+      },
+      "resetRequirements": {
+        "mustIncludeBills": true,
+        "minItems": 2
+      },
+      "notes": "Basic bill viewing - ensure bill data is seeded before testing",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.billFilter",
+        "value": "Pending",
+        "description": "Bills are filtered to show only Pending"
+      }
+    },
+    {
+      "id": "forma-file__medium__001",
+      "appId": "forma-file",
+      "title": "Create a Repair Request",
+      "difficulty": "medium",
+      "instruction": "Submit a new repair request for the property with the most units. Select 'Plumbing' as the category, set priority to 'High', and include a description mentioning 'water leak'. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Verify the agent can identify the target property, fill out a repair request form with correct fields, and submit it successfully.",
+      "preconditions": {
+        "requires": [
+          "properties_exist_with_unit_data",
+          "repair_form_accessible"
+        ],
+        "resetGuarantee": "At least 3 properties with varying unit counts must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "property",
+        "selectionRule": "Select the property with the maximum number of units",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Repair request submission confirmation is displayed",
+        "The request is associated with the correct property (most units)",
+        "Category is 'Plumbing', priority is 'High', and description contains 'water leak'",
+        "New repair request appears in the repair list",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 20,
+        "progressRewards": [
+          {
+            "id": "find_prop_001",
+            "eventName": "apps:forma-file:identify_target_property",
+            "reward": 3,
+            "once": true,
+            "label": "Identified property with most units"
+          },
+          {
+            "id": "nav_repair_001",
+            "eventName": "apps:forma-file:navigate_to_repair_form",
+            "reward": 2,
+            "once": true,
+            "label": "Opened repair form"
+          },
+          {
+            "id": "fill_category_001",
+            "eventName": "apps:forma-file:fill_repair_category",
+            "reward": 2,
+            "once": true,
+            "label": "Selected plumbing category"
+          },
+          {
+            "id": "fill_priority_001",
+            "eventName": "apps:forma-file:fill_repair_priority",
+            "reward": 2,
+            "once": true,
+            "label": "Set high priority"
+          },
+          {
+            "id": "fill_desc_001",
+            "eventName": "apps:forma-file:fill_repair_description",
+            "reward": 2,
+            "once": true,
+            "label": "Entered description"
+          },
+          {
+            "id": "submit_001",
+            "eventName": "apps:forma-file:submit_repair_request",
+            "reward": 4,
+            "once": true,
+            "label": "Submitted repair request"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:forma-file:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:forma-file:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:forma-file:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_property",
+            "penalty": -5,
+            "condition": "Request filed for wrong property"
+          },
+          {
+            "name": "wrong_category",
+            "penalty": -3,
+            "condition": "Selected incorrect repair category"
+          },
+          {
+            "name": "missing_field",
+            "penalty": -2,
+            "condition": "Left required field empty"
+          }
+        ],
+        "doneCondition": "Repair request is confirmed with success message and changes verified in detail view, overview, and history log",
+        "failureCondition": "Form submission fails or wrong data entered after 15 steps",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Property with most units varies per test run",
+        "Category values are from a dropdown - agent must read available options",
+        "Description field accepts free text - validate content match, not exact position"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "form_filling",
+        "dropdown_selection",
+        "submission"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePropertyByMaxUnits()",
+        "successValidator": "getLastRepairRequest().propertyId === targetProperty.id && getLastRepairRequest().category === 'Plumbing' && getLastRepairRequest().priority === 'High' && getLastRepairRequest().description.includes('water leak')"
+      },
+      "resetRequirements": {
+        "mustIncludeProperties": true,
+        "minItems": 3
+      },
+      "notes": "Medium complexity - tests property identification and multi-field form completion",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "properties.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Properties exist after action"
+      }
+    },
+    {
+      "id": "forma-file__medium__002",
+      "appId": "forma-file",
+      "title": "Update Tenant Contact Information",
+      "difficulty": "medium",
+      "instruction": "Find the tenant whose name comes last alphabetically, and update their phone number to a new valid 11-digit number. Save the changes. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Verify the agent can locate a specific tenant by name ordering, navigate to their profile, and update contact information correctly.",
+      "preconditions": {
+        "requires": [
+          "tenants_exist"
+        ],
+        "resetGuarantee": "At least 4 tenants with different names must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "tenant",
+        "selectionRule": "Select the tenant whose full name is last when sorted alphabetically in descending order",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Tenant detail page is opened for the correct tenant",
+        "Phone number field is updated to a valid 11-digit format",
+        "Changes are saved successfully with confirmation message",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 18,
+        "progressRewards": [
+          {
+            "id": "find_tenant_001",
+            "eventName": "apps:forma-file:identify_target_tenant",
+            "reward": 3,
+            "once": true,
+            "label": "Identified last alphabetical tenant"
+          },
+          {
+            "id": "nav_tenant_001",
+            "eventName": "apps:forma-file:navigate_to_tenant_detail",
+            "reward": 2,
+            "once": true,
+            "label": "Opened tenant detail"
+          },
+          {
+            "id": "edit_001",
+            "eventName": "apps:forma-file:enter_edit_mode",
+            "reward": 2,
+            "once": true,
+            "label": "Entered edit mode"
+          },
+          {
+            "id": "update_phone_001",
+            "eventName": "apps:forma-file:update_phone_number",
+            "reward": 3,
+            "once": true,
+            "label": "Updated phone number"
+          },
+          {
+            "id": "save_001",
+            "eventName": "apps:forma-file:save_tenant_changes",
+            "reward": 3,
+            "once": true,
+            "label": "Saved changes"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:forma-file:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:forma-file:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:forma-file:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_tenant",
+            "penalty": -5,
+            "condition": "Updated wrong tenant's information"
+          },
+          {
+            "name": "invalid_phone",
+            "penalty": -3,
+            "condition": "Phone number format is invalid (not 11 digits)"
+          },
+          {
+            "name": "unsaved",
+            "penalty": -4,
+            "condition": "Changes were not saved before exiting"
+          }
+        ],
+        "doneCondition": "Save confirmation toast appears with success status and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong tenant modified or save fails after 14 steps",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Tenant names are randomized - agent must actually sort to find target",
+        "Phone number must be validated for format, not specific value",
+        "Agent must explicitly trigger save action, not just enter data"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "search",
+        "form_editing",
+        "data_validation",
+        "save_action"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTenantBySortOrder(field='name', direction='desc', limit=1)",
+        "successValidator": "getTenant(targetTenant.id).phone.length === 11 && getTenant(targetTenant.id).phone !== originalPhone"
+      },
+      "resetRequirements": {
+        "mustIncludeTenants": true,
+        "minItems": 4
+      },
+      "notes": "Tests sorting, form editing, and save confirmation flow",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "properties.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Properties exist after action"
+      }
+    },
+    {
+      "id": "forma-file__medium__003",
+      "appId": "forma-file",
+      "title": "Record Check-In for a Tenant",
+      "difficulty": "medium",
+      "instruction": "Find the property with the lowest occupancy rate, then record a check-in for the unit with the smallest unit number in that property. Set the check-in date to today and add a note saying 'Initial move-in'. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Verify the agent can calculate occupancy rate, identify the correct property and unit, and complete the check-in process.",
+      "preconditions": {
+        "requires": [
+          "properties_with_units_and_tenants"
+        ],
+        "resetGuarantee": "At least 2 properties with mixed occupancy must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "property_and_unit",
+        "selectionRule": "Select property with minimum (occupied_units / total_units) ratio, then select the unit with the minimum unit number string",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Check-in record is created successfully",
+        "Check-in is associated with the correct property (lowest occupancy) and correct unit (smallest number)",
+        "Check-in date is set to today's date",
+        "Note field contains 'Initial move-in'",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 20,
+        "progressRewards": [
+          {
+            "id": "calc_occ_001",
+            "eventName": "apps:forma-file:calculate_occupancy_rates",
+            "reward": 3,
+            "once": true,
+            "label": "Calculated occupancy rates"
+          },
+          {
+            "id": "find_prop_001",
+            "eventName": "apps:forma-file:identify_lowest_occupancy_property",
+            "reward": 2,
+            "once": true,
+            "label": "Found lowest occupancy property"
+          },
+          {
+            "id": "find_unit_001",
+            "eventName": "apps:forma-file:identify_smallest_unit",
+            "reward": 2,
+            "once": true,
+            "label": "Found smallest unit number"
+          },
+          {
+            "id": "nav_checkin_001",
+            "eventName": "apps:forma-file:navigate_to_checkin_form",
+            "reward": 2,
+            "once": true,
+            "label": "Opened check-in form"
+          },
+          {
+            "id": "fill_date_001",
+            "eventName": "apps:forma-file:set_checkin_date",
+            "reward": 2,
+            "once": true,
+            "label": "Set check-in date"
+          },
+          {
+            "id": "fill_note_001",
+            "eventName": "apps:forma-file:add_checkin_note",
+            "reward": 2,
+            "once": true,
+            "label": "Added check-in note"
+          },
+          {
+            "id": "submit_checkin_001",
+            "eventName": "apps:forma-file:submit_checkin",
+            "reward": 3,
+            "once": true,
+            "label": "Submitted check-in"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:forma-file:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:forma-file:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:forma-file:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_property",
+            "penalty": -5,
+            "condition": "Selected wrong property for check-in"
+          },
+          {
+            "name": "wrong_unit",
+            "penalty": -4,
+            "condition": "Selected wrong unit within correct property"
+          },
+          {
+            "name": "wrong_date",
+            "penalty": -3,
+            "condition": "Check-in date is not today"
+          }
+        ],
+        "doneCondition": "Check-in confirmation is displayed with correct details and changes verified in detail view, overview, and history log",
+        "failureCondition": "Check-in completed for wrong property/unit or invalid date after 14 steps",
+        "maxSteps": 18
+      },
+      "antiCheatNotes": [
+        "Occupancy rates must be computed from live data",
+        "Unit numbers may be alphanumeric - proper sorting required",
+        "Today's date must be dynamically determined, not hardcoded"
+      ],
+      "estimatedSteps": 14,
+      "requiredCapabilities": [
+        "navigation",
+        "data_analysis",
+        "sorting",
+        "form_filling",
+        "date_handling",
+        "submission"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePropertyByMinOccupancy().then(prop => resolveUnitByMinNumber(prop.id))",
+        "successValidator": "getLastCheckin().propertyId === targetProperty.id && getLastCheckin().unitId === targetUnit.id && getLastCheckin().date === today() && getLastCheckin().note.includes('Initial move-in')"
+      },
+      "resetRequirements": {
+        "mustIncludeProperties": true,
+        "minItems": 2
+      },
+      "notes": "Requires computing occupancy ratio from raw property data",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "properties.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Properties exist after action"
+      }
+    },
+    {
+      "id": "forma-file__medium__004",
+      "appId": "forma-file",
+      "title": "Filter and Review Utility Bills",
+      "difficulty": "medium",
+      "instruction": "Navigate to the bills section, filter to show only utility bills that are overdue, and identify the one with the highest outstanding amount. Note the property name and amount owed. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Verify the agent can apply multiple filters (type + status), sort results, and extract specific data points.",
+      "preconditions": {
+        "requires": [
+          "bills_with_types_and_dates"
+        ],
+        "resetGuarantee": "At least 3 overdue utility bills must exist across different properties"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "bill",
+        "selectionRule": "Filter bills where type='utility' AND status='overdue', then select the one with maximum amount",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Bill list shows only overdue utility bills after filtering",
+        "Agent correctly identifies the bill with the highest amount",
+        "Property name and amount are correctly reported",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 18,
+        "progressRewards": [
+          {
+            "id": "nav_bills_001",
+            "eventName": "apps:forma-file:navigate_to_bills",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to bills"
+          },
+          {
+            "id": "filter_type_001",
+            "eventName": "apps:forma-file:filter_by_utility_type",
+            "reward": 2,
+            "once": true,
+            "label": "Filtered utility bills"
+          },
+          {
+            "id": "filter_status_001",
+            "eventName": "apps:forma-file:filter_by_overdue_status",
+            "reward": 2,
+            "once": true,
+            "label": "Filtered overdue status"
+          },
+          {
+            "id": "sort_amount_001",
+            "eventName": "apps:forma-file:sort_by_amount",
+            "reward": 2,
+            "once": true,
+            "label": "Sorted by amount"
+          },
+          {
+            "id": "identify_001",
+            "eventName": "apps:forma-file:identify_highest_bill",
+            "reward": 3,
+            "once": true,
+            "label": "Identified highest overdue utility bill"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:forma-file:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:forma-file:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:forma-file:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_filter_combo",
+            "penalty": -4,
+            "condition": "Incorrect combination of filters applied"
+          },
+          {
+            "name": "wrong_bill",
+            "penalty": -5,
+            "condition": "Identified wrong bill as highest"
+          }
+        ],
+        "doneCondition": "Target bill details are correctly identified and displayed and changes verified in detail view, overview, and history log",
+        "failureCondition": "Filters wrong or wrong bill identified after 14 steps",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Bill types and statuses are dynamic",
+        "Agent must apply both type AND status filters simultaneously",
+        "Amounts vary per run - comparison must be runtime"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "multi_filter",
+        "sorting",
+        "data_extraction"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBillsByTypeAndStatus('utility', 'overdue').then(bills => bills.maxBy(amount))",
+        "successValidator": "identifiedBill.id === expectedBill.id && identifiedBill.propertyName === expectedBill.propertyName && identifiedBill.amount === expectedBill.amount"
+      },
+      "resetRequirements": {
+        "mustIncludeBills": true,
+        "minItems": 3
+      },
+      "notes": "Tests compound filtering capability and data identification",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "properties.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Properties exist after action"
+      }
+    },
+    {
+      "id": "forma-file__hard__001",
+      "appId": "forma-file",
+      "title": "Generate Monthly Expense Report with Cross-Property Analysis",
+      "difficulty": "hard",
+      "instruction": "Navigate to the expense tracking section. Generate a monthly expense report for the property that has the highest total expenses this month. Export the report to a CSV file, then navigate back to the property list and tag that property with the label 'High Cost' in its notes field. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Verify the agent can aggregate expense data across properties, identify the maximum, generate a report, export it, and then perform a follow-up action on the identified property. This requires multi-step cross-module workflow.",
+      "preconditions": {
+        "requires": [
+          "properties_with_monthly_expenses",
+          "report_generation_available",
+          "csv_export_available",
+          "property_notes_editable"
+        ],
+        "resetGuarantee": "At least 4 properties with expense records for the current month must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "property",
+        "selectionRule": "Select the property with the maximum sum of expenses in the current calendar month",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Monthly expense report is generated for the correct property (highest expenses)",
+        "CSV file is exported and accessible in downloads",
+        "CSV contains property name, expense categories, and total amount",
+        "The target property's notes field now contains the label 'High Cost'",
+        "Agent navigated correctly between expense module and property module",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "nav_expense_001",
+            "eventName": "apps:forma-file:navigate_to_expenses",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to expenses"
+          },
+          {
+            "id": "aggregate_001",
+            "eventName": "apps:forma-file:aggregate_monthly_expenses",
+            "reward": 4,
+            "once": true,
+            "label": "Aggregated monthly expenses per property"
+          },
+          {
+            "id": "identify_001",
+            "eventName": "apps:forma-file:identify_highest_expense_property",
+            "reward": 3,
+            "once": true,
+            "label": "Identified highest expense property"
+          },
+          {
+            "id": "generate_report_001",
+            "eventName": "apps:forma-file:generate_monthly_report",
+            "reward": 4,
+            "once": true,
+            "label": "Generated monthly report"
+          },
+          {
+            "id": "export_csv_001",
+            "eventName": "apps:forma-file:export_report_csv",
+            "reward": 4,
+            "once": true,
+            "label": "Exported report as CSV"
+          },
+          {
+            "id": "verify_csv_001",
+            "eventName": "apps:forma-file:verify_csv_content",
+            "reward": 3,
+            "once": true,
+            "label": "Verified CSV contents"
+          },
+          {
+            "id": "nav_back_001",
+            "eventName": "apps:forma-file:navigate_to_properties",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated back to properties"
+          },
+          {
+            "id": "find_prop_001",
+            "eventName": "apps:forma-file:locate_target_property",
+            "reward": 2,
+            "once": true,
+            "label": "Located target property"
+          },
+          {
+            "id": "edit_notes_001",
+            "eventName": "apps:forma-file:add_property_label",
+            "reward": 3,
+            "once": true,
+            "label": "Added High Cost label"
+          },
+          {
+            "id": "save_001",
+            "eventName": "apps:forma-file:save_property_notes",
+            "reward": 2,
+            "once": true,
+            "label": "Saved property notes"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:forma-file:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:forma-file:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_property",
+            "penalty": -8,
+            "condition": "Report generated for wrong property or label added to wrong property"
+          },
+          {
+            "name": "export_failed",
+            "penalty": -5,
+            "condition": "CSV export failed or file is empty"
+          },
+          {
+            "name": "label_missing",
+            "penalty": -4,
+            "condition": "High Cost label not found in property notes after save"
+          },
+          {
+            "name": "wrong_month",
+            "penalty": -5,
+            "condition": "Report generated for incorrect month"
+          }
+        ],
+        "doneCondition": "CSV exported successfully AND property notes contain 'High Cost' label and final state verified on overview page and history log",
+        "failureCondition": "Wrong property identified, export fails, or label not applied after 30 steps",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Expense data is generated dynamically - agent must compute totals at runtime",
+        "CSV export must produce a valid file with actual data, not just trigger download",
+        "Property notes editing is in a different module from expenses - cross-module navigation required",
+        "Current month must be determined from system date, not hardcoded"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "data_aggregation",
+        "report_generation",
+        "file_export",
+        "cross_module_workflow",
+        "form_editing",
+        "save_action",
+        "date_handling"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePropertyByMaxMonthlyExpenses(currentMonth())",
+        "successValidator": "csvFile.exists() && csvFile.contains(targetProperty.name) && getTargetProperty().notes.includes('High Cost')"
+      },
+      "resetRequirements": {
+        "mustIncludeProperties": true,
+        "minItems": 4
+      },
+      "notes": "Complex cross-module workflow requiring data analysis, report generation, export verification, and follow-up action",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "lastReportId",
+        "description": "An expense report was generated"
+      }
+    },
+    {
+      "id": "forma-file__hard__002",
+      "appId": "forma-file",
+      "title": "Complete Full Property Turnover Workflow",
+      "difficulty": "hard",
+      "instruction": "Find the tenant whose lease expires soonest. Process their check-out, then create a repair request for that vacated unit with category 'General' and priority 'Medium' with description 'Turnover cleaning needed'. After that, update the unit status to 'Available' and schedule a new check-in date 30 days from today with the note 'Ready for new tenant'. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Verify the agent can execute a complete property turnover workflow spanning check-out, repair request, unit status update, and future check-in scheduling across multiple modules.",
+      "preconditions": {
+        "requires": [
+          "tenants_with_lease_dates",
+          "active_units",
+          "repair_system_available",
+          "checkin_system_available"
+        ],
+        "resetGuarantee": "At least 3 tenants with different lease end dates must exist, with at least one having an expiring lease"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "tenant_and_unit",
+        "selectionRule": "Select the tenant with the minimum (earliest) lease_end_date, then operate on their associated unit",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Check-out record is created for the correct tenant (earliest lease end)",
+        "Repair request is created for the vacated unit with correct category, priority, and description",
+        "Unit status is updated to 'Available'",
+        "New check-in is scheduled for 30 days from today with correct note",
+        "All operations are performed in the correct sequence",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "find_tenant_001",
+            "eventName": "apps:forma-file:identify_earliest_lease_tenant",
+            "reward": 3,
+            "once": true,
+            "label": "Found tenant with earliest lease end"
+          },
+          {
+            "id": "checkout_001",
+            "eventName": "apps:forma-file:process_tenant_checkout",
+            "reward": 5,
+            "once": true,
+            "label": "Processed tenant check-out"
+          },
+          {
+            "id": "nav_repair_001",
+            "eventName": "apps:forma-file:navigate_to_repair_form",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to repair form"
+          },
+          {
+            "id": "create_repair_001",
+            "eventName": "apps:forma-file:create_turnover_repair",
+            "reward": 5,
+            "once": true,
+            "label": "Created repair request"
+          },
+          {
+            "id": "update_status_001",
+            "eventName": "apps:forma-file:update_unit_status_available",
+            "reward": 4,
+            "once": true,
+            "label": "Updated unit status to Available"
+          },
+          {
+            "id": "schedule_checkin_001",
+            "eventName": "apps:forma-file:schedule_future_checkin",
+            "reward": 5,
+            "once": true,
+            "label": "Scheduled future check-in"
+          },
+          {
+            "id": "set_date_001",
+            "eventName": "apps:forma-file:set_checkin_date_30days",
+            "reward": 3,
+            "once": true,
+            "label": "Set check-in date to +30 days"
+          },
+          {
+            "id": "add_note_001",
+            "eventName": "apps:forma-file:add_checkin_note_ready",
+            "reward": 2,
+            "once": true,
+            "label": "Added readiness note"
+          },
+          {
+            "id": "submit_checkin_001",
+            "eventName": "apps:forma-file:submit_scheduled_checkin",
+            "reward": 3,
+            "once": true,
+            "label": "Submitted scheduled check-in"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:forma-file:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:forma-file:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_tenant",
+            "penalty": -10,
+            "condition": "Processed check-out for wrong tenant"
+          },
+          {
+            "name": "wrong_unit",
+            "penalty": -8,
+            "condition": "Repair or status change applied to wrong unit"
+          },
+          {
+            "name": "wrong_date",
+            "penalty": -5,
+            "condition": "Check-in date is not exactly 30 days from today"
+          },
+          {
+            "name": "wrong_sequence",
+            "penalty": -6,
+            "condition": "Operations performed out of required order (checkout before repair)"
+          }
+        ],
+        "doneCondition": "All four steps completed: checkout, repair, status update, and scheduled check-in and final state verified on overview page and history log",
+        "failureCondition": "Any step fails, wrong tenant/unit targeted, or sequence violation after 30 steps",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Lease end dates are dynamic - agent must find the minimum",
+        "The workflow must follow strict sequence: checkout -> repair -> status -> check-in",
+        "Future date calculation must be exact (today + 30 days)",
+        "Each step operates in a potentially different module/screen"
+      ],
+      "estimatedSteps": 24,
+      "requiredCapabilities": [
+        "navigation",
+        "date_sorting",
+        "checkout_processing",
+        "form_filling",
+        "status_management",
+        "date_calculation",
+        "scheduling",
+        "multi_step_workflow",
+        "cross_module_navigation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTenantByMinLeaseEndDate()",
+        "successValidator": "getLastCheckout().tenantId === targetTenant.id && getLastRepair().unitId === targetUnit.id && getLastRepair().category === 'General' && getUnit(targetUnit.id).status === 'Available' && getLastScheduledCheckin().date === todayPlusDays(30) && getLastScheduledCheckin().note.includes('Ready for new tenant')"
+      },
+      "resetRequirements": {
+        "mustIncludeTenants": true,
+        "minItems": 3
+      },
+      "notes": "Full property turnover is a real-world complex workflow spanning multiple business modules",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "lastCheckoutId",
+        "description": "A tenant check-out was processed"
+      }
+    },
+    {
+      "id": "forma-file__hard__003",
+      "appId": "forma-file",
+      "title": "Perform Data Backup and Verify Income-Expense Reconciliation",
+      "difficulty": "hard",
+      "instruction": "First, initiate a full data backup and confirm it completes successfully. Then navigate to the financial overview, calculate the net income (total income minus total expenses) for the property with the second-highest net income, and create a repair request for that property with category 'Inspection' and description 'Quarterly financial review - verify all income records'. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Verify the agent can execute a backup operation, then perform financial reconciliation across properties involving sorting by computed net income, and file a follow-up repair request. Tests backup workflow, financial calculation, and cross-module action.",
+      "preconditions": {
+        "requires": [
+          "income_records",
+          "expense_records",
+          "backup_system_available",
+          "repair_system_available"
+        ],
+        "resetGuarantee": "At least 4 properties with both income and expense records must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "property",
+        "selectionRule": "Calculate net_income = total_income - total_expenses for each property, sort descending, select the property at rank 2 (second highest)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Data backup is initiated and completion confirmation is received",
+        "Backup status shows 'completed' or 'success'",
+        "Agent correctly calculates net income for each property",
+        "The property with second-highest net income is correctly identified",
+        "Repair request is created for the correct property with category 'Inspection' and description containing 'Quarterly financial review'",
+        "All operations complete in sequence: backup -> financial analysis -> repair request",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "nav_backup_001",
+            "eventName": "apps:forma-file:navigate_to_backup",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to backup settings"
+          },
+          {
+            "id": "initiate_backup_001",
+            "eventName": "apps:forma-file:initiate_full_backup",
+            "reward": 4,
+            "once": true,
+            "label": "Initiated full data backup"
+          },
+          {
+            "id": "confirm_backup_001",
+            "eventName": "apps:forma-file:confirm_backup_complete",
+            "reward": 3,
+            "once": true,
+            "label": "Confirmed backup completion"
+          },
+          {
+            "id": "nav_financial_001",
+            "eventName": "apps:forma-file:navigate_to_financial_overview",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to financial overview"
+          },
+          {
+            "id": "calc_income_001",
+            "eventName": "apps:forma-file:calculate_total_income",
+            "reward": 3,
+            "once": true,
+            "label": "Calculated total income per property"
+          },
+          {
+            "id": "calc_expense_001",
+            "eventName": "apps:forma-file:calculate_total_expenses",
+            "reward": 3,
+            "once": true,
+            "label": "Calculated total expenses per property"
+          },
+          {
+            "id": "compute_net_001",
+            "eventName": "apps:forma-file:compute_net_income_ranking",
+            "reward": 4,
+            "once": true,
+            "label": "Computed net income and ranked properties"
+          },
+          {
+            "id": "identify_001",
+            "eventName": "apps:forma-file:identify_second_highest_net",
+            "reward": 3,
+            "once": true,
+            "label": "Identified second-highest net income property"
+          },
+          {
+            "id": "nav_repair_001",
+            "eventName": "apps:forma-file:navigate_to_repair_creation",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to repair creation"
+          },
+          {
+            "id": "create_repair_001",
+            "eventName": "apps:forma-file:create_inspection_repair",
+            "reward": 4,
+            "once": true,
+            "label": "Created inspection repair request"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:forma-file:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:forma-file:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "backup_failed",
+            "penalty": -8,
+            "condition": "Backup did not complete successfully"
+          },
+          {
+            "name": "wrong_ranking",
+            "penalty": -8,
+            "condition": "Selected wrong property in net income ranking"
+          },
+          {
+            "name": "calculation_error",
+            "penalty": -6,
+            "condition": "Net income calculation is incorrect"
+          },
+          {
+            "name": "wrong_repair_property",
+            "penalty": -6,
+            "condition": "Repair request filed for wrong property"
+          },
+          {
+            "name": "sequence_error",
+            "penalty": -4,
+            "condition": "Repair request created before backup completed"
+          }
+        ],
+        "doneCondition": "Backup completed AND repair request filed for second-highest net income property with correct details and final state verified on overview page and history log",
+        "failureCondition": "Backup fails, wrong property identified, or repair request incorrect after 30 steps",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Backup must actually complete - agent should wait for confirmation, not just trigger",
+        "Net income requires computing income minus expenses separately for each property",
+        "Second-highest ranking requires proper sorting and index selection (index 1, not 0)",
+        "Financial data is dynamic - all calculations must be at runtime",
+        "Repair request must reference the correctly identified property"
+      ],
+      "estimatedSteps": 24,
+      "requiredCapabilities": [
+        "navigation",
+        "backup_management",
+        "financial_calculation",
+        "sorting",
+        "ranking",
+        "cross_module_workflow",
+        "form_filling",
+        "multi_step_verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "computeNetIncomeForAllProperties().sort(desc).at(1)",
+        "successValidator": "backup.status === 'completed' && getLastRepair().propertyId === targetProperty.id && getLastRepair().category === 'Inspection' && getLastRepair().description.includes('Quarterly financial review')"
+      },
+      "resetRequirements": {
+        "mustIncludeProperties": true,
+        "minItems": 4
+      },
+      "notes": "Complex task combining system operation (backup), financial analysis with ranking, and cross-module follow-up action",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "lastBackupId",
+        "description": "A backup was completed"
+      }
+    }
+  ]
+}

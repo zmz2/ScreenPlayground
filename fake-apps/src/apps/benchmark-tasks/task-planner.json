@@ -1,0 +1,1194 @@
+{
+  "appId": "task-planner",
+  "appName": "Task Planner",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "task-planner__easy__001",
+      "appId": "task-planner",
+      "title": "Create a New Task with Default Settings",
+      "difficulty": "easy",
+      "instruction": "Create a new task with a title, and use the default priority and due date settings. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can create a basic task with required fields.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "Task board is freshly loaded with random tasks"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task_entry",
+        "selectionRule": "create a new task with any valid title, using default priority and due values",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new task exists in the tasks list that was not present before",
+        "The new task has a non-empty title",
+        "The new task has a valid priority value",
+        "The new task has a valid due value",
+        "The new task status is 'backlog' and done is false",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:task-planner:add_task",
+            "reward": 20,
+            "once": true,
+            "label": "Added new task"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:task-planner:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:task-planner:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "New task created with title and default settings and result verified in detail view and list view",
+        "failureCondition": "Task was not created or title is empty",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the task was actually created and persists in the list",
+        "Check the task has all required fields populated"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewTaskForm()",
+        "successValidator": "assertNewTaskCreated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing basic task creation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "tasks.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 tasks exist (after creation)"
+      }
+    },
+    {
+      "id": "task-planner__easy__002",
+      "appId": "task-planner",
+      "title": "Complete a Task",
+      "difficulty": "easy",
+      "instruction": "Find a task that is not yet done and mark it as completed. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can toggle a task's completion status.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "At least one task exists with done set to false"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task",
+        "selectionRule": "select the task with the minimum effort value among all undone tasks (easiest to complete)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected task's done state changed from false to true",
+        "The selected task's status is now 'done'",
+        "The selected task has a completedAt timestamp set",
+        "The selected task was the one with the lowest effort among undone tasks",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:task-planner:complete_task",
+            "reward": 15,
+            "once": true,
+            "label": "Completed task"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:task-planner:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:task-planner:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task_completed",
+            "penalty": -10,
+            "condition": "Completed task is not the one with minimum effort"
+          }
+        ],
+        "doneCondition": "Task with lowest effort among undone tasks is now completed and result verified in detail view and list view",
+        "failureCondition": "No task was completed or wrong task selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the completed task truly has the minimum effort among undone tasks",
+        "Check the task status changed to 'done'"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "task_completion"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLowestEffortUndoneTask()",
+        "successValidator": "assertTaskCompleted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing task completion with effort-based selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "commandPaletteUseCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 command palette actions performed"
+      }
+    },
+    {
+      "id": "task-planner__easy__003",
+      "appId": "task-planner",
+      "title": "Filter Tasks by Status",
+      "difficulty": "easy",
+      "instruction": "Navigate to the task board and apply a filter to show only tasks in a specific status. Choose the status that currently has the fewest tasks. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can filter tasks by status with dynamic selection.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "Tasks exist across at least 2 different statuses"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "status_filter",
+        "selectionRule": "count tasks by status (backlog, doing, done), select the status with the minimum task count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "filter state is set to a specific priority/status filter (not 'all')",
+        "filteredTasks list only contains tasks matching the selected criteria",
+        "The selected filter targets the least populated category",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:task-planner:apply_filter",
+            "reward": 15,
+            "once": true,
+            "label": "Applied status filter"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:task-planner:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:task-planner:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_filter_selected",
+            "penalty": -10,
+            "condition": "Selected filter does not target the least populated status"
+          }
+        ],
+        "doneCondition": "Tasks filtered to show only the least populated status and result verified in detail view and list view",
+        "failureCondition": "Filter not applied or wrong status selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the filter selection is based on actual task status counts",
+        "Check filteredTasks only contains tasks of the selected status"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLeastPopulatedStatus()",
+        "successValidator": "assertFilteredTasksMatchStatus()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task testing status filtering with dynamic selection.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store",
+        "field": "sortBy",
+        "value": "priority",
+        "description": "Task list is sorted by priority"
+      }
+    },
+    {
+      "id": "task-planner__medium__001",
+      "appId": "task-planner",
+      "title": "Sort Tasks by Priority and Complete the Highest Priority One",
+      "difficulty": "medium",
+      "instruction": "Sort the task list by priority in ascending order (highest priority first). Then find the first undone task in the sorted list and mark it as done. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test sorting by priority combined with task completion.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "Tasks have varied priorities and at least one high priority task is undone"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task",
+        "selectionRule": "sort tasks by priority (high first), select the first task that is not done",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "sortBy state is set to 'priority'",
+        "The selected task has the highest priority among all undone tasks",
+        "The selected task's done state is now true",
+        "The selected task's status is now 'done'",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:task-planner:apply_priority_sort",
+            "reward": 10,
+            "once": true,
+            "label": "Applied priority sort"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:task-planner:complete_highest_priority",
+            "reward": 20,
+            "once": true,
+            "label": "Completed highest priority undone task"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:task-planner:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:task-planner:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:task-planner:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task_completed",
+            "penalty": -15,
+            "condition": "Completed task is not the highest priority undone task"
+          }
+        ],
+        "doneCondition": "Highest priority undone task is now completed after sorting and changes verified in detail view, overview, and history log",
+        "failureCondition": "Sort not applied or wrong task completed",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the sort state actually changed to 'priority'",
+        "Check the completed task truly has the highest priority among undone tasks"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "comparison",
+        "task_completion"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestPriorityUndoneTask()",
+        "successValidator": "assertHighestPriorityCompleted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task combining priority sort and task completion.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "commandPaletteUseCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 command palette actions performed"
+      }
+    },
+    {
+      "id": "task-planner__medium__002",
+      "appId": "task-planner",
+      "title": "Edit Task Priority and Due Date",
+      "difficulty": "medium",
+      "instruction": "Find the task with the earliest due date that is not yet done. Edit the task to change its priority to a higher level and update its due date. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test task editing with dynamic due-date-based selection.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "At least 2 tasks exist with different due dates and not done"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task",
+        "selectionRule": "filter to undone tasks, select the one with the earliest due date (today before tomorrow before this week), then edit it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected task had the earliest due date among all undone tasks",
+        "The task's priority was changed from its original value",
+        "The task's due date was changed from its original value",
+        "The task's effort or reminder settings may have been modified",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr006",
+            "eventName": "apps:task-planner:identify_earliest_due",
+            "reward": 10,
+            "once": true,
+            "label": "Identified earliest due undone task"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:task-planner:navigate_to_edit",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to edit form"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:task-planner:update_priority_and_due",
+            "reward": 20,
+            "once": true,
+            "label": "Updated priority and due date"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:task-planner:save_edit",
+            "reward": 10,
+            "once": true,
+            "label": "Saved task edit"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:task-planner:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:task-planner:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:task-planner:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task_edited",
+            "penalty": -15,
+            "condition": "Edited task is not the one with the earliest due date"
+          },
+          {
+            "name": "priority_not_changed",
+            "penalty": -10,
+            "condition": "Task priority was not actually changed"
+          }
+        ],
+        "doneCondition": "Earliest due undone task has been edited with new priority and due date and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong task edited or fields not actually changed",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the selected task truly has the earliest due date among undone tasks",
+        "Check both priority and due date were actually changed"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "form_filling",
+        "editing",
+        "temporal_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveEarliestDueUndoneTask()",
+        "successValidator": "assertTaskEditedWithNewPriorityAndDue()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task testing due-date-based selection and task editing.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "editedTaskCount",
+        "value": 0,
+        "description": "A task was edited"
+      }
+    },
+    {
+      "id": "task-planner__medium__003",
+      "appId": "task-planner",
+      "title": "Add Subtasks to an Existing Task",
+      "difficulty": "medium",
+      "instruction": "Find the task with the most existing subtasks. Add 2 new subtasks to it. Then mark the first newly added subtask as completed. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test subtask management including addition and completion.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "At least one task exists with subtasks"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task",
+        "selectionRule": "select the task with the maximum number of existing subtasks (most complex task)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected task had the most subtasks among all tasks before the operation",
+        "2 new subtasks were added to the selected task",
+        "The first newly added subtask is marked as done",
+        "The task's total subtask count increased by 2",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 55,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:task-planner:identify_most_subtasks",
+            "reward": 10,
+            "once": true,
+            "label": "Identified task with most subtasks"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:task-planner:add_two_subtasks",
+            "reward": 15,
+            "once": true,
+            "label": "Added 2 new subtasks"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:task-planner:complete_subtask",
+            "reward": 10,
+            "once": true,
+            "label": "Marked first new subtask as done"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:task-planner:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:task-planner:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:task-planner:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task_selected",
+            "penalty": -10,
+            "condition": "Subtasks were not added to the task with the most existing subtasks"
+          },
+          {
+            "name": "subtask_not_completed",
+            "penalty": -5,
+            "condition": "The first newly added subtask is not marked as done"
+          }
+        ],
+        "doneCondition": "2 subtasks added to most complex task, first new subtask completed and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong task targeted or subtasks not properly managed",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the selected task truly has the most subtasks",
+        "Check both subtasks were added and the first one is marked done"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "subtask_management",
+        "task_completion"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTaskWithMostSubtasks()",
+        "successValidator": "assertSubtasksAddedAndFirstCompleted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing subtask addition and completion.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "subtaskCount",
+        "value": 0,
+        "description": "Subtasks were added"
+      }
+    },
+    {
+      "id": "task-planner__medium__004",
+      "appId": "task-planner",
+      "title": "Search Tasks and Delete a Matching One",
+      "difficulty": "medium",
+      "instruction": "Search for tasks using a keyword that appears in multiple task titles. From the search results, find and delete the task with the lowest priority. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test search functionality combined with filtering and deletion.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "At least 3 tasks share a common word in their titles with varying priorities"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task",
+        "selectionRule": "find the most common word appearing in task titles, search for it, then from results select the task with the lowest priority and delete it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "search state contains the chosen keyword",
+        "At least 2 tasks are returned in the search results",
+        "The deleted task was the one with the lowest priority among search results",
+        "The deleted task no longer exists in the tasks list",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr013",
+            "eventName": "apps:task-planner:perform_search",
+            "reward": 10,
+            "once": true,
+            "label": "Performed task search"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:task-planner:identify_lowest_priority_result",
+            "reward": 15,
+            "once": true,
+            "label": "Identified lowest priority search result"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:task-planner:delete_task",
+            "reward": 15,
+            "once": true,
+            "label": "Deleted task"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:task-planner:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:task-planner:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:task-planner:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task_deleted",
+            "penalty": -15,
+            "condition": "Deleted task is not the lowest priority among search results"
+          },
+          {
+            "name": "task_still_exists",
+            "penalty": -10,
+            "condition": "Deleted task still appears in the tasks list"
+          }
+        ],
+        "doneCondition": "Lowest priority matching task found via search and deleted and changes verified in detail view, overview, and history log",
+        "failureCondition": "Search yields no results or wrong task deleted",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the search keyword actually matches multiple task titles",
+        "Check the deleted task truly had the lowest priority among results"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "search",
+        "comparison",
+        "deletion"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostCommonTitleWordAndLowestPriority()",
+        "successValidator": "assertSearchAndDeleteLowestPriority()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task combining search and deletion with priority filtering.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "searchKeyword"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "deletedTaskCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Search performed and task deleted"
+      }
+    },
+    {
+      "id": "task-planner__hard__001",
+      "appId": "task-planner",
+      "title": "Full Task Lifecycle with Subtasks, Dependencies, and Archive",
+      "difficulty": "hard",
+      "instruction": "Create a new task with high priority and due today. Add 3 subtasks to it with different descriptions. Set a dependency on another existing task (the one with the most existing subtasks). Complete the dependency task first. Then complete all 3 subtasks one by one. After all subtasks are done, complete the main task. Finally, auto-archive all done tasks and verify the main task was moved to the archived list. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test complete task lifecycle including creation, subtask management, dependency handling, sequential completion, and archiving.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "At least one task exists with subtasks for dependency targeting"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task_lifecycle",
+        "selectionRule": "create a new high-priority task, set dependency on the task with most subtasks, complete dependency, complete all subtasks, complete main task, then archive",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new task was created with high priority and due today",
+        "3 subtasks were added to the new task",
+        "A dependency was set on the task with the most existing subtasks",
+        "The dependency task was completed first",
+        "All 3 subtasks are marked as done",
+        "The main task is marked as done after all subtasks completed",
+        "Auto-archive was performed and the main task is in archivedTasks",
+        "The main task no longer appears in the active tasks list",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:task-planner:create_high_priority_task",
+            "reward": 15,
+            "once": true,
+            "label": "Created high priority task"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:task-planner:add_three_subtasks",
+            "reward": 15,
+            "once": true,
+            "label": "Added 3 subtasks"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:task-planner:set_dependency",
+            "reward": 15,
+            "once": true,
+            "label": "Set dependency on existing task"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:task-planner:complete_dependency",
+            "reward": 15,
+            "once": true,
+            "label": "Completed dependency task"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:task-planner:complete_all_subtasks",
+            "reward": 20,
+            "once": true,
+            "label": "Completed all 3 subtasks"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:task-planner:complete_main_task",
+            "reward": 15,
+            "once": true,
+            "label": "Completed main task"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:task-planner:auto_archive",
+            "reward": 15,
+            "once": true,
+            "label": "Auto-archived done tasks"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:task-planner:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:task-planner:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "dependency_not_completed_first",
+            "penalty": -20,
+            "condition": "Main task was completed before its dependency"
+          },
+          {
+            "name": "subtasks_not_all_done",
+            "penalty": -15,
+            "condition": "Not all 3 subtasks were completed before main task"
+          },
+          {
+            "name": "task_not_archived",
+            "penalty": -15,
+            "condition": "Main task was not moved to archivedTasks"
+          }
+        ],
+        "doneCondition": "Task created, subtasks managed, dependency resolved, all completed and archived and final state verified on overview page and history log",
+        "failureCondition": "Any step in the lifecycle fails or ordering is wrong",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the dependency task was completed before the main task",
+        "Check all 3 subtasks are done before main task completion",
+        "Confirm the main task is in archivedTasks after auto-archive"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "creation",
+        "subtask_management",
+        "dependency_management",
+        "task_completion",
+        "archiving",
+        "sequential_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTaskLifecycleWithDependency()",
+        "successValidator": "assertCompleteTaskLifecycleWithArchive()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task covering full task lifecycle with dependency resolution and archiving.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store",
+        "field": "wipLimit",
+        "value": 2,
+        "description": "WIP limit is set to 2"
+      }
+    },
+    {
+      "id": "task-planner__hard__002",
+      "appId": "task-planner",
+      "title": "Bulk Operations with Priority Management and Focus Session",
+      "difficulty": "hard",
+      "instruction": "Filter to show only tasks that are not done and not in backlog status. Select all matching tasks and bulk-set their priority to high. Then sort all tasks by priority. Set the WIP limit to 2. Start a focus timer on the highest priority task that is not done. After a brief period, complete the focus timer. Finally, bulk-complete all tasks with high priority that are not yet done. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test bulk operations, WIP management, focus timer, and priority-based batch completion.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "At least 3 tasks exist that are not done and not in backlog status"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task_set",
+        "selectionRule": "filter to non-backlog undone tasks, bulk set high priority, sort by priority, start focus on highest, then bulk-complete all high priority undone tasks",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All non-backlog undone tasks had their priority set to high",
+        "bulkPriorityChangeCount reflects the number of modified tasks",
+        "sortBy state is set to 'priority'",
+        "wipLimit was changed to 2",
+        "A focus timer was started on the highest priority undone task",
+        "The focus timer was completed and focusMinutesToday increased",
+        "All high priority undone tasks were bulk-completed",
+        "doneCount increased by the number of bulk-completed tasks",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr023",
+            "eventName": "apps:task-planner:filter_non_backlog_undone",
+            "reward": 10,
+            "once": true,
+            "label": "Filtered to non-backlog undone tasks"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:task-planner:bulk_set_high_priority",
+            "reward": 20,
+            "once": true,
+            "label": "Bulk-set priority to high"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:task-planner:apply_priority_sort",
+            "reward": 10,
+            "once": true,
+            "label": "Applied priority sort"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:task-planner:set_wip_limit",
+            "reward": 10,
+            "once": true,
+            "label": "Set WIP limit to 2"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:task-planner:start_and_complete_focus",
+            "reward": 25,
+            "once": true,
+            "label": "Started and completed focus timer"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:task-planner:bulk_complete_high_priority",
+            "reward": 25,
+            "once": true,
+            "label": "Bulk-completed all high priority undone tasks"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:task-planner:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:task-planner:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_tasks_prioritized",
+            "penalty": -20,
+            "condition": "Bulk priority change did not target non-backlog undone tasks"
+          },
+          {
+            "name": "focus_not_on_highest",
+            "penalty": -15,
+            "condition": "Focus timer was not started on the highest priority undone task"
+          },
+          {
+            "name": "incomplete_bulk_completion",
+            "penalty": -20,
+            "condition": "Not all high priority undone tasks were bulk-completed"
+          }
+        ],
+        "doneCondition": "Bulk priority set, WIP configured, focus session completed, all high priority tasks done and final state verified on overview page and history log",
+        "failureCondition": "Any bulk operation or focus session fails",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify the bulk priority change targeted the correct set of tasks",
+        "Check the focus timer was started on the highest priority undone task",
+        "Confirm all high priority undone tasks were completed in the bulk operation"
+      ],
+      "estimatedSteps": 17,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "bulk_operations",
+        "priority_management",
+        "wip_management",
+        "focus_timer",
+        "task_completion",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNonBacklogUndoneTasks()",
+        "successValidator": "assertBulkOperationsAndFocusComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task testing bulk operations with focus session management.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "bulkPriorityChangeCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 bulk priority changes made"
+      }
+    },
+    {
+      "id": "task-planner__hard__003",
+      "appId": "task-planner",
+      "title": "Advanced Task Analysis with Suggestions, Calendar, and Activity Review",
+      "difficulty": "hard",
+      "instruction": "View today's task suggestions and identify the task with the highest suggestion score. Accept this suggestion to add it to today's selected tasks. Then create a calendar time block for this task with a specific start and end time. Start the time block focus session. Complete the time block with actual minutes logged. After the time block, set a label for the task (create a new label first if needed). Toggle the task's reminder on. Finally, view the activity timeline to review all actions taken, and check the undo history to verify the action chain. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test advanced task analysis involving suggestion scoring, calendar management, focus sessions, label management, and activity review.",
+      "preconditions": {
+        "requires": [
+          "board_initialized"
+        ],
+        "resetGuarantee": "At least 3 tasks exist that qualify for today's suggestions with varying scores"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "suggested_task",
+        "selectionRule": "view todaySuggestions getter, select the task with the maximum score, accept it, create calendar block, focus, label, and review activity",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "todaySuggestions was viewed and suggestionViewCount increased",
+        "The accepted task has the highest score among all suggestions",
+        "The task's id is now in selectedTaskIdsForToday",
+        "A calendar time block was created for the task with valid start and end times",
+        "The time block focus was started and then completed with actual minutes",
+        "A label was created and assigned to the task (task.labels contains the new label id)",
+        "The task's reminder was toggled on (task.reminder is true)",
+        "Activity timeline was viewed (timelineViewedCount increased)",
+        "The actionHistory contains entries for all major operations performed",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr029",
+            "eventName": "apps:task-planner:view_today_suggestions",
+            "reward": 15,
+            "once": true,
+            "label": "Viewed today's suggestions"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:task-planner:accept_top_suggestion",
+            "reward": 15,
+            "once": true,
+            "label": "Accepted highest-scored suggestion"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:task-planner:create_calendar_block",
+            "reward": 15,
+            "once": true,
+            "label": "Created calendar time block"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:task-planner:start_and_complete_time_block",
+            "reward": 25,
+            "once": true,
+            "label": "Started and completed time block focus"
+          },
+          {
+            "id": "pr033",
+            "eventName": "apps:task-planner:create_and_assign_label",
+            "reward": 15,
+            "once": true,
+            "label": "Created label and assigned to task"
+          },
+          {
+            "id": "pr034",
+            "eventName": "apps:task-planner:toggle_reminder",
+            "reward": 10,
+            "once": true,
+            "label": "Toggled task reminder on"
+          },
+          {
+            "id": "pr035",
+            "eventName": "apps:task-planner:view_activity_timeline",
+            "reward": 15,
+            "once": true,
+            "label": "Viewed activity timeline"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:task-planner:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:task-planner:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_suggestion_accepted",
+            "penalty": -20,
+            "condition": "Accepted suggestion is not the one with the highest score"
+          },
+          {
+            "name": "time_block_not_completed",
+            "penalty": -15,
+            "condition": "Time block was not completed with actual minutes"
+          },
+          {
+            "name": "label_not_assigned",
+            "penalty": -10,
+            "condition": "No label was created or assigned to the task"
+          }
+        ],
+        "doneCondition": "Top suggestion accepted, calendar block completed, label assigned, reminder set, activity reviewed and final state verified on overview page and history log",
+        "failureCondition": "Any suggestion, calendar, label, or review step fails",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify the accepted suggestion truly has the highest score from todaySuggestions",
+        "Check the time block was completed with actual minutes recorded",
+        "Confirm the label was both created and assigned to the task"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "suggestion_analysis",
+        "calendar_management",
+        "focus_timer",
+        "label_management",
+        "reminder_management",
+        "activity_review",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTopSuggestionAndFullWorkflow()",
+        "successValidator": "assertAdvancedTaskAnalysisAndReview()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task covering suggestion analysis, calendar integration, and activity review.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store",
+        "field": "wipLimit",
+        "value": 2,
+        "description": "WIP limit is set to 2"
+      }
+    }
+  ]
+}

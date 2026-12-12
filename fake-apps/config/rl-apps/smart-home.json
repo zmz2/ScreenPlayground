@@ -1,0 +1,2828 @@
+{
+  "appId": "smart-home",
+  "appName": "Smart Home Control",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "smart-home__easy__001",
+        "appId": "smart-home",
+        "title": "View Home Summary and Report Device Status",
+        "difficulty": "easy",
+        "instruction": "Navigate to the home page and read the home summary. Report the total number of devices, how many are currently online, how many are turned on, and the total current energy consumption.",
+        "goal": "Verify the agent can navigate to the home page and read the homeSummary data.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 5 devices exist with varying online/on states"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "home_summary",
+          "selectionRule": "read the homeSummary getter directly from the store state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Current pane is 'home'",
+          "The reported total device count matches homeSummary.deviceTotal",
+          "The reported online count matches homeSummary.onlineDeviceCount",
+          "The reported on count matches homeSummary.deviceOnCount",
+          "The reported energy matches homeSummary.energyNow"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_sh_e1_1",
+              "eventName": "apps:smart-home:navigate_to_home",
+              "reward": 30,
+              "once": true,
+              "label": "Navigated to home page"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Home summary data correctly read and reported",
+          "failureCondition": "Wrong page or incorrect data reported",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify the agent reads actual homeSummary values, not hardcoded numbers",
+          "Device counts and energy vary per reset"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHomeSummary()",
+          "successValidator": "assertHomeSummaryCorrectlyReported()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Easy task testing basic home summary data reading.",
+        "stages": [
+          {
+            "id": "pr_sh_e1_1",
+            "label": "Navigated to home page",
+            "successSignals": [
+              "apps:smart-home:navigate_to_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "currentPane",
+              "value": "home",
+              "description": "The home page is currently displayed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:navigate_to_home"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "smart-home__easy__002",
+        "appId": "smart-home",
+        "title": "Toggle the First Device in a Largest Room",
+        "difficulty": "easy",
+        "instruction": "In a room tied for the most devices, toggle the first listed device and leave that room selected.",
+        "goal": "Resolve a largest room and change the state of its first device.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 2 rooms exist with varying device counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "room_and_device",
+          "selectionRule": "count reset devices by room, accept maximum-count room ties, then bind the first device in the chosen room to one toggle",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected room is tied for maximum reset device count",
+          "The toggled device is the first reset device listed for that room",
+          "Only its on/off state follows the requested toggle while the matching events occur in order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_sh_e2_1",
+              "eventName": "apps:smart-home:identify_room_with_most_devices",
+              "reward": 15,
+              "once": true,
+              "label": "Resolved a largest room"
+            },
+            {
+              "id": "pr_sh_e2_2",
+              "eventName": "apps:smart-home:select_room",
+              "reward": 15,
+              "once": true,
+              "label": "Opened that room"
+            },
+            {
+              "id": "pr_sh_e2_3",
+              "eventName": "apps:smart-home:toggle_device",
+              "reward": 25,
+              "once": true,
+              "label": "Toggled its first device"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_room_selected",
+              "penalty": -10,
+              "condition": "Selected room is not the one with the most devices"
+            }
+          ],
+          "doneCondition": "The first reset device in a maximum-device-count room is toggled once and that room remains selected",
+          "failureCondition": "Wrong room, wrong device, wrong final on/off state, or event identity/order mismatch",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify device counting per room is correct",
+          "Check the device's on state actually changed"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "room_selection",
+          "device_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRoomWithMostDevices()",
+          "successValidator": "assertDeviceToggledInCorrectRoom()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Easy task testing room selection and device toggling.",
+        "stages": [
+          {
+            "id": "pr_sh_e2_1",
+            "label": "Resolved a largest room",
+            "successSignals": [
+              "apps:smart-home:identify_room_with_most_devices"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_e2_2",
+            "label": "Opened that room",
+            "successSignals": [
+              "apps:smart-home:select_room"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_e2_3",
+            "label": "Toggled its first device",
+            "successSignals": [
+              "apps:smart-home:toggle_device"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedRoomId",
+              "description": "The target room remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "smart-home__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "smart-home__easy__003",
+        "appId": "smart-home",
+        "title": "View Unresolved Alerts and Report the Highest Severity",
+        "difficulty": "easy",
+        "instruction": "Open the alerts page and select an unresolved alert with the highest severity so its title, severity, room, and handling suggestion are visible in the detail pane.",
+        "goal": "Verify the agent can navigate to alerts, filter unresolved ones, and identify the highest severity alert.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 2 unresolved alerts exist with different severity levels"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "alert",
+          "selectionRule": "filter unresolved alerts, accept any alert tied for maximum severity rank, and open its detail pane",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The alerts page is displayed",
+          "The selected alert is unresolved and tied for the highest severity",
+          "The selected alert detail pane exposes its title, severity, room, and suggestion"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr_sh_e3_1",
+              "eventName": "apps:smart-home:navigate_to_alerts",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the alerts page"
+            },
+            {
+              "id": "pr_sh_e3_2",
+              "eventName": "apps:smart-home:view_alert",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the highest-severity unresolved alert"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_alert_identified",
+              "penalty": -10,
+              "condition": "Identified alert is not the highest severity unresolved one"
+            },
+            {
+              "name": "resolved_alert_selected",
+              "penalty": -15,
+              "condition": "Selected alert has status 'resolved'"
+            }
+          ],
+          "doneCondition": "The highest-severity unresolved alert is selected on the alerts page",
+          "failureCondition": "Wrong alert selected or alerts page not reached",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify only unresolved alerts are considered (status !== 'resolved')",
+          "Severity comparison must use the correct ordering"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestSeverityUnresolvedAlert()",
+          "successValidator": "assertHighestSeverityAlertCorrectlyIdentified()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Easy task testing alert filtering and severity comparison.",
+        "stages": [
+          {
+            "id": "pr_sh_e3_1",
+            "label": "Opened the alerts page",
+            "successSignals": [
+              "apps:smart-home:navigate_to_alerts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_e3_2",
+            "label": "Opened the highest-severity unresolved alert",
+            "successSignals": [
+              "apps:smart-home:view_alert"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "currentPane",
+              "value": "alerts",
+              "description": "The alerts page is currently displayed"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "smart-home__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "smart-home__medium__001",
+        "appId": "smart-home",
+        "title": "Apply a Largest Device Scene",
+        "difficulty": "medium",
+        "instruction": "Apply a scene tied for the greatest number of device effects and leave all of its target devices matching the scene.",
+        "goal": "Resolve and apply a maximum-coverage scene from the live household.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 2 scenes exist with different numbers of effects"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "scene",
+          "selectionRule": "count reset effects for each scene, accept maximum-count ties, and bind one target scene to its resulting device state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The active scene is tied for maximum reset effect count",
+          "Every referenced device matches the scene on/off and level fields",
+          "Scene identification precedes the matching application event"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_sh_m1_1",
+              "eventName": "apps:smart-home:identify_largest_scene",
+              "reward": 20,
+              "once": true,
+              "label": "Resolved a largest scene"
+            },
+            {
+              "id": "pr_sh_m1_2",
+              "eventName": "apps:smart-home:apply_scene",
+              "reward": 35,
+              "once": true,
+              "label": "Applied the matching scene"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_scene_selected",
+              "penalty": -15,
+              "condition": "Applied scene is not the one with the most effects"
+            },
+            {
+              "name": "device_states_not_updated",
+              "penalty": -15,
+              "condition": "Devices in scene effects were not updated correctly"
+            }
+          ],
+          "doneCondition": "A maximum-effect reset scene is active and all of its target device effects match",
+          "failureCondition": "Wrong scene, incomplete device effects, or event identity/order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the scene selection is based on effects.length",
+          "Check each device's on/level state matches the corresponding scene effect"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "scene_management",
+          "state_verification",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargestScene()",
+          "successValidator": "assertSceneAppliedAndDevicesUpdated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task testing scene application with device state verification.",
+        "stages": [
+          {
+            "id": "pr_sh_m1_1",
+            "label": "Resolved a largest scene",
+            "successSignals": [
+              "apps:smart-home:identify_largest_scene"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m1_2",
+            "label": "Applied the matching scene",
+            "successSignals": [
+              "apps:smart-home:apply_scene"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "activeSceneId",
+              "description": "A scene remains active."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "smart-home__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "smart-home__medium__002",
+        "appId": "smart-home",
+        "title": "Resolve the Highest-Severity Alert and Apply Its Energy Tip",
+        "difficulty": "medium",
+        "instruction": "Resolve an unresolved alert tied for the highest severity, then apply the energy-saving tip from the alert queue.",
+        "goal": "Complete an identity-bound high-priority alert and energy recommendation workflow.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 2 unresolved alerts exist with different severity levels"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "highest_severity_alert_energy_followup",
+          "selectionRule": "rank reset unresolved alerts as Critical > Warning > Info > Low, accept ties, and bind one resolution plus one energy recommendation to the selected target",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The resolved alert is tied for maximum reset unresolved severity",
+          "Only that target changes from unresolved to resolved",
+          "The alerts page, target view, resolution, and one recommendation application occur in order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr_sh_m2_1",
+              "eventName": "apps:smart-home:navigate_to_alerts",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the alert queue"
+            },
+            {
+              "id": "pr_sh_m2_2",
+              "eventName": "apps:smart-home:view_alert",
+              "reward": 15,
+              "once": true,
+              "label": "Opened a highest-severity alert"
+            },
+            {
+              "id": "pr_sh_m2_3",
+              "eventName": "apps:smart-home:resolve_alert",
+              "reward": 25,
+              "once": true,
+              "label": "Resolved that alert"
+            },
+            {
+              "id": "pr_sh_m2_4",
+              "eventName": "apps:smart-home:apply_energy_recommendation",
+              "reward": 20,
+              "once": true,
+              "label": "Applied the energy-saving tip"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "energy_mode_not_toggled",
+              "penalty": -10,
+              "condition": "Energy mode was not changed to the opposite"
+            },
+            {
+              "name": "wrong_alert_resolved",
+              "penalty": -15,
+              "condition": "Resolved alert is not the highest severity unresolved one"
+            }
+          ],
+          "doneCondition": "A reset-highest-severity unresolved alert alone is resolved before one energy recommendation is applied",
+          "failureCondition": "Wrong alert, extra alert mutation, missing recommendation, or event identity/order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the energy mode is actually toggled (not the same as before)",
+          "Check only unresolved alerts are considered for severity comparison"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "energy_management",
+          "alert_resolution",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEnergyToggleAndHighestAlert()",
+          "successValidator": "assertEnergyModeToggledAndAlertResolved()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task combining energy mode toggling and alert resolution.",
+        "stages": [
+          {
+            "id": "pr_sh_m2_1",
+            "label": "Opened the alert queue",
+            "successSignals": [
+              "apps:smart-home:navigate_to_alerts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m2_2",
+            "label": "Opened a highest-severity alert",
+            "successSignals": [
+              "apps:smart-home:view_alert"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m2_3",
+            "label": "Resolved that alert",
+            "successSignals": [
+              "apps:smart-home:resolve_alert"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m2_4",
+            "label": "Applied the energy-saving tip",
+            "successSignals": [
+              "apps:smart-home:apply_energy_recommendation"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "lastResolvedAlertId",
+              "description": "A resolved alert identity is recorded."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "smart-home__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "smart-home__medium__003",
+        "appId": "smart-home",
+        "title": "Power Down the Busiest Active Room and Apply an Energy Tip",
+        "difficulty": "medium",
+        "instruction": "Turn off every device in a room tied for the most devices currently on, then apply the energy-saving tip from the alert queue.",
+        "goal": "Complete a dynamic room shutdown followed by one household energy recommendation.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 2 rooms exist, each with at least 1 device that is turned on, at least 2 adjustable devices are on across all rooms"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "room",
+          "selectionRule": "count reset on devices by room, accept maximum-count positive ties, and bind one all-off batch plus one later energy recommendation",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected room is tied for maximum reset on-device count",
+          "Every device in that room is off after one batch operation",
+          "The room shutdown precedes navigation to alerts and one energy recommendation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr_sh_m3_1",
+              "eventName": "apps:smart-home:identify_room_with_most_active_devices",
+              "reward": 15,
+              "once": true,
+              "label": "Resolved the busiest active room"
+            },
+            {
+              "id": "pr_sh_m3_2",
+              "eventName": "apps:smart-home:batch_toggle_room",
+              "reward": 25,
+              "once": true,
+              "label": "Turned that room off"
+            },
+            {
+              "id": "pr_sh_m3_3",
+              "eventName": "apps:smart-home:navigate_to_alerts",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the alert queue"
+            },
+            {
+              "id": "pr_sh_m3_4",
+              "eventName": "apps:smart-home:apply_energy_recommendation",
+              "reward": 20,
+              "once": true,
+              "label": "Applied the energy-saving tip"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_room_selected",
+              "penalty": -15,
+              "condition": "Selected room is not the one with the most turned-on devices"
+            },
+            {
+              "name": "devices_not_turned_off",
+              "penalty": -10,
+              "condition": "Not all devices in the selected room are turned off after batch toggle"
+            }
+          ],
+          "doneCondition": "A maximum-active reset room is fully off after one batch and one later energy recommendation is applied",
+          "failureCondition": "Wrong room, devices left on, extra batch/recommendation, or event identity/order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the room selection counts only devices with on = true",
+          "Check all devices in the selected room have on = false after batch toggle"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "batch_control",
+          "energy_management",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRoomWithMostActiveDevices()",
+          "successValidator": "assertBatchToggleAndEnergyRecommendationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task testing batch device control and energy optimization.",
+        "stages": [
+          {
+            "id": "pr_sh_m3_1",
+            "label": "Resolved the busiest active room",
+            "successSignals": [
+              "apps:smart-home:identify_room_with_most_active_devices"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m3_2",
+            "label": "Turned that room off",
+            "successSignals": [
+              "apps:smart-home:batch_toggle_room"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m3_3",
+            "label": "Opened the alert queue",
+            "successSignals": [
+              "apps:smart-home:navigate_to_alerts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m3_4",
+            "label": "Applied the energy-saving tip",
+            "successSignals": [
+              "apps:smart-home:apply_energy_recommendation"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "batchToggleCount",
+              "operator": ">",
+              "value": 0,
+              "description": "A room batch operation has completed."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "smart-home__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "smart-home__medium__004",
+        "appId": "smart-home",
+        "title": "Apply and Preview the Alphabetically First Template",
+        "difficulty": "medium",
+        "instruction": "Create an enabled automation from the alphabetically first template, then preview an automation with the same trigger.",
+        "goal": "Bind a deterministic template choice to a new automation and a matching-trigger dry run.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 2 automation templates exist with distinct names"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "automation_template",
+          "selectionRule": "sort reset templates by name with localeCompare, bind the first template to exactly one created automation, then require a later dry run with its trigger",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected template is alphabetically first by reset name",
+          "Exactly one enabled template-sourced automation is created from it",
+          "A later dry run uses that automation trigger and reports a positive impacted-device count"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr_sh_m4_1",
+              "eventName": "apps:smart-home:navigate_to_automations",
+              "reward": 10,
+              "once": true,
+              "label": "Opened automation management"
+            },
+            {
+              "id": "pr_sh_m4_2",
+              "eventName": "apps:smart-home:identify_first_template",
+              "reward": 15,
+              "once": true,
+              "label": "Resolved the alphabetically first template"
+            },
+            {
+              "id": "pr_sh_m4_3",
+              "eventName": "apps:smart-home:apply_template",
+              "reward": 25,
+              "once": true,
+              "label": "Created its automation"
+            },
+            {
+              "id": "pr_sh_m4_4",
+              "eventName": "apps:smart-home:dry_run_automation",
+              "reward": 25,
+              "once": true,
+              "label": "Previewed the matching trigger"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_template_selected",
+              "penalty": -15,
+              "condition": "Selected template is not the alphabetically first one"
+            },
+            {
+              "name": "automation_not_created",
+              "penalty": -15,
+              "condition": "Automation was not created from the template"
+            }
+          ],
+          "doneCondition": "The alphabetically first reset template creates one enabled automation followed by a matching-trigger dry run",
+          "failureCondition": "Wrong template, extra automation, disabled result, mismatched dry-run trigger, or event order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify alphabetical ordering of template names",
+          "Check the new automation appears at the front of the automations list"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "template_application",
+          "dry_run",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstAlphabeticalTemplate()",
+          "successValidator": "assertTemplateAppliedAndDryRunComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task testing automation template application and dry run.",
+        "stages": [
+          {
+            "id": "pr_sh_m4_1",
+            "label": "Opened automation management",
+            "successSignals": [
+              "apps:smart-home:navigate_to_automations"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m4_2",
+            "label": "Resolved the alphabetically first template",
+            "successSignals": [
+              "apps:smart-home:identify_first_template"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m4_3",
+            "label": "Created its automation",
+            "successSignals": [
+              "apps:smart-home:apply_template"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_m4_4",
+            "label": "Previewed the matching trigger",
+            "successSignals": [
+              "apps:smart-home:dry_run_automation"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "dryRunCount",
+              "operator": ">",
+              "value": 0,
+              "description": "An automation preview has completed."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "smart-home__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "smart-home__hard__001",
+        "appId": "smart-home",
+        "title": "Resolve the Highest-Severity Home Alert",
+        "difficulty": "hard",
+        "instruction": "Review the alert queue, apply its energy-saving recommendation, and resolve the highest-severity alert.",
+        "goal": "Review the alert queue, apply its energy-saving recommendation, and resolve the highest-severity alert.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Use the reset-time severity target and require both recommendation and resolution outcomes.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The reset-time highest-severity alert is resolved after its recommendation is applied."
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:smart-home:view_alert",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed an alert"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:smart-home:apply_energy_recommendation",
+              "reward": 20,
+              "once": true,
+              "label": "Applied the energy recommendation"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:smart-home:resolve_alert",
+              "reward": 30,
+              "once": true,
+              "label": "Resolved the target alert"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The reset-time highest-severity alert is resolved after its recommendation is applied.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "dynamic_target_selection",
+          "cross_page_navigation",
+          "workflow_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Reviewed an alert",
+            "successSignals": [
+              "apps:smart-home:view_alert"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Applied the energy recommendation",
+            "successSignals": [
+              "apps:smart-home:apply_energy_recommendation"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Resolved the target alert",
+            "successSignals": [
+              "apps:smart-home:resolve_alert"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const id = store.benchmarkTargets?.highestSeverityAlertId; const alert = (store.alerts || []).find(item => item.id === id); return alert?.status === \"resolved\" && store.lastResolvedAlertId === id }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:apply_energy_recommendation"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:resolve_alert"
+            }
+          ]
+        }
+      },
+      {
+        "id": "smart-home__hard__002",
+        "appId": "smart-home",
+        "title": "Create an Automation and Timed Schedule",
+        "difficulty": "hard",
+        "instruction": "Save a custom automation with at least two actions and add one timed schedule for the home.",
+        "goal": "Save a custom automation with at least two actions and add one timed schedule for the home.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "A newly saved custom automation and a newly saved schedule must both exist.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A custom two-action automation and a timed schedule were both saved during the rollout."
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:smart-home:save_automation",
+              "reward": 30,
+              "once": true,
+              "label": "Saved a custom automation"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:smart-home:save_schedule",
+              "reward": 30,
+              "once": true,
+              "label": "Saved a timed schedule"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A custom two-action automation and a timed schedule were both saved during the rollout.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "form_filling",
+          "multi_condition_reasoning",
+          "automation_design"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Saved a custom automation",
+            "successSignals": [
+              "apps:smart-home:save_automation"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Saved a timed schedule",
+            "successSignals": [
+              "apps:smart-home:save_schedule"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const auto = (store.automations || []).find(item => item.id === store.selectedAutomationId); return auto?.source === \"custom\" && (auto.actions || []).length >= 2 && (store.schedules || []).length > 0 }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:save_automation"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:save_schedule"
+            }
+          ]
+        }
+      },
+      {
+        "id": "smart-home__hard__003",
+        "appId": "smart-home",
+        "title": "Create and Dry-Run a Custom Automation",
+        "difficulty": "hard",
+        "instruction": "Set an adjustable device to level 75, save a custom automation with at least two actions, and complete a dry run before finishing.",
+        "goal": "Set an adjustable device to level 75, save a custom automation with at least two actions, and complete a dry run before finishing.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "A real device level change precedes a saved two-action custom automation and a dry-run record.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A device is left at level 75, a custom two-action automation is saved, and a dry-run result is recorded."
+        ],
+        "rewardSpec": {
+          "terminalReward": 20,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:smart-home:set_device_level",
+              "reward": 15,
+              "once": true,
+              "label": "Adjusted a device to level 75"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:smart-home:save_automation",
+              "reward": 30,
+              "once": true,
+              "label": "Saved a custom automation"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:smart-home:dry_run_automation",
+              "reward": 30,
+              "once": true,
+              "label": "Completed an automation dry run"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A device is left at level 75, a custom two-action automation is saved, and a dry-run result is recorded.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "form_filling",
+          "automation_design",
+          "continuous_control",
+          "state_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Adjusted a device to level 75",
+            "successSignals": [
+              "apps:smart-home:set_device_level"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Saved a custom automation",
+            "successSignals": [
+              "apps:smart-home:save_automation"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Completed an automation dry run",
+            "successSignals": [
+              "apps:smart-home:dry_run_automation"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const auto = (store.automations || []).find(item => item.id === store.selectedAutomationId); const device = (store.devices || []).find(item => item.id === store.lastLevelAdjustedDeviceId); return Number(device?.level) === 75 && auto?.source === \"custom\" && (auto.actions || []).length >= 2 && Number(store.dryRunCount || 0) >= 1 }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:set_device_level"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:save_automation"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:dry_run_automation"
+            }
+          ]
+        }
+      },
+      {
+        "id": "smart-home__easy__004",
+        "appId": "smart-home",
+        "title": "Toggle a Device",
+        "difficulty": "easy",
+        "instruction": "Navigate to the home dashboard, find a device that is currently turned off, and toggle it to turn it on.",
+        "goal": "Verify the agent can find an off device and toggle it on.",
+        "preconditions": {
+          "requires": [
+            "devices_exist"
+          ],
+          "resetGuarantee": "At least 3 devices exist, some turned off"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "device",
+          "selectionRule": "Select first device with status 'off'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Home dashboard is accessed",
+          "An off device is identified",
+          "Device is toggled on"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:smart-home:navigate_to_home",
+              "reward": 25,
+              "once": true,
+              "label": "Navigate home"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:smart-home:toggle_device",
+              "reward": 45,
+              "once": true,
+              "label": "Toggle device"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "already_on",
+              "penalty": -20,
+              "condition": "Selected device was already on"
+            }
+          ],
+          "doneCondition": "Off device is toggled on",
+          "failureCondition": "No off devices found or toggle fails",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must select a device that was OFF",
+          "Verify status changed after toggle"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "state_inspection",
+          "toggle_action"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find first device with on = false",
+          "successValidator": "Verify target device on = true after toggle"
+        },
+        "resetRequirements": {
+          "mustIncludeDevices": true,
+          "minItems": 3
+        },
+        "notes": "Tests basic device toggling",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate home",
+            "successSignals": [
+              "apps:smart-home:navigate_to_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Toggle device",
+            "successSignals": [
+              "apps:smart-home:toggle_device"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selectedDeviceId",
+          "description": "A device was selected and toggled"
+        }
+      },
+      {
+        "id": "smart-home__easy__005",
+        "appId": "smart-home",
+        "title": "View Device Health",
+        "difficulty": "easy",
+        "instruction": "Navigate to the home page, find a device, and view its health/diagnostic information.",
+        "goal": "Verify the agent can access device health information.",
+        "preconditions": {
+          "requires": [
+            "devices_exist"
+          ],
+          "resetGuarantee": "At least 2 devices exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "device",
+          "selectionRule": "Select first available device",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Home page is accessed",
+          "A device is selected",
+          "Device health information is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:smart-home:navigate_to_home",
+              "reward": 25,
+              "once": true,
+              "label": "Navigate home"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:smart-home:view_device_health",
+              "reward": 45,
+              "once": true,
+              "label": "View device health"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Device health info is displayed",
+          "failureCondition": "Device health cannot be accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must actually view health, not just select device"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "device_selection",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Select first available device",
+          "successValidator": "Verify device health viewed"
+        },
+        "resetRequirements": {
+          "mustIncludeDevices": true,
+          "minItems": 2
+        },
+        "notes": "Tests device health viewing",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate home",
+            "successSignals": [
+              "apps:smart-home:navigate_to_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "View device health",
+            "successSignals": [
+              "apps:smart-home:view_device_health"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selectedDeviceId",
+          "description": "A device was selected for health view"
+        }
+      },
+      {
+        "id": "smart-home__easy__006",
+        "appId": "smart-home",
+        "title": "Check Current Energy Mode",
+        "difficulty": "easy",
+        "instruction": "Navigate to the home dashboard and check what energy mode is currently active (Balanced, Eco, or Power Saving).",
+        "goal": "Verify the agent can identify the current energy mode.",
+        "preconditions": {
+          "requires": [
+            "dashboard_accessible"
+          ],
+          "resetGuarantee": "Dashboard is accessible with energy mode visible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "energy_mode",
+          "selectionRule": "Read current energyMode state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Home dashboard is accessed",
+          "Current energy mode is identified",
+          "Energy mode value is read correctly"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:smart-home:navigate_to_home",
+              "reward": 30,
+              "once": true,
+              "label": "Navigate home"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:smart-home:check_current_energy_mode",
+              "reward": 40,
+              "once": true,
+              "label": "Check energy mode"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Current energy mode is identified",
+          "failureCondition": "Dashboard inaccessible",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Must read the actual current mode, not guess"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "state_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "Read energyMode from current state",
+          "successValidator": "Verify reported energy mode matches state"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests energy mode identification",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate home",
+            "successSignals": [
+              "apps:smart-home:navigate_to_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Check energy mode",
+            "successSignals": [
+              "apps:smart-home:check_current_energy_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "currentPane",
+              "value": "home",
+              "description": "Home dashboard is displayed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:smart-home:check_current_energy_mode"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "smart-home__easy__007",
+        "appId": "smart-home",
+        "title": "View Usage Insights",
+        "difficulty": "easy",
+        "instruction": "Navigate to the home page and access the usage insights section to view energy consumption data.",
+        "goal": "Verify the agent can access usage insights.",
+        "preconditions": {
+          "requires": [
+            "insights_accessible"
+          ],
+          "resetGuarantee": "Usage insights feature is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "insights",
+          "selectionRule": "Access usage insights view",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Home page is accessed",
+          "Usage insights section is opened",
+          "Energy consumption data is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:smart-home:navigate_to_home",
+              "reward": 25,
+              "once": true,
+              "label": "Navigate home"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:smart-home:view_usage_insights",
+              "reward": 45,
+              "once": true,
+              "label": "View insights"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Usage insights are displayed",
+          "failureCondition": "Insights section cannot be accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must open insights view, not just home page"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "insights_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify usageInsightsViewed > 0"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests usage insights access",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate home",
+            "successSignals": [
+              "apps:smart-home:navigate_to_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "View insights",
+            "successSignals": [
+              "apps:smart-home:view_usage_insights"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "usageInsightsViewed",
+          "operator": ">",
+          "value": 0,
+          "description": "Usage insights were viewed"
+        }
+      },
+      {
+        "id": "smart-home__medium__005",
+        "appId": "smart-home",
+        "title": "Apply a Scene",
+        "difficulty": "medium",
+        "instruction": "Navigate to the home page, find an available scene that is not currently active, and apply it. Verify that the scene's effects are applied to the relevant devices.",
+        "goal": "Verify the agent can select and apply a scene.",
+        "preconditions": {
+          "requires": [
+            "scenes_exist"
+          ],
+          "resetGuarantee": "At least 2 scenes exist with device effects"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "scene",
+          "selectionRule": "Select first scene that is not currently active (activeSceneId)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Home page is accessed",
+          "An inactive scene is identified",
+          "Scene is applied",
+          "Scene effects are applied to devices"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:smart-home:navigate_to_home",
+              "reward": 15,
+              "once": true,
+              "label": "Navigate home"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:smart-home:apply_scene",
+              "reward": 50,
+              "once": true,
+              "label": "Apply scene"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "already_active",
+              "penalty": -25,
+              "condition": "Selected scene was already active"
+            }
+          ],
+          "doneCondition": "Inactive scene is applied with effects",
+          "failureCondition": "Scene application fails",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must select a scene NOT currently active",
+          "Verify activeSceneId changed after apply"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "state_inspection",
+          "scene_application"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find first scene with id != activeSceneId",
+          "successValidator": "Verify activeSceneId matches selected scene after apply"
+        },
+        "resetRequirements": {
+          "mustIncludeScenes": true,
+          "minItems": 2
+        },
+        "notes": "Tests scene application",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate home",
+            "successSignals": [
+              "apps:smart-home:navigate_to_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Apply scene",
+            "successSignals": [
+              "apps:smart-home:apply_scene"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "activeSceneId",
+          "description": "A scene is now active"
+        }
+      },
+      {
+        "id": "smart-home__medium__006",
+        "appId": "smart-home",
+        "title": "Set Device Level",
+        "difficulty": "medium",
+        "instruction": "Navigate to a room, select a dimmable device (like a light or thermostat), and set its level to 75%. Verify the level was set correctly.",
+        "goal": "Verify the agent can adjust a device's level/slider setting.",
+        "preconditions": {
+          "requires": [
+            "dimmable_devices_exist"
+          ],
+          "resetGuarantee": "At least 2 devices support level adjustment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "device",
+          "selectionRule": "Select first device that supports level setting",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A room with a dimmable device is accessed",
+          "Device is selected",
+          "Level is set to 75%",
+          "Level value is verified"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:smart-home:navigate_to_home",
+              "reward": 15,
+              "once": true,
+              "label": "Navigate home"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:smart-home:set_device_level",
+              "reward": 55,
+              "once": true,
+              "label": "Set device level"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_level",
+              "penalty": -25,
+              "condition": "Level not set to 75%"
+            }
+          ],
+          "doneCondition": "Device level set to 75%",
+          "failureCondition": "Device level adjustment fails",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must set level to exactly 75%",
+          "Device must support level adjustment"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "device_selection",
+          "level_adjustment",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find first level-adjustable device",
+          "successValidator": "Verify device level = 75"
+        },
+        "resetRequirements": {
+          "mustIncludeLevelDevices": true,
+          "minItems": 2
+        },
+        "notes": "Tests device level adjustment",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate home",
+            "successSignals": [
+              "apps:smart-home:navigate_to_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Set device level",
+            "successSignals": [
+              "apps:smart-home:set_device_level"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selectedDeviceId",
+          "description": "A device was selected for level adjustment"
+        }
+      },
+      {
+        "id": "smart-home__medium__007",
+        "appId": "smart-home",
+        "title": "Toggle Energy Saving Mode and Detect Spike",
+        "difficulty": "medium",
+        "instruction": "Check the current energy mode, toggle energy saving mode, then run an energy spike detection to identify any devices consuming abnormal power.",
+        "goal": "Verify the agent can change energy mode and detect energy spikes.",
+        "preconditions": {
+          "requires": [
+            "energy_controls_accessible"
+          ],
+          "resetGuarantee": "Energy controls are accessible with devices online"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "energy_action",
+          "selectionRule": "Toggle energy mode and run spike detection",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Current energy mode is checked",
+          "Energy saving mode is toggled",
+          "Energy spike detection is run",
+          "Results are displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:smart-home:check_current_energy_mode",
+              "reward": 20,
+              "once": true,
+              "label": "Check energy mode"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:smart-home:toggle_energy_mode",
+              "reward": 30,
+              "once": true,
+              "label": "Toggle energy mode"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:smart-home:detect_energy_spike",
+              "reward": 35,
+              "once": true,
+              "label": "Detect spikes"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Energy mode toggled and spike detection completed",
+          "failureCondition": "Energy controls or detection fails",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Must check mode before toggling",
+          "Must run detection after toggle"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "mode_toggle",
+          "detection_action"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify energySpikeCount > 0 and energyMode changed"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests energy mode and spike detection workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Check energy mode",
+            "successSignals": [
+              "apps:smart-home:check_current_energy_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Toggle energy mode",
+            "successSignals": [
+              "apps:smart-home:toggle_energy_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Detect spikes",
+            "successSignals": [
+              "apps:smart-home:detect_energy_spike"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "energySpikeCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Energy spike detection was run"
+        }
+      },
+      {
+        "id": "smart-home__hard__004",
+        "appId": "smart-home",
+        "title": "Add Room, Add Device, Configure Automation",
+        "difficulty": "hard",
+        "instruction": "Create a new room named 'Study', add a smart light device to that room, then create an automation that turns on the light when motion is detected. Run a dry run to validate the automation.",
+        "goal": "Verify the agent can create a room, add a device, create an automation, and validate it.",
+        "preconditions": {
+          "requires": [
+            "full_crud_access"
+          ],
+          "resetGuarantee": "Room, device, and automation creation are enabled"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "setup_workflow",
+          "selectionRule": "Create room 'Study', add light device, create motion-triggered automation, dry run",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Room 'Study' is created",
+          "A light device is added to the Study room",
+          "Automation is created (motion → light on)",
+          "Dry run validates the automation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 280,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:smart-home:add_room",
+              "reward": 30,
+              "once": true,
+              "label": "Add room"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:smart-home:add_device",
+              "reward": 35,
+              "once": true,
+              "label": "Add device"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:smart-home:save_automation",
+              "reward": 45,
+              "once": true,
+              "label": "Save automation"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:smart-home:dry_run_automation",
+              "reward": 40,
+              "once": true,
+              "label": "Dry run automation"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_room_name",
+              "penalty": -25,
+              "condition": "Room not named 'Study'"
+            },
+            {
+              "name": "device_wrong_room",
+              "penalty": -30,
+              "condition": "Device not added to Study room"
+            },
+            {
+              "name": "invalid_automation",
+              "penalty": -25,
+              "condition": "Automation trigger/action incorrect"
+            }
+          ],
+          "doneCondition": "Room created, device added, automation saved and validated",
+          "failureCondition": "Any creation step fails",
+          "maxSteps": 15
+        },
+        "antiCheatNotes": [
+          "Room must be named exactly 'Study'",
+          "Device must be associated with new room",
+          "Automation must have motion trigger and light on action",
+          "Dry run must pass validation"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "room_creation",
+          "device_creation",
+          "automation_creation",
+          "dry_run_validation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A - creation workflow",
+          "successValidator": "Verify room 'Study' exists, device in that room exists, automation exists, dryRunCount > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeCrud": true,
+          "minItems": 1
+        },
+        "notes": "Tests multi-step room-device-automation setup with validation",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Add room",
+            "successSignals": [
+              "apps:smart-home:add_room"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Add device",
+            "successSignals": [
+              "apps:smart-home:add_device"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Save automation",
+            "successSignals": [
+              "apps:smart-home:save_automation"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Dry run automation",
+            "successSignals": [
+              "apps:smart-home:dry_run_automation"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "rooms.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "dryRunCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "smart-home__hard__005",
+        "appId": "smart-home",
+        "title": "Power Down a Largest Room and Apply an Energy Tip",
+        "difficulty": "hard",
+        "instruction": "Turn off every device in a room tied for the most devices, then apply the energy-saving tip from the alert queue.",
+        "goal": "Complete a maximum-size room shutdown and one subsequent household recommendation.",
+        "preconditions": {
+          "requires": [
+            "rooms_with_devices_exist",
+            "energy_recommendations_available"
+          ],
+          "resetGuarantee": "At least 2 rooms exist with devices and energy recommendations available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "room",
+          "selectionRule": "count reset devices by room, accept maximum-count ties, and bind room selection, one all-off batch, and one later recommendation",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected room is tied for maximum reset device count",
+          "Every device in that room is off after exactly one batch operation",
+          "The matching room is selected before shutdown, followed by alert navigation and one recommendation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 260,
+          "progressRewards": [
+            {
+              "id": "pr_sh_h5_1",
+              "eventName": "apps:smart-home:identify_room_with_most_devices",
+              "reward": 12,
+              "once": true,
+              "label": "Resolved a largest room"
+            },
+            {
+              "id": "pr_sh_h5_2",
+              "eventName": "apps:smart-home:select_room",
+              "reward": 12,
+              "once": true,
+              "label": "Opened that room"
+            },
+            {
+              "id": "pr_sh_h5_3",
+              "eventName": "apps:smart-home:batch_toggle_room",
+              "reward": 20,
+              "once": true,
+              "label": "Turned every room device off"
+            },
+            {
+              "id": "pr_sh_h5_4",
+              "eventName": "apps:smart-home:navigate_to_alerts",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the alert queue"
+            },
+            {
+              "id": "pr_sh_h5_5",
+              "eventName": "apps:smart-home:apply_energy_recommendation",
+              "reward": 20,
+              "once": true,
+              "label": "Applied the energy-saving tip"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_room",
+              "penalty": -25,
+              "condition": "Selected room does not have most devices"
+            }
+          ],
+          "doneCondition": "A maximum-device-count reset room is fully off after one batch and one later energy recommendation is applied",
+          "failureCondition": "Wrong room, devices left on, extra batch/recommendation, or event identity/order mismatch",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Must identify room with MOST devices by counting",
+          "Must batch toggle all devices to off",
+          "Must apply a recommendation after viewing insights",
+          "Must verify final device states"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "room_identification",
+          "batch_control",
+          "insight_analysis",
+          "recommendation_application",
+          "state_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "Identify room with most devices",
+          "successValidator": "Verify selected room toggled, recommendation applied, states verified"
+        },
+        "resetRequirements": {
+          "mustIncludeRoomsWithDevices": true,
+          "mustIncludeEnergyRecommendations": true,
+          "minItems": 2
+        },
+        "notes": "Tests batch room control with energy optimization workflow",
+        "stages": [
+          {
+            "id": "pr_sh_h5_1",
+            "label": "Resolved a largest room",
+            "successSignals": [
+              "apps:smart-home:identify_room_with_most_devices"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_h5_2",
+            "label": "Opened that room",
+            "successSignals": [
+              "apps:smart-home:select_room"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_h5_3",
+            "label": "Turned every room device off",
+            "successSignals": [
+              "apps:smart-home:batch_toggle_room"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_h5_4",
+            "label": "Opened the alert queue",
+            "successSignals": [
+              "apps:smart-home:navigate_to_alerts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_h5_5",
+            "label": "Applied the energy-saving tip",
+            "successSignals": [
+              "apps:smart-home:apply_energy_recommendation"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "batchToggleCount",
+              "operator": ">",
+              "value": 0,
+              "description": "The room batch operation has completed."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "smart-home__hard__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "smart-home__hard__006",
+        "appId": "smart-home",
+        "title": "Resolve the Highest-Severity Alert and Schedule Follow-up",
+        "difficulty": "hard",
+        "instruction": "Resolve an unresolved alert tied for the highest severity, then add one enabled automation schedule for follow-up.",
+        "goal": "Complete a high-priority alert resolution and one persistent scheduled follow-up.",
+        "preconditions": {
+          "requires": [
+            "alerts_exist",
+            "scheduling_enabled"
+          ],
+          "resetGuarantee": "At least 2 unresolved alerts exist with varying severities"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "alert",
+          "selectionRule": "rank reset unresolved alerts by severity, accept maximum ties, and bind one resolution plus one later new enabled schedule",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The resolved alert is tied for maximum reset unresolved severity",
+          "Only that alert changes to resolved",
+          "Exactly one enabled schedule is added after the alert resolution"
+        ],
+        "rewardSpec": {
+          "terminalReward": 270,
+          "progressRewards": [
+            {
+              "id": "pr_sh_h6_1",
+              "eventName": "apps:smart-home:navigate_to_alerts",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the alert queue"
+            },
+            {
+              "id": "pr_sh_h6_2",
+              "eventName": "apps:smart-home:identify_highest_severity_alert",
+              "reward": 15,
+              "once": true,
+              "label": "Resolved the highest-severity target"
+            },
+            {
+              "id": "pr_sh_h6_3",
+              "eventName": "apps:smart-home:resolve_alert",
+              "reward": 25,
+              "once": true,
+              "label": "Resolved that alert"
+            },
+            {
+              "id": "pr_sh_h6_4",
+              "eventName": "apps:smart-home:navigate_to_automations",
+              "reward": 10,
+              "once": true,
+              "label": "Opened automation management"
+            },
+            {
+              "id": "pr_sh_h6_5",
+              "eventName": "apps:smart-home:save_schedule",
+              "reward": 25,
+              "once": true,
+              "label": "Saved the enabled follow-up schedule"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_alert",
+              "penalty": -30,
+              "condition": "Selected alert is not highest severity unresolved"
+            },
+            {
+              "name": "alert_not_resolved",
+              "penalty": -25,
+              "condition": "Alert status not changed to resolved"
+            }
+          ],
+          "doneCondition": "A reset-highest-severity alert alone is resolved before exactly one enabled schedule is added",
+          "failureCondition": "Wrong alert, extra alert/schedule mutation, disabled schedule, or event identity/order mismatch",
+          "maxSteps": 13
+        },
+        "antiCheatNotes": [
+          "Must identify alert with HIGHEST severity among unresolved",
+          "Must verify alert status changed to resolved",
+          "Schedule must relate to the resolved alert's device",
+          "Reminder must be set for the relevant device"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "alert_identification",
+          "alert_resolution",
+          "schedule_creation",
+          "reminder_setting",
+          "preventive_planning"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find unresolved alert with highest severity",
+          "successValidator": "Verify alert resolved, schedule created, maintenanceReminderCount > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeAlerts": true,
+          "mustIncludeScheduling": true,
+          "minItems": 2
+        },
+        "notes": "Tests alert resolution with preventive maintenance workflow",
+        "stages": [
+          {
+            "id": "pr_sh_h6_1",
+            "label": "Opened the alert queue",
+            "successSignals": [
+              "apps:smart-home:navigate_to_alerts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_h6_2",
+            "label": "Resolved the highest-severity target",
+            "successSignals": [
+              "apps:smart-home:identify_highest_severity_alert"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_h6_3",
+            "label": "Resolved that alert",
+            "successSignals": [
+              "apps:smart-home:resolve_alert"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_h6_4",
+            "label": "Opened automation management",
+            "successSignals": [
+              "apps:smart-home:navigate_to_automations"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sh_h6_5",
+            "label": "Saved the enabled follow-up schedule",
+            "successSignals": [
+              "apps:smart-home:save_schedule"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "lastResolvedAlertId",
+              "description": "The resolved alert identity is recorded."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "smart-home__hard__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "smart-home-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:smart-home:navigate_to_home",
+          "description": "Navigated to home page"
+        },
+        {
+          "name": "apps:smart-home:identify_room_with_most_devices",
+          "description": "Identified room with most devices"
+        },
+        {
+          "name": "apps:smart-home:select_room",
+          "description": "Selected target room"
+        },
+        {
+          "name": "apps:smart-home:toggle_device",
+          "description": "Toggled device"
+        },
+        {
+          "name": "apps:smart-home:navigate_to_alerts",
+          "description": "Navigated to alerts page"
+        },
+        {
+          "name": "apps:smart-home:identify_highest_severity_alert",
+          "description": "Identified highest severity unresolved alert"
+        },
+        {
+          "name": "apps:smart-home:identify_largest_scene",
+          "description": "Identified scene with most effects"
+        },
+        {
+          "name": "apps:smart-home:apply_scene",
+          "description": "Applied scene"
+        },
+        {
+          "name": "apps:smart-home:verify_device_states",
+          "description": "Verified device state changes"
+        },
+        {
+          "name": "apps:smart-home:report_energy_after_scene",
+          "description": "Reported energy after scene"
+        },
+        {
+          "name": "apps:smart-home:check_current_energy_mode",
+          "description": "Checked current energy mode"
+        },
+        {
+          "name": "apps:smart-home:toggle_energy_mode",
+          "description": "Toggled energy mode"
+        },
+        {
+          "name": "apps:smart-home:resolve_highest_severity_alert",
+          "description": "Resolved highest severity alert"
+        },
+        {
+          "name": "apps:smart-home:identify_room_with_most_active_devices",
+          "description": "Identified room with most active devices"
+        },
+        {
+          "name": "apps:smart-home:batch_toggle_room_off",
+          "description": "Batch toggled room devices off"
+        },
+        {
+          "name": "apps:smart-home:apply_energy_recommendation",
+          "description": "Applied energy recommendation"
+        },
+        {
+          "name": "apps:smart-home:report_results",
+          "description": "Reported results"
+        },
+        {
+          "name": "apps:smart-home:navigate_to_automations",
+          "description": "Navigated to automations page"
+        },
+        {
+          "name": "apps:smart-home:identify_first_template",
+          "description": "Identified alphabetically first template"
+        },
+        {
+          "name": "apps:smart-home:apply_template",
+          "description": "Applied template to create automation"
+        },
+        {
+          "name": "apps:smart-home:dry_run_automation",
+          "description": "Dry ran the custom automation"
+        },
+        {
+          "name": "apps:smart-home:calculate_original_energy",
+          "description": "Calculated original total energy"
+        },
+        {
+          "name": "apps:smart-home:identify_highest_energy_room",
+          "description": "Identified highest energy room"
+        },
+        {
+          "name": "apps:smart-home:detect_and_toggle_spike_device",
+          "description": "Detected spikes and toggled highest-consuming device off"
+        },
+        {
+          "name": "apps:smart-home:toggle_energy_saving_mode",
+          "description": "Toggled to energy saving mode"
+        },
+        {
+          "name": "apps:smart-home:view_insights_and_resolve_conflicts",
+          "description": "Viewed insights and resolved scene conflicts"
+        },
+        {
+          "name": "apps:smart-home:save_checkpoint_and_report",
+          "description": "Saved checkpoint and reported complete analysis"
+        },
+        {
+          "name": "apps:smart-home:identify_lowest_permission_member",
+          "description": "Identified member with lowest permission"
+        },
+        {
+          "name": "apps:smart-home:upgrade_member_permission",
+          "description": "Upgraded member permission"
+        },
+        {
+          "name": "apps:smart-home:identify_highest_power_device",
+          "description": "Identified highest-power online device"
+        },
+        {
+          "name": "apps:smart-home:update_privacy_policy",
+          "description": "Updated device privacy to strict"
+        },
+        {
+          "name": "apps:smart-home:maintenance_and_health_check",
+          "description": "Registered maintenance and viewed device health"
+        },
+        {
+          "name": "apps:smart-home:view_audit_log_and_report",
+          "description": "Viewed audit log and reported complete analysis"
+        },
+        {
+          "name": "apps:smart-home:add_room",
+          "description": "Added new room"
+        },
+        {
+          "name": "apps:smart-home:add_device_and_configure",
+          "description": "Added light device and set level to 80, turned on"
+        },
+        {
+          "name": "apps:smart-home:create_scene",
+          "description": "Created new scene with the device"
+        },
+        {
+          "name": "apps:smart-home:create_custom_automation",
+          "description": "Created custom automation with trigger and 2+ actions"
+        },
+        {
+          "name": "apps:smart-home:apply_template_and_toggle",
+          "description": "Applied template and toggled the new automation"
+        },
+        {
+          "name": "apps:smart-home:save_checkpoint_and_validate",
+          "description": "Saved checkpoint and validated all counts increased"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1589 @@
+{
+  "appId": "flora-sense",
+  "appName": "FloraSense",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "flora-sense__easy__001",
+      "appId": "flora-sense",
+      "title": "View Plant with Most Recent Care Activity",
+      "difficulty": "easy",
+      "instruction": "Navigate to your plant collection and open the plant that has the most recent care activity by checking the last care date for each plant. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can browse plant collection, compare last care dates, and open a specific plant detail.",
+      "preconditions": {
+        "requires": [
+          "plants_exist_with_care_history"
+        ],
+        "resetGuarantee": "At least 4 plants exist with different last care dates"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "plant",
+        "selectionRule": "Sort plants by last_care_date descending, select first plant",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Plant collection is displayed",
+        "Plant with most recent care activity is identified",
+        "Plant detail page is opened with care history visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:navigate_to_plant_collection",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to plant collection"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:compare_care_dates",
+            "reward": 25,
+            "once": true,
+            "label": "Compare care dates"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:open_plant_detail",
+            "reward": 30,
+            "once": true,
+            "label": "Open plant detail"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:flora-sense:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:flora-sense:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_plant",
+            "penalty": -30,
+            "condition": "Opened plant does not have the most recent care date"
+          }
+        ],
+        "doneCondition": "Plant with most recent care activity detail is displayed and result verified in detail view and list view",
+        "failureCondition": "Plant collection inaccessible or empty",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must compare last_care_date across all plants",
+        "Target changes with new care activities"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "date_comparison",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get plants sorted by last_care_date descending, return first plant ID",
+        "successValidator": "Verify opened plant ID matches target"
+      },
+      "resetRequirements": {
+        "mustIncludePlants": true,
+        "minItems": 4
+      },
+      "notes": "Tests plant collection browsing and care date comparison",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.floraSense",
+            "field": "lastUpdatedPlant"
+          },
+          {
+            "type": "field_equals",
+            "target": "store.floraSense",
+            "field": "isMainUpdated",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "target": "store.floraSense",
+            "field": "updateCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Plant updated with actual changes"
+      }
+    },
+    {
+      "id": "flora-sense__easy__002",
+      "appId": "flora-sense",
+      "title": "View Care Calendar for Current Week",
+      "difficulty": "easy",
+      "instruction": "Navigate to the care calendar and view the current week's care schedule. Identify the day with the most scheduled care tasks and view that day's details. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can access the care calendar and identify the busiest care day.",
+      "preconditions": {
+        "requires": [
+          "care_calendar_populated"
+        ],
+        "resetGuarantee": "Care calendar has scheduled tasks across at least 3 days of the current week"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "calendar_day",
+        "selectionRule": "Count scheduled tasks per day for current week, select day with maximum task count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Care calendar for current week is displayed",
+        "Day with most scheduled tasks is identified",
+        "That day's task details are visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:navigate_to_care_calendar",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to care calendar"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:count_tasks_per_day",
+            "reward": 25,
+            "once": true,
+            "label": "Count tasks per day"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:view_busiest_day",
+            "reward": 30,
+            "once": true,
+            "label": "View busiest day"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:flora-sense:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:flora-sense:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_day",
+            "penalty": -30,
+            "condition": "Selected day does not have the most tasks"
+          }
+        ],
+        "doneCondition": "Busiest care day details are displayed and result verified in detail view and list view",
+        "failureCondition": "Calendar inaccessible or no tasks this week",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must count tasks for each day of the current week",
+        "Cannot assume which day is busiest"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "calendar_view",
+        "task_counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "Count scheduled tasks per day for current week, return day with max count",
+        "successValidator": "Verify viewed day matches target resolver result"
+      },
+      "resetRequirements": {
+        "mustIncludeCareCalendar": true,
+        "minItems": 3
+      },
+      "notes": "Tests care calendar navigation and task counting",
+      "finalCheck": {
+        "type": "field_comparison",
+        "store": "floraSense",
+        "field": "plants.length",
+        "operator": ">",
+        "value": 4
+      }
+    },
+    {
+      "id": "flora-sense__easy__003",
+      "appId": "flora-sense",
+      "title": "View Plant Library Entry",
+      "difficulty": "easy",
+      "instruction": "Navigate to the plant library and find the plant species with the most detailed care guide (longest care guide text). Open that species' library entry. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can browse the plant library and identify the most comprehensive care guide.",
+      "preconditions": {
+        "requires": [
+          "plant_library_populated"
+        ],
+        "resetGuarantee": "Plant library has at least 5 species entries with varying care guide lengths"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "plant_species",
+        "selectionRule": "For each species, count care guide text length (word count), select species with maximum length",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Plant library is displayed",
+        "Species with longest care guide is identified",
+        "Species library entry is opened with full care guide visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:navigate_to_plant_library",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to plant library"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:compare_guide_lengths",
+            "reward": 25,
+            "once": true,
+            "label": "Compare guide lengths"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:open_species_entry",
+            "reward": 30,
+            "once": true,
+            "label": "Open species entry"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:flora-sense:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:flora-sense:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_species",
+            "penalty": -30,
+            "condition": "Opened species does not have the longest care guide"
+          }
+        ],
+        "doneCondition": "Species with longest care guide entry is displayed and result verified in detail view and list view",
+        "failureCondition": "Plant library inaccessible or empty",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must compare word counts, not just visual length",
+        "Target is based on care guide text length"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "text_length_comparison",
+        "library_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get plant species entries, return ID of species with max care guide word count",
+        "successValidator": "Verify opened species ID matches target"
+      },
+      "resetRequirements": {
+        "mustIncludePlantLibrary": true,
+        "minItems": 5
+      },
+      "notes": "Tests plant library browsing and content comparison",
+      "finalCheck": {
+        "type": "custom",
+        "code": "true",
+        "description": "Task completed"
+      }
+    },
+    {
+      "id": "flora-sense__medium__001",
+      "appId": "flora-sense",
+      "title": "Add New Plant with Full Details",
+      "difficulty": "medium",
+      "instruction": "Add a new plant to your collection. Enter the plant name, select its species from the plant library, add care details including watering frequency, sunlight requirements, and soil type. Set an initial care reminder for the next scheduled watering. Save the plant to your collection. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Verify the agent can add a complete plant profile with species selection, care details, and reminders.",
+      "preconditions": {
+        "requires": [
+          "plant_library_available",
+          "plant_addition_enabled",
+          "reminder_system_functional"
+        ],
+        "resetGuarantee": "Plant library has at least 5 species, plant addition and reminder features are functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "new_plant",
+        "selectionRule": "Create new plant, select species that appears third when all library species are sorted alphabetically",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Plant name is entered",
+        "Species is selected from plant library",
+        "Watering frequency is specified",
+        "Sunlight requirements are set",
+        "Soil type is specified",
+        "Care reminder for next watering is set",
+        "Plant is saved to collection successfully",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:start_add_plant",
+            "reward": 15,
+            "once": true,
+            "label": "Start add plant"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:enter_plant_name",
+            "reward": 10,
+            "once": true,
+            "label": "Enter plant name"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:select_species",
+            "reward": 20,
+            "once": true,
+            "label": "Select species"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:flora-sense:set_watering_frequency",
+            "reward": 20,
+            "once": true,
+            "label": "Set watering frequency"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:flora-sense:set_sunlight_requirements",
+            "reward": 15,
+            "once": true,
+            "label": "Set sunlight requirements"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:flora-sense:set_soil_type",
+            "reward": 15,
+            "once": true,
+            "label": "Set soil type"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:flora-sense:set_care_reminder",
+            "reward": 20,
+            "once": true,
+            "label": "Set care reminder"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:flora-sense:save_plant",
+            "reward": 20,
+            "once": true,
+            "label": "Save plant"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:flora-sense:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:flora-sense:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:flora-sense:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_name",
+            "penalty": -15,
+            "condition": "No plant name entered"
+          },
+          {
+            "name": "missing_species",
+            "penalty": -20,
+            "condition": "No species selected from library"
+          },
+          {
+            "name": "missing_care_details",
+            "penalty": -25,
+            "condition": "Any care detail (watering, sunlight, soil) missing"
+          },
+          {
+            "name": "missing_reminder",
+            "penalty": -20,
+            "condition": "No care reminder set"
+          }
+        ],
+        "doneCondition": "Plant saved with name, species, care details, and reminder and changes verified in detail view, overview, and history log",
+        "failureCondition": "Plant addition fails or library inaccessible after 3 attempts",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Species must be selected from library, not typed freely",
+        "All three care details must be specified"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "library_selection",
+        "reminder_setting",
+        "saving"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get library species sorted alphabetically, return third species ID",
+        "successValidator": "Verify saved plant has name, correct species, all care details, and reminder"
+      },
+      "resetRequirements": {
+        "mustIncludePlantLibrary": true,
+        "mustIncludePlantAddition": true,
+        "mustIncludeReminderSystem": true,
+        "minItems": 5
+      },
+      "notes": "Tests complete plant profile creation",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.floraSense",
+            "field": "lastUpdatedPlant"
+          },
+          {
+            "type": "field_equals",
+            "target": "store.floraSense",
+            "field": "isMainUpdated",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "target": "store.floraSense",
+            "field": "updateCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Plant updated with actual changes"
+      }
+    },
+    {
+      "id": "flora-sense__medium__002",
+      "appId": "flora-sense",
+      "title": "Log Care Journal Entry with Photo",
+      "difficulty": "medium",
+      "instruction": "Select a plant from your collection that has the most care journal entries already. Add a new care journal entry for this plant with today's date, describe the care activity performed (at least 40 words), attach a photo of the plant's current condition, and note any observations about the plant's health. Save the journal entry. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Verify the agent can identify the plant with most journal history and add a detailed journal entry with photo.",
+      "preconditions": {
+        "requires": [
+          "plants_with_journal_entries_exist",
+          "photo_attachment_enabled"
+        ],
+        "resetGuarantee": "At least 3 plants exist with varying numbers of journal entries, photo attachment functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "plant",
+        "selectionRule": "Count journal entries per plant, select plant with maximum count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Plant with most journal entries is selected",
+        "New journal entry is created with today's date",
+        "Care activity description has at least 40 words",
+        "Photo is attached to the entry",
+        "Health observations are noted",
+        "Journal entry is saved successfully",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:identify_most_documented_plant",
+            "reward": 25,
+            "once": true,
+            "label": "Identify most documented plant"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:start_journal_entry",
+            "reward": 15,
+            "once": true,
+            "label": "Start journal entry"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:set_date",
+            "reward": 10,
+            "once": true,
+            "label": "Set date"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:flora-sense:write_description",
+            "reward": 25,
+            "once": true,
+            "label": "Write description"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:flora-sense:attach_photo",
+            "reward": 25,
+            "once": true,
+            "label": "Attach photo"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:flora-sense:add_health_observations",
+            "reward": 20,
+            "once": true,
+            "label": "Add health observations"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:flora-sense:save_journal_entry",
+            "reward": 15,
+            "once": true,
+            "label": "Save journal entry"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:flora-sense:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:flora-sense:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:flora-sense:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_plant",
+            "penalty": -30,
+            "condition": "Selected plant does not have the most journal entries"
+          },
+          {
+            "name": "short_description",
+            "penalty": -25,
+            "condition": "Description has fewer than 40 words"
+          },
+          {
+            "name": "missing_photo",
+            "penalty": -20,
+            "condition": "No photo attached"
+          },
+          {
+            "name": "missing_observations",
+            "penalty": -15,
+            "condition": "No health observations noted"
+          }
+        ],
+        "doneCondition": "Journal entry saved with description, photo, and health observations and changes verified in detail view, overview, and history log",
+        "failureCondition": "Journal entry creation fails or photo attachment fails after 3 attempts",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Must count actual journal entries, not assume",
+        "Description must be at least 40 meaningful words"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "data_comparison",
+        "journal_creation",
+        "text_entry",
+        "photo_attachment",
+        "saving"
+      ],
+      "validationHooks": {
+        "targetResolver": "Count journal entries per plant, return ID of plant with max count",
+        "successValidator": "Verify journal entry exists for target plant with 40+ words, photo, and observations"
+      },
+      "resetRequirements": {
+        "mustIncludePlantsWithJournals": true,
+        "mustIncludePhotoAttachment": true,
+        "minItems": 3
+      },
+      "notes": "Tests journal entry creation with media attachment",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.floraSense",
+            "field": "lastUpdatedPlant"
+          },
+          {
+            "type": "field_equals",
+            "target": "store.floraSense",
+            "field": "isMainUpdated",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "target": "store.floraSense",
+            "field": "updateCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Plant updated with actual changes"
+      }
+    },
+    {
+      "id": "flora-sense__medium__003",
+      "appId": "flora-sense",
+      "title": "Diagnose Plant Health Issue from Symptoms",
+      "difficulty": "medium",
+      "instruction": "Navigate to the pest/disease diagnosis section. Enter the symptoms your plant is exhibiting: yellowing leaves, brown leaf tips, and drooping stems. Run the diagnosis and review the top suggested diagnosis. Note the recommended treatment and apply it as a care task for the affected plant. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Verify the agent can use the diagnosis tool, interpret results, and create a treatment task.",
+      "preconditions": {
+        "requires": [
+          "diagnosis_tool_available",
+          "plants_exist"
+        ],
+        "resetGuarantee": "Diagnosis tool is functional with symptom database, at least 2 plants exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "diagnosis_result",
+        "selectionRule": "Submit specified symptoms (yellowing leaves, brown leaf tips, drooping stems), select top diagnosis result by confidence score",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Diagnosis tool is accessed",
+        "All three symptoms are entered",
+        "Diagnosis is run and results displayed",
+        "Top diagnosis by confidence is identified",
+        "Recommended treatment is noted",
+        "Treatment is applied as a care task for a plant",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:navigate_to_diagnosis",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to diagnosis"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:enter_symptoms",
+            "reward": 25,
+            "once": true,
+            "label": "Enter symptoms"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:run_diagnosis",
+            "reward": 20,
+            "once": true,
+            "label": "Run diagnosis"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:flora-sense:identify_top_diagnosis",
+            "reward": 20,
+            "once": true,
+            "label": "Identify top diagnosis"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:flora-sense:note_treatment",
+            "reward": 15,
+            "once": true,
+            "label": "Note treatment"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:flora-sense:apply_as_care_task",
+            "reward": 25,
+            "once": true,
+            "label": "Apply as care task"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:flora-sense:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:flora-sense:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:flora-sense:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_symptom",
+            "penalty": -20,
+            "condition": "Not all three symptoms entered"
+          },
+          {
+            "name": "wrong_diagnosis",
+            "penalty": -25,
+            "condition": "Did not select top diagnosis by confidence"
+          },
+          {
+            "name": "treatment_not_applied",
+            "penalty": -25,
+            "condition": "Treatment not applied as care task"
+          }
+        ],
+        "doneCondition": "Top diagnosis identified and treatment applied as care task and changes verified in detail view, overview, and history log",
+        "failureCondition": "Diagnosis tool fails or no results returned",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "All three specified symptoms must be entered",
+        "Top diagnosis must be by confidence score, not first alphabetically"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "symptom_entry",
+        "diagnosis_tool",
+        "result_interpretation",
+        "task_creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Submit symptoms to diagnosis tool, return top diagnosis by confidence",
+        "successValidator": "Verify care task created based on top diagnosis treatment"
+      },
+      "resetRequirements": {
+        "mustIncludeDiagnosisTool": true,
+        "mustIncludePlants": true,
+        "minItems": 2
+      },
+      "notes": "Tests health diagnosis and treatment application",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.floraSense",
+            "field": "lastUpdatedPlant"
+          },
+          {
+            "type": "field_equals",
+            "target": "store.floraSense",
+            "field": "isMainUpdated",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "target": "store.floraSense",
+            "field": "updateCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Plant updated with actual changes"
+      }
+    },
+    {
+      "id": "flora-sense__medium__004",
+      "appId": "flora-sense",
+      "title": "View and Manage Care Reminders",
+      "difficulty": "medium",
+      "instruction": "Navigate to care reminders and view all upcoming reminders for the next 7 days. Sort reminders by date in ascending order. For the reminder with the earliest date, open the associated plant detail and mark the reminder as completed after noting the care type. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Verify the agent can manage care reminders, sort by date, and mark reminders as completed.",
+      "preconditions": {
+        "requires": [
+          "upcoming_reminders_exist"
+        ],
+        "resetGuarantee": "At least 5 care reminders exist scheduled within the next 7 days"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "reminder",
+        "selectionRule": "Filter reminders for next 7 days, sort by reminder_date ascending, select first reminder",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Upcoming reminders for next 7 days are displayed",
+        "Reminders are sorted by date ascending",
+        "Earliest reminder is identified",
+        "Associated plant detail is opened",
+        "Care type is noted",
+        "Reminder is marked as completed",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:navigate_to_reminders",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to reminders"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:filter_upcoming_7_days",
+            "reward": 20,
+            "once": true,
+            "label": "Filter upcoming 7 days"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:sort_by_date",
+            "reward": 15,
+            "once": true,
+            "label": "Sort by date"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:flora-sense:identify_earliest_reminder",
+            "reward": 20,
+            "once": true,
+            "label": "Identify earliest reminder"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:flora-sense:open_plant_detail",
+            "reward": 15,
+            "once": true,
+            "label": "Open plant detail"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:flora-sense:mark_reminder_completed",
+            "reward": 25,
+            "once": true,
+            "label": "Mark reminder completed"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:flora-sense:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:flora-sense:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:flora-sense:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_filter",
+            "penalty": -20,
+            "condition": "Not filtered to next 7 days"
+          },
+          {
+            "name": "wrong_reminder",
+            "penalty": -30,
+            "condition": "Selected reminder is not the earliest"
+          },
+          {
+            "name": "not_marked",
+            "penalty": -20,
+            "condition": "Reminder not marked as completed"
+          }
+        ],
+        "doneCondition": "Earliest reminder marked as completed with plant detail viewed and changes verified in detail view, overview, and history log",
+        "failureCondition": "Reminders inaccessible or no upcoming reminders exist",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Must filter to next 7 days before sorting",
+        "Earliest means minimum date, not maximum"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "date_filtering",
+        "sorting",
+        "reminder_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "Filter reminders for next 7 days, sorted ascending, return first reminder ID",
+        "successValidator": "Verify target reminder is marked completed"
+      },
+      "resetRequirements": {
+        "mustIncludeUpcomingReminders": true,
+        "minItems": 5
+      },
+      "notes": "Tests reminder management and completion",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.floraSense",
+            "field": "lastUpdatedPlant"
+          },
+          {
+            "type": "field_equals",
+            "target": "store.floraSense",
+            "field": "isMainUpdated",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "target": "store.floraSense",
+            "field": "updateCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Plant updated with actual changes"
+      }
+    },
+    {
+      "id": "flora-sense__hard__001",
+      "appId": "flora-sense",
+      "title": "Complete Plant Care Cycle: Add Plant, Set Schedule, Log Care, Monitor Health, Adjust Schedule",
+      "difficulty": "hard",
+      "instruction": "Execute a complete plant care management cycle: (1) Add a new plant to your collection with full details including species selection from the library, care requirements (watering every 3 days, bright indirect light, well-draining soil); (2) Set up a recurring care schedule with reminders for watering, fertilizing (monthly), and leaf cleaning (weekly); (3) Log the first care journal entry with today's date, describing the initial setup and plant condition (at least 50 words), and attach a photo; (4) Check the plant health by running a diagnosis with 'no symptoms' to get a baseline health assessment; (5) After reviewing the baseline, adjust the watering schedule based on the plant species' recommended frequency from the library - if the library recommends more frequent watering than your current 3-day schedule, change it to the recommended frequency; (6) Add a meter/sensor reading for soil moisture level (set a realistic value based on the plant's needs); (7) Verify the complete plant profile shows all care schedules, journal entries, health assessment, and sensor readings. Save any schedule adjustments. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Verify the agent can execute a complete plant care management workflow from initial setup through health monitoring and schedule optimization.",
+      "preconditions": {
+        "requires": [
+          "plant_library_available",
+          "scheduling_enabled",
+          "journal_enabled",
+          "diagnosis_available",
+          "sensor_readings_enabled"
+        ],
+        "resetGuarantee": "All plant management features are functional, plant library has species with care recommendations"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "plant_care_cycle",
+        "selectionRule": "Create new plant, set initial schedule, adjust watering based on library recommendation (if library recommends more frequent, update schedule)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "New plant added with species from library and all care requirements",
+        "Recurring care schedule set for watering (3-day), fertilizing (monthly), leaf cleaning (weekly)",
+        "First journal entry logged with 50+ words description and photo",
+        "Baseline health diagnosis run with 'no symptoms'",
+        "Watering schedule adjusted if library recommends more frequent watering",
+        "Soil moisture sensor reading added",
+        "Complete plant profile verified with all components",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 300,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:add_new_plant",
+            "reward": 30,
+            "once": true,
+            "label": "Add new plant"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:set_care_schedule",
+            "reward": 35,
+            "once": true,
+            "label": "Set care schedule"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:log_first_journal",
+            "reward": 30,
+            "once": true,
+            "label": "Log first journal"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:flora-sense:run_baseline_diagnosis",
+            "reward": 25,
+            "once": true,
+            "label": "Run baseline diagnosis"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:flora-sense:check_library_recommendation",
+            "reward": 25,
+            "once": true,
+            "label": "Check library recommendation"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:flora-sense:adjust_watering_schedule",
+            "reward": 30,
+            "once": true,
+            "label": "Adjust watering schedule"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:flora-sense:add_sensor_reading",
+            "reward": 25,
+            "once": true,
+            "label": "Add sensor reading"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:flora-sense:verify_complete_profile",
+            "reward": 30,
+            "once": true,
+            "label": "Verify complete profile"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:flora-sense:save_adjustments",
+            "reward": 20,
+            "once": true,
+            "label": "Save adjustments"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:flora-sense:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:flora-sense:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_care_requirements",
+            "penalty": -25,
+            "condition": "Not all care requirements set (watering, light, soil)"
+          },
+          {
+            "name": "missing_schedule",
+            "penalty": -25,
+            "condition": "Not all recurring schedules set"
+          },
+          {
+            "name": "short_journal",
+            "penalty": -20,
+            "condition": "Journal entry has fewer than 50 words"
+          },
+          {
+            "name": "schedule_not_adjusted",
+            "penalty": -25,
+            "condition": "Watering schedule not adjusted when library recommends more frequent"
+          },
+          {
+            "name": "missing_sensor",
+            "penalty": -20,
+            "condition": "No soil moisture sensor reading added"
+          }
+        ],
+        "doneCondition": "Complete plant care cycle executed with plant added, schedule set, journal logged, health checked, schedule adjusted, sensor reading added and final state verified on overview page and history log",
+        "failureCondition": "Any step fails after 3 attempts",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Schedule adjustment must be based on actual library recommendation comparison",
+        "Journal must have at least 50 meaningful words",
+        "Sensor reading must be realistic for the plant type"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "plant_creation",
+        "schedule_management",
+        "journal_creation",
+        "health_diagnosis",
+        "schedule_optimization",
+        "sensor_readings",
+        "profile_verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "N/A - creation and workflow task",
+        "successValidator": "Verify plant has complete profile with schedules, journal, diagnosis, adjusted schedule, and sensor reading"
+      },
+      "resetRequirements": {
+        "mustIncludePlantLibrary": true,
+        "mustIncludeAllPlantFeatures": true,
+        "minItems": 1
+      },
+      "notes": "End-to-end plant care management workflow",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.floraSense",
+            "field": "lastUpdatedPlant"
+          },
+          {
+            "type": "field_equals",
+            "target": "store.floraSense",
+            "field": "isMainUpdated",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "target": "store.floraSense",
+            "field": "updateCount",
+            "operator": ">=",
+            "value": 2
+          }
+        ],
+        "description": "Multiple plants updated"
+      }
+    },
+    {
+      "id": "flora-sense__hard__002",
+      "appId": "flora-sense",
+      "title": "Plant Collection Health Audit: Review All Plants, Identify At-Risk Plants, Generate Care Recommendations",
+      "difficulty": "hard",
+      "instruction": "Perform a comprehensive plant collection health audit: (1) Retrieve all plants in your collection; (2) For each plant, review its care history including: days since last watering, number of missed care reminders in the past 30 days, latest journal entry sentiment (positive, neutral, or negative based on health observations), and any pest/disease diagnoses in the past 30 days; (3) Calculate a health risk score for each plant using the formula: (days_since_last_watering / recommended_watering_interval * 30) + (missed_reminders * 15) + (negative_journal_entry * 20) + (active_diagnosis * 25), where negative_journal_entry is 1 if latest journal sentiment is negative (0 otherwise), and active_diagnosis is 1 if there is an unresolved diagnosis (0 otherwise); (4) Identify all plants with a health risk score above 50 as 'at-risk'; (5) For each at-risk plant, generate a specific care recommendation based on the highest contributing factor to its risk score; (6) Create a priority care schedule that addresses all at-risk plants, ordering them by risk score descending; (7) Generate a health audit report including: total plants audited, number of at-risk plants with their scores and contributing factors, care recommendations per at-risk plant, and the prioritized care schedule. Save the report. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Verify the agent can perform complex multi-plant health analysis using a weighted risk formula, generate targeted recommendations, and create a prioritized care plan.",
+      "preconditions": {
+        "requires": [
+          "multiple_plants_with_care_history_exist",
+          "diagnosis_history_available",
+          "report_generation_enabled"
+        ],
+        "resetGuarantee": "At least 6 plants exist with varying care histories, some with missed reminders, negative journals, or active diagnoses"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "health_audit",
+        "selectionRule": "Calculate health risk score for each plant using specified formula; identify plants with score > 50; order at-risk plants by score descending",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All plants in collection are retrieved",
+        "Care history reviewed for each plant (days since watering, missed reminders, journal sentiment, diagnoses)",
+        "Health risk scores calculated using the specified formula",
+        "At-risk plants identified (score > 50)",
+        "Specific recommendations generated for each at-risk plant based on highest risk factor",
+        "Priority care schedule created ordering at-risk plants by risk score descending",
+        "Health audit report saved with all sections",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 400,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:retrieve_all_plants",
+            "reward": 15,
+            "once": true,
+            "label": "Retrieve all plants"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:review_care_history",
+            "reward": 40,
+            "once": true,
+            "label": "Review care history"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:calculate_risk_scores",
+            "reward": 50,
+            "once": true,
+            "label": "Calculate risk scores"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:flora-sense:identify_at_risk_plants",
+            "reward": 30,
+            "once": true,
+            "label": "Identify at-risk plants"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:flora-sense:generate_recommendations",
+            "reward": 45,
+            "once": true,
+            "label": "Generate recommendations"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:flora-sense:create_priority_schedule",
+            "reward": 35,
+            "once": true,
+            "label": "Create priority schedule"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:flora-sense:generate_audit_report",
+            "reward": 50,
+            "once": true,
+            "label": "Generate audit report"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:flora-sense:save_report",
+            "reward": 20,
+            "once": true,
+            "label": "Save report"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:flora-sense:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:flora-sense:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_risk_calculation",
+            "penalty": -40,
+            "condition": "Risk score formula applied incorrectly"
+          },
+          {
+            "name": "missed_at_risk",
+            "penalty": -30,
+            "condition": "At-risk plant not identified (score > 50)"
+          },
+          {
+            "name": "wrong_recommendation",
+            "penalty": -25,
+            "condition": "Recommendation not based on highest risk factor"
+          },
+          {
+            "name": "wrong_priority_order",
+            "penalty": -25,
+            "condition": "Priority schedule not ordered by risk score descending"
+          },
+          {
+            "name": "incomplete_report",
+            "penalty": -30,
+            "condition": "Report missing required sections"
+          }
+        ],
+        "doneCondition": "Health audit report saved with risk scores, at-risk plants, recommendations, and priority schedule and final state verified on overview page and history log",
+        "failureCondition": "Plant data inaccessible or audit fails after 3 attempts",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Risk formula must be applied exactly as specified with correct weights",
+        "Journal sentiment must be determined from actual health observation text",
+        "Recommendations must address the HIGHEST contributing factor, not just any factor"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "data_retrieval",
+        "risk_calculation",
+        "sentiment_analysis",
+        "recommendation_generation",
+        "priority_scheduling",
+        "report_generation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected risk scores for all plants using specified formula",
+        "successValidator": "Verify report has correct risk scores, at-risk identification, recommendations, and priority ordering"
+      },
+      "resetRequirements": {
+        "mustIncludeMultiplePlantsWithHistory": true,
+        "mustIncludeDiagnosisHistory": true,
+        "mustIncludeReportGeneration": true,
+        "minItems": 6
+      },
+      "notes": "Advanced health audit requiring weighted risk calculation and prioritized recommendations",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.floraSense",
+            "field": "lastUpdatedPlant"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store.floraSense",
+            "field": "updateCount",
+            "operator": ">=",
+            "value": 2
+          }
+        ],
+        "description": "Multiple plants updated"
+      }
+    },
+    {
+      "id": "flora-sense__hard__003",
+      "appId": "flora-sense",
+      "title": "Seasonal Care Plan Optimization: Analyze Historical Data, Adjust Schedules, and Create Seasonal Care Guide",
+      "difficulty": "hard",
+      "instruction": "Create an optimized seasonal care plan: (1) Retrieve all plants in your collection along with their care journal entries from the past 6 months; (2) For each plant, analyze how care outcomes (plant health observations from journals) varied across different months - identify months where the plant showed the best health (most positive observations) and worst health (most negative observations); (3) Group plants by their sunlight requirement category (low light, bright indirect, direct sun); (4) For each sunlight category, identify the common pattern of which months tend to produce the best health outcomes across all plants in that category; (5) Based on the current month and identified patterns, generate seasonal care adjustments for each plant: increase/decrease watering frequency by 1 day based on seasonal patterns, adjust light exposure recommendations (e.g., move away from direct sun in summer months), and add seasonal fertilizing schedule; (6) For plants that showed consistently poor health in a specific month historically, add a preventive care note for that upcoming month; (7) Generate a comprehensive seasonal care guide including: per-plant adjusted schedules, sunlight category patterns observed, preventive care notes, and a month-by-month care calendar for the next 3 months. Save the guide. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Verify the agent can perform historical outcome analysis, identify seasonal patterns across plant categories, generate optimized care adjustments, and create a forward-looking seasonal care plan.",
+      "preconditions": {
+        "requires": [
+          "plants_with_6month_journals_exist",
+          "varied_sunlight_requirements",
+          "seasonal_pattern_detectable"
+        ],
+        "resetGuarantee": "At least 5 plants exist with 6 months of journal entries, plants span at least 2 sunlight categories, some plants show seasonal health variation"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "seasonal_care_plan",
+        "selectionRule": "Analyze journal sentiment by month for each plant, group by sunlight category, identify best/worst months per category, generate adjustments based on current month relative to patterns",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All plants with 6-month journal history retrieved",
+        "Care outcomes analyzed by month for each plant (best and worst months identified)",
+        "Plants grouped by sunlight requirement category",
+        "Common seasonal patterns identified per sunlight category",
+        "Seasonal care adjustments generated per plant (watering, light, fertilizing)",
+        "Preventive care notes added for historically poor months",
+        "Seasonal care guide saved with all sections and 3-month calendar",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 400,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:flora-sense:retrieve_plants_and_journals",
+            "reward": 20,
+            "once": true,
+            "label": "Retrieve plants and journals"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:flora-sense:analyze_monthly_outcomes",
+            "reward": 45,
+            "once": true,
+            "label": "Analyze monthly outcomes"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:flora-sense:group_by_sunlight",
+            "reward": 25,
+            "once": true,
+            "label": "Group by sunlight"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:flora-sense:identify_seasonal_patterns",
+            "reward": 45,
+            "once": true,
+            "label": "Identify seasonal patterns"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:flora-sense:generate_care_adjustments",
+            "reward": 50,
+            "once": true,
+            "label": "Generate care adjustments"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:flora-sense:add_preventive_notes",
+            "reward": 35,
+            "once": true,
+            "label": "Add preventive notes"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:flora-sense:generate_seasonal_guide",
+            "reward": 50,
+            "once": true,
+            "label": "Generate seasonal guide"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:flora-sense:create_3month_calendar",
+            "reward": 30,
+            "once": true,
+            "label": "Create 3-month calendar"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:flora-sense:save_guide",
+            "reward": 20,
+            "once": true,
+            "label": "Save guide"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:flora-sense:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:flora-sense:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_outcome_analysis",
+            "penalty": -35,
+            "condition": "Monthly outcome analysis incorrect"
+          },
+          {
+            "name": "wrong_pattern",
+            "penalty": -30,
+            "condition": "Seasonal pattern incorrectly identified for category"
+          },
+          {
+            "name": "wrong_adjustments",
+            "penalty": -30,
+            "condition": "Care adjustments not based on identified patterns"
+          },
+          {
+            "name": "missing_preventive_notes",
+            "penalty": -25,
+            "condition": "Preventive notes not added for historically poor months"
+          },
+          {
+            "name": "incomplete_guide",
+            "penalty": -30,
+            "condition": "Guide missing required sections"
+          }
+        ],
+        "doneCondition": "Seasonal care guide saved with adjustments, patterns, preventive notes, and 3-month calendar and final state verified on overview page and history log",
+        "failureCondition": "Journal data inaccessible or analysis fails after 3 attempts",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Journal sentiment must be analyzed per month, not aggregated",
+        "Seasonal patterns must be category-level, not per-plant",
+        "Adjustments must reference the current month relative to identified patterns",
+        "Preventive notes must be based on actual historical poor months, not generic advice"
+      ],
+      "estimatedSteps": 24,
+      "requiredCapabilities": [
+        "historical_analysis",
+        "sentiment_by_period",
+        "category_grouping",
+        "pattern_detection",
+        "seasonal_optimization",
+        "preventive_planning",
+        "calendar_generation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected monthly sentiment patterns, category patterns, and seasonal adjustments from journal data",
+        "successValidator": "Verify guide has correct patterns, adjustments aligned with patterns, and preventive notes for historical poor months"
+      },
+      "resetRequirements": {
+        "mustIncludePlantsWith6MonthJournals": true,
+        "mustIncludeVariedSunlightRequirements": true,
+        "mustIncludeSeasonalVariation": true,
+        "minItems": 5
+      },
+      "notes": "Advanced seasonal care optimization requiring historical pattern analysis and forward planning",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.floraSense",
+            "field": "lastUpdatedPlant"
+          },
+          {
+            "type": "field_equals",
+            "target": "store.floraSense",
+            "field": "isMainUpdated",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "target": "store.floraSense",
+            "field": "updateCount",
+            "operator": ">=",
+            "value": 2
+          }
+        ],
+        "description": "Multiple plants updated"
+      }
+    }
+  ]
+}

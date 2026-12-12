@@ -1,0 +1,2668 @@
+{
+  "appId": "museum-flow",
+  "appName": "Museum Flow",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "museum-flow__easy__001",
+        "appId": "museum-flow",
+        "title": "View Zone with Highest Occupancy Ratio",
+        "difficulty": "easy",
+        "instruction": "Navigate to the capacity page and select the zone with the highest current occupancy percentage (current divided by capacity) to review its details.",
+        "goal": "Verify the agent can calculate occupancy ratio per zone and identify the most crowded one.",
+        "preconditions": {
+          "requires": [
+            "zones_initialized"
+          ],
+          "resetGuarantee": "At least 4 zones exist with varying occupancy percentages"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "zone",
+          "selectionRule": "for each zone calculate (current / capacity * 100), select the zone with the maximum percentage",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selected.zoneId matches the zone with the highest occupancy percentage",
+          "The capacity page is currently displayed",
+          "The selected zone's occupancy ratio is the maximum among all zones"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:museum-flow:view_capacity",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to capacity page"
+            },
+            {
+              "id": "pr001b",
+              "eventName": "apps:museum-flow:select_zone",
+              "reward": 25,
+              "once": true,
+              "label": "Selected the target zone"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_zone_selected",
+              "penalty": -10,
+              "condition": "The selected zone does not have the highest occupancy ratio"
+            }
+          ],
+          "doneCondition": "The zone with the highest occupancy ratio is selected on the capacity page",
+          "failureCondition": "Wrong zone selected or never reached capacity page",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Occupancy ratio = current / capacity * 100, do not compare raw current values",
+          "Verify the selected zone actually has the max ratio at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "calculation",
+          "comparison",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveZoneWithMaxOccupancy()",
+          "successValidator": "assertMaxOccupancyZoneSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Easy task testing basic occupancy ratio calculation and comparison.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Navigated to capacity page",
+            "successSignals": [
+              "apps:museum-flow:view_capacity"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001b",
+            "label": "Selected the target zone",
+            "successSignals": [
+              "apps:museum-flow:select_zone"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selected.zoneId",
+              "description": "A zone has been selected on the capacity page"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "museum-flow__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "museum-flow__easy__002",
+        "appId": "museum-flow",
+        "title": "View Exhibit with Lowest Health Score",
+        "difficulty": "easy",
+        "instruction": "Navigate to the exhibit health page and identify the exhibit with the lowest health score. Review its sensor readings and health status.",
+        "goal": "Verify the agent can find the exhibit in worst health condition by score.",
+        "preconditions": {
+          "requires": [
+            "exhibits_initialized"
+          ],
+          "resetGuarantee": "At least 3 exhibits exist with varying healthScore values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "exhibit",
+          "selectionRule": "select the exhibit with the minimum healthScore value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selected.exhibitId matches the exhibit with the lowest healthScore",
+          "The exhibit health page is currently displayed",
+          "The selected exhibit's sensor readings are visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:museum-flow:view_exhibit_health",
+              "reward": 30,
+              "once": true,
+              "label": "Navigated to exhibit health page"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_exhibit_selected",
+              "penalty": -10,
+              "condition": "The selected exhibit does not have the lowest healthScore"
+            }
+          ],
+          "doneCondition": "The exhibit with the lowest health score is selected with details visible",
+          "failureCondition": "Wrong exhibit selected or never reached exhibit health page",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify healthScore comparison across all exhibits at runtime",
+          "Do not accept hardcoded exhibit codes like E-221"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveExhibitWithMinHealth()",
+          "successValidator": "assertLowestHealthExhibitSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing health score prioritization.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Navigated to exhibit health page",
+            "successSignals": [
+              "apps:museum-flow:view_exhibit_health"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selected.exhibitId",
+              "description": "An exhibit has been selected on the exhibit health page"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "museum-flow__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "museum-flow__easy__003",
+        "appId": "museum-flow",
+        "title": "View Tour Batch Starting Soonest",
+        "difficulty": "easy",
+        "instruction": "Navigate to the tour batch page and identify the tour that starts earliest (closest startAt time). Review its route steps and guide information.",
+        "goal": "Verify the agent can identify the next upcoming tour by start time.",
+        "preconditions": {
+          "requires": [
+            "tours_initialized"
+          ],
+          "resetGuarantee": "At least 2 tours exist with different startAt times"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "tour",
+          "selectionRule": "select the tour with the minimum startAt time (earliest starting tour)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selected.tourId matches the tour with the earliest startAt",
+          "The tour batch page is currently displayed",
+          "The selected tour's route steps are visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:museum-flow:view_tour_batch",
+              "reward": 30,
+              "once": true,
+              "label": "Navigated to tour batch page"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_tour_selected",
+              "penalty": -10,
+              "condition": "The selected tour is not the one with the earliest startAt"
+            }
+          ],
+          "doneCondition": "The earliest-starting tour is selected with route details visible",
+          "failureCondition": "Wrong tour selected or never reached tour batch page",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Compare startAt times as parsed timestamps, not string comparison",
+          "Verify route steps are displayed for the selected tour"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "time_parsing",
+          "comparison",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEarliestTour()",
+          "successValidator": "assertEarliestTourSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Easy task testing time-based tour prioritization.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Navigated to tour batch page",
+            "successSignals": [
+              "apps:museum-flow:view_tour_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selected.tourId",
+              "description": "A tour has been selected on the tour batch page"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "museum-flow__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "museum-flow__medium__001",
+        "appId": "museum-flow",
+        "title": "Advance Tour Status for Busiest Route",
+        "difficulty": "medium",
+        "instruction": "On the tour batch page, identify the tour with the largest groupSize. Advance this tour's status by exactly one step in the workflow (待开始 -> 进行中 -> 已结束).",
+        "goal": "Verify the agent can find the busiest tour by group size and perform a single workflow advancement.",
+        "preconditions": {
+          "requires": [
+            "tours_initialized"
+          ],
+          "resetGuarantee": "At least 2 tours exist with different groupSize values, and at least one is not already '已结束'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "tour_advance",
+          "selectionRule": "select the tour with the maximum groupSize, then advance its status one step",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The targeted tour was the one with the largest groupSize",
+          "The tour's status advanced by exactly one step in the workflow",
+          "No other tour had its status changed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:museum-flow:view_tour_batch",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to tour batch page"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:museum-flow:advance_tour",
+              "reward": 20,
+              "once": true,
+              "label": "Advanced tour status"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_tour_advanced",
+              "penalty": -15,
+              "condition": "The advanced tour was not the one with the largest groupSize"
+            },
+            {
+              "name": "overskipped_status",
+              "penalty": -10,
+              "condition": "The tour status advanced by more than one step"
+            }
+          ],
+          "doneCondition": "The tour with the largest groupSize advanced exactly one status step",
+          "failureCondition": "Wrong tour advanced or status skipped multiple steps",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Verify groupSize comparison across all tours",
+          "Check only one status transition occurred in the workflow flow",
+          "No other tours should be modified"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTourWithMaxGroupSize()",
+          "successValidator": "assertCorrectTourAdvancedOneStep()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing group-size-based tour selection and workflow advancement with verification.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Navigated to tour batch page",
+            "successSignals": [
+              "apps:museum-flow:view_tour_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Advanced tour status",
+            "successSignals": [
+              "apps:museum-flow:advance_tour"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store.tours.some(t => t.status !== 'Pending')",
+                  "operator": "==",
+                  "value": true,
+                  "description": "At least one tour status has been advanced from Pending"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "museum-flow__medium__001",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:advance_tour"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__medium__002",
+        "appId": "museum-flow",
+        "title": "Open Lowest-Health Exhibit from Command Palette",
+        "difficulty": "medium",
+        "instruction": "Find the lowest-health exhibit from the command palette and open its record.",
+        "goal": "Open the current lowest-health exhibit from the command palette.",
+        "preconditions": {
+          "requires": [
+            "exhibits_initialized"
+          ],
+          "resetGuarantee": "At least 3 exhibits exist with distinct healthScore values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "exhibit",
+          "selectionRule": "select the exhibit with the minimum healthScore value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The command palette is opened",
+          "The selected exhibit has the minimum healthScore among current exhibits",
+          "The selected exhibit record is open on the exhibit health page"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:museum-flow:toggle_command_palette",
+              "reward": 20,
+              "once": true,
+              "label": "Opened the command palette"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:museum-flow:select_exhibit",
+              "reward": 35,
+              "once": true,
+              "label": "Selected an exhibit record"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_exhibit_selected",
+              "penalty": -15,
+              "condition": "The selected exhibit does not have the minimum healthScore"
+            }
+          ],
+          "doneCondition": "The current lowest-health exhibit is selected",
+          "failureCondition": "No exhibit is selected or the selected exhibit is not the lowest-health exhibit",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Resolve the minimum healthScore from the current reset state",
+          "Do not accept a fixed exhibit code or an arbitrary selected exhibit"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "comparison",
+          "form_filling",
+          "creation",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveExhibitWithMinHealth()",
+          "successValidator": "assertLowestHealthExhibitSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing dynamic comparison and command-palette retrieval.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Opened the command palette",
+            "successSignals": [
+              "apps:museum-flow:toggle_command_palette"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Selected an exhibit record",
+            "successSignals": [
+              "apps:museum-flow:select_exhibit"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "condition": "() => Array.isArray(store.exhibits) && store.exhibits.length > 0 && Boolean(store.selected?.exhibitId) && store.selected.exhibitId === store.exhibits.reduce((best, item) => Number(item.healthScore) < Number(best.healthScore) ? item : best).id",
+              "description": "The selected exhibit has the minimum current health score"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:select_exhibit"
+            }
+          ],
+          "description": "The current lowest-health exhibit was selected during this rollout"
+        }
+      },
+      {
+        "id": "museum-flow__medium__003",
+        "appId": "museum-flow",
+        "title": "Advance Rectification for Lowest-Scoring Drill",
+        "difficulty": "medium",
+        "instruction": "Navigate to the drill scoring page and identify the drill session with the lowest totalScore. Among its rectification items, find the one with severity 'warning' and advance it by exactly one step in its workflow (待开始 -> 进行中 -> 待复核 -> 已完成).",
+        "goal": "Verify the agent can identify the lowest-scoring drill and advance a specific rectification item.",
+        "preconditions": {
+          "requires": [
+            "drill_sessions_initialized"
+          ],
+          "resetGuarantee": "At least 2 drill sessions exist, and the lowest-scoring one has at least one rectification with severity 'warning'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "rectification_advance",
+          "selectionRule": "select the drill session with the minimum totalScore, then among its rectifications find the one with severity 'warning' and advance it one step",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The targeted drill session has the minimum totalScore",
+          "The targeted rectification has severity 'warning'",
+          "The rectification status advanced by exactly one step",
+          "The corresponding unifiedTask status was also updated"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:museum-flow:view_drill_score",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to drill score page"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:museum-flow:advance_rectification",
+              "reward": 20,
+              "once": true,
+              "label": "Advanced rectification status"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_drill_targeted",
+              "penalty": -15,
+              "condition": "The rectification was not from the lowest-scoring drill"
+            },
+            {
+              "name": "wrong_severity",
+              "penalty": -10,
+              "condition": "The rectification severity is not 'warning'"
+            }
+          ],
+          "doneCondition": "Warning rectification from the lowest-scoring drill advanced one step",
+          "failureCondition": "Wrong drill or wrong severity rectification advanced",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Compare totalScore across all drill sessions to find minimum",
+          "Only consider rectifications with severity 'warning'",
+          "Check unifiedTasks was also updated to reflect status change"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "filtering",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestDrillWarningRectification()",
+          "successValidator": "assertWarningRectificationAdvanced()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing drill score comparison and rectification workflow advancement.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Navigated to drill score page",
+            "successSignals": [
+              "apps:museum-flow:view_drill_score"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Advanced rectification status",
+            "successSignals": [
+              "apps:museum-flow:advance_rectification"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store.drillSessions.some(d => d.rectifications.some(r => r.status !== 'Pending'))",
+                  "operator": "==",
+                  "value": true,
+                  "description": "At least one rectification status has been advanced from Pending"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "museum-flow__medium__003",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:advance_rectification"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__medium__004",
+        "appId": "museum-flow",
+        "title": "Use Command Palette to Navigate to Specific Exhibit",
+        "difficulty": "medium",
+        "instruction": "Use the command palette to locate the exhibit named in the task and open its detail view.",
+        "goal": "Open the specified exhibit from the command palette.",
+        "preconditions": {
+          "requires": [
+            "exhibits_initialized"
+          ],
+          "resetGuarantee": "At least 3 exhibits exist with distinct names and codes"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "command_palette_navigation",
+          "selectionRule": "open command palette, type a query matching the exhibit with minimum healthScore (use its name or code), execute navigation",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "showCommandPalette was toggled to true",
+          "commandQuery contains a search term matching an exhibit's name or code",
+          "selected.exhibitId matches the exhibit with the lowest healthScore",
+          "The navigation returned the exhibit health page path"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:museum-flow:toggle_command_palette",
+              "reward": 12,
+              "once": true,
+              "label": "Opened command palette"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:museum-flow:handle_command",
+              "reward": 20,
+              "once": true,
+              "label": "Executed exhibit search command"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_exhibit_navigated",
+              "penalty": -15,
+              "condition": "The selected exhibit is not the one with the lowest healthScore"
+            }
+          ],
+          "doneCondition": "Command palette used to navigate to the lowest-health exhibit",
+          "failureCondition": "Wrong exhibit selected or command palette not used",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify command palette was actually opened and a query entered",
+          "The search term must match the target exhibit's name or code",
+          "Check selected.exhibitId is set correctly after command execution"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "search",
+          "state_modification",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestHealthExhibitForSearch()",
+          "successValidator": "assertCommandPaletteNavigationSuccess()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing command palette exhibit search and navigation with verification.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Opened command palette",
+            "successSignals": [
+              "apps:museum-flow:toggle_command_palette"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Executed exhibit search command",
+            "successSignals": [
+              "apps:museum-flow:handle_command"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selected.exhibitId",
+          "description": "An exhibit has been selected via the command palette"
+        }
+      },
+      {
+        "id": "museum-flow__hard__001",
+        "appId": "museum-flow",
+        "title": "Complete the Busiest Exhibition Switch Plan",
+        "difficulty": "hard",
+        "instruction": "Finish every incomplete task in the exhibition switch plan that began with the largest remaining workload.",
+        "goal": "Finish every incomplete task in the exhibition switch plan that began with the largest remaining workload.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Use the reset-time workload target and complete every task in that plan.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The reset-time plan with the largest incomplete workload is fully completed."
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:view_exhibition_switch",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed exhibition switch plans"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:toggle_switch_task",
+              "reward": 12,
+              "once": false,
+              "label": "Updated a switch-plan task"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The reset-time plan with the largest incomplete workload is fully completed.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "comparison",
+          "long_horizon_planning",
+          "state_tracking"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Reviewed exhibition switch plans",
+            "successSignals": [
+              "apps:museum-flow:view_exhibition_switch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Updated a switch-plan task",
+            "successSignals": [
+              "apps:museum-flow:toggle_switch_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const id = store.benchmarkTargets?.switchPlanMostRemainingId; const plan = (store.switchPlans || []).find(item => item.id === id); return !!plan && plan.tasks.length > 0 && plan.tasks.every(task => task.status === \"Completed\") && store.lastTouchedSwitchPlanId === id }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:toggle_switch_task"
+            }
+          ]
+        }
+      },
+      {
+        "id": "museum-flow__hard__002",
+        "appId": "museum-flow",
+        "title": "Relieve the Zone Closest to Critical Capacity",
+        "difficulty": "hard",
+        "instruction": "Reduce occupancy in the warning-level zone closest to its critical threshold and save an updated warning threshold for that same zone.",
+        "goal": "Reduce occupancy in the warning-level zone closest to its critical threshold and save an updated warning threshold for that same zone.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Use the reset-time warning-zone margin, reduce its current occupancy, and update its threshold.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The reset-time target zone has lower occupancy and a persisted threshold update."
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:view_capacity",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed capacity conditions"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:bump_zone",
+              "reward": 20,
+              "once": true,
+              "label": "Reduced zone occupancy"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:museum-flow:update_thresholds",
+              "reward": 20,
+              "once": true,
+              "label": "Saved a new warning threshold"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The reset-time target zone has lower occupancy and a persisted threshold update.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "dynamic_target_selection",
+          "continuous_control",
+          "multi_condition_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Reviewed capacity conditions",
+            "successSignals": [
+              "apps:museum-flow:view_capacity"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Reduced zone occupancy",
+            "successSignals": [
+              "apps:museum-flow:bump_zone"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Saved a new warning threshold",
+            "successSignals": [
+              "apps:museum-flow:update_thresholds"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const id = store.benchmarkTargets?.warningZoneClosestToCriticalId; const zone = (store.zones || []).find(item => item.id === id); const initial = store.benchmarkTargets?.zoneInitialCurrentById?.[id]; return !!zone && Number(zone.current) < Number(initial) && !!store.thresholds?.[id] }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:bump_zone"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:update_thresholds"
+            }
+          ]
+        }
+      },
+      {
+        "id": "museum-flow__hard__003",
+        "appId": "museum-flow",
+        "title": "Record a Critical Museum Operations Finding",
+        "difficulty": "hard",
+        "instruction": "Audit the capacity, exhibit-health, and drill dashboards, then create a critical todo for the highest-risk finding.",
+        "goal": "Audit the capacity, exhibit-health, and drill dashboards, then create a critical todo for the highest-risk finding.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Review all three operational dimensions and create a new critical todo as the audit outcome.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All audit dashboards were reviewed and the newly created todo is critical."
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:view_capacity",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed capacity conditions"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:view_exhibit_health",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed exhibit health"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:museum-flow:view_drill_score",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed drill scores"
+            },
+            {
+              "id": "v2_semantic_4",
+              "eventName": "apps:museum-flow:create_todo",
+              "reward": 30,
+              "once": true,
+              "label": "Created the critical audit todo"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All audit dashboards were reviewed and the newly created todo is critical.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "cross_page_navigation",
+          "risk_assessment",
+          "form_filling"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Reviewed capacity conditions",
+            "successSignals": [
+              "apps:museum-flow:view_capacity"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Reviewed exhibit health",
+            "successSignals": [
+              "apps:museum-flow:view_exhibit_health"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Reviewed drill scores",
+            "successSignals": [
+              "apps:museum-flow:view_drill_score"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_4",
+            "label": "Created the critical audit todo",
+            "successSignals": [
+              "apps:museum-flow:create_todo"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "custom",
+                  "check": "() => store.unifiedTasks?.[0]?.type === \"todo\" && store.unifiedTasks[0].severity === \"critical\""
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:view_capacity"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:view_exhibit_health"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:view_drill_score"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:create_todo"
+                }
+              ]
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:create_todo"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__easy__004",
+        "appId": "museum-flow",
+        "title": "View Visitor Statistics",
+        "difficulty": "easy",
+        "instruction": "Navigate to the visitor statistics/dashboard page and view today's total visitor count.",
+        "goal": "Verify the agent can navigate to statistics page and view visitor metrics.",
+        "preconditions": {
+          "requires": [
+            "museum_initialized"
+          ],
+          "resetGuarantee": "Museum system loaded with visitor data for today"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "stats_view",
+          "selectionRule": "Navigate to visitor statistics",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Visitor statistics page displayed",
+          "Today's visitor count visible",
+          "view_visitor_stats event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 15,
+          "progressRewards": [
+            {
+              "id": "stats_nav_001",
+              "eventName": "apps:museum-flow:view_overview",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed visitor stats"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Visitor statistics page viewed",
+          "failureCondition": "Cannot navigate to statistics",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Must actually navigate to visitor statistics page"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "getCurrentPage() === 'visitorStats'"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Basic navigation to visitor statistics",
+        "stages": [
+          {
+            "id": "stats_nav_001",
+            "label": "Viewed visitor stats",
+            "successSignals": [
+              "apps:museum-flow:view_overview"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store.zones",
+              "description": "Zones are loaded (overview viewed)"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:view_overview"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__easy__005",
+        "appId": "museum-flow",
+        "title": "Check Exhibit Status",
+        "difficulty": "easy",
+        "instruction": "Navigate to the exhibits list and find all exhibits that are currently marked as 'open' status.",
+        "goal": "Verify the agent can view exhibits and check their status.",
+        "preconditions": {
+          "requires": [
+            "exhibits_exist_with_various_status"
+          ],
+          "resetGuarantee": "Exhibits exist with various statuses (open, closed, maintenance)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "exhibit_status",
+          "selectionRule": "Navigate to exhibits and identify open ones",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Exhibits list page displayed",
+          "Open exhibits identified correctly",
+          "view_exhibit_list event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 20,
+          "progressRewards": [
+            {
+              "id": "nav_exhibits_001",
+              "eventName": "apps:museum-flow:view_exhibit_health",
+              "reward": 8,
+              "once": true,
+              "label": "Viewed exhibit list"
+            },
+            {
+              "id": "identify_open_001",
+              "eventName": "apps:museum-flow:view_overview",
+              "reward": 8,
+              "once": true,
+              "label": "Identified open exhibits"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_identification",
+              "penalty": -5,
+              "condition": "Did not correctly identify all open exhibits"
+            }
+          ],
+          "doneCondition": "Open exhibits identified from the list",
+          "failureCondition": "Cannot navigate to exhibits",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must correctly distinguish open from closed/maintenance exhibits"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "status_identification"
+        ],
+        "validationHooks": {
+          "targetResolver": "getExhibitsByStatus('open')",
+          "successValidator": "identifiedOpenExhibits.match(targetOpenExhibitIds)"
+        },
+        "resetRequirements": {
+          "mustIncludeExhibits": true,
+          "minItems": 3
+        },
+        "notes": "Exhibit status viewing task",
+        "stages": [
+          {
+            "id": "nav_exhibits_001",
+            "label": "Viewed exhibit list",
+            "successSignals": [
+              "apps:museum-flow:view_exhibit_health"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "identify_open_001",
+            "label": "Identified open exhibits",
+            "successSignals": [
+              "apps:museum-flow:view_overview"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store.exhibits",
+              "description": "Exhibits are loaded and viewed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:view_exhibit_health"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__easy__006",
+        "appId": "museum-flow",
+        "title": "Check Zone Capacity",
+        "difficulty": "easy",
+        "instruction": "Navigate to the zone monitoring page and view the current occupancy of the main entrance zone.",
+        "goal": "Verify the agent can view zone occupancy information.",
+        "preconditions": {
+          "requires": [
+            "zones_configured",
+            "capacity_data_available"
+          ],
+          "resetGuarantee": "Museum zones are configured with real-time capacity data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "zone_capacity",
+          "selectionRule": "View main entrance zone occupancy",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Zone monitoring page displayed",
+          "Main entrance zone selected/viewed",
+          "Current occupancy visible",
+          "view_zone_capacity event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 20,
+          "progressRewards": [
+            {
+              "id": "nav_zones_001",
+              "eventName": "apps:museum-flow:view_capacity",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed zone capacity"
+            },
+            {
+              "id": "select_entrance_001",
+              "eventName": "apps:museum-flow:select_zone",
+              "reward": 5,
+              "once": true,
+              "label": "Selected entrance zone"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_zone",
+              "penalty": -5,
+              "condition": "Did not select main entrance zone"
+            }
+          ],
+          "doneCondition": "Main entrance zone occupancy viewed",
+          "failureCondition": "Cannot navigate to zones or wrong zone selected",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must select specifically the main entrance zone"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "zone_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveZone('main-entrance')",
+          "successValidator": "store.selectedZone === 'main-entrance'"
+        },
+        "resetRequirements": {
+          "mustIncludeZones": true,
+          "minItems": 1
+        },
+        "notes": "Zone capacity monitoring task",
+        "stages": [
+          {
+            "id": "nav_zones_001",
+            "label": "Viewed zone capacity",
+            "successSignals": [
+              "apps:museum-flow:view_capacity"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_entrance_001",
+            "label": "Selected entrance zone",
+            "successSignals": [
+              "apps:museum-flow:select_zone"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store.selected.zoneId",
+          "description": "A zone has been selected on the capacity page"
+        }
+      },
+      {
+        "id": "museum-flow__medium__005",
+        "appId": "museum-flow",
+        "title": "Open the Lowest-Health Exhibit After an Operations Review",
+        "difficulty": "medium",
+        "instruction": "Review capacity and exhibit health, then open the exhibit with the lowest current health score.",
+        "goal": "Review capacity and exhibit health, then open the exhibit with the lowest current health score.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Compare runtime exhibit health values after reviewing both dashboards.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected exhibit is the reset-time minimum-health exhibit after both dashboards were reviewed."
+        ],
+        "rewardSpec": {
+          "terminalReward": 25,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:view_capacity",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed capacity"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:view_exhibit_health",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed exhibit health"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:museum-flow:select_exhibit",
+              "reward": 20,
+              "once": true,
+              "label": "Opened an exhibit record"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The selected exhibit is the reset-time minimum-health exhibit after both dashboards were reviewed.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "cross_page_navigation",
+          "comparison",
+          "dynamic_target_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Reviewed capacity",
+            "successSignals": [
+              "apps:museum-flow:view_capacity"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Reviewed exhibit health",
+            "successSignals": [
+              "apps:museum-flow:view_exhibit_health"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Opened an exhibit record",
+            "successSignals": [
+              "apps:museum-flow:select_exhibit"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_and",
+                  "conditions": [
+                    {
+                      "type": "custom",
+                      "check": "() => store.selected?.exhibitId === store.benchmarkTargets?.lowestHealthExhibitId"
+                    },
+                    {
+                      "type": "event_occurred",
+                      "store": "rl-state",
+                      "eventName": "apps:museum-flow:view_capacity"
+                    },
+                    {
+                      "type": "event_occurred",
+                      "store": "rl-state",
+                      "eventName": "apps:museum-flow:view_exhibit_health"
+                    },
+                    {
+                      "type": "event_occurred",
+                      "store": "rl-state",
+                      "eventName": "apps:museum-flow:select_exhibit"
+                    }
+                  ]
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "museum-flow__medium__005",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:select_exhibit"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__medium__006",
+        "appId": "museum-flow",
+        "title": "Create Maintenance Work Order",
+        "difficulty": "medium",
+        "instruction": "Navigate to exhibits maintenance. Find an exhibit that is currently in 'maintenance' or 'needs_repair' status. Create a new work order for that exhibit. Set priority to 'medium', assign to maintenance team, add a description noting the issue, and set due date to 3 days from now. Submit the work order.",
+        "goal": "Verify the agent can create a maintenance work order for an exhibit.",
+        "preconditions": {
+          "requires": [
+            "exhibits_with_maintenance_needs"
+          ],
+          "resetGuarantee": "At least one exhibit exists in maintenance or needs_repair status"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "work_order",
+          "selectionRule": "Find maintenance-needed exhibit, create work order with details",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exhibit needing maintenance identified",
+          "Work order form opened",
+          "Priority set to 'medium'",
+          "Assigned to maintenance team",
+          "Description added",
+          "Due date set to 3 days from now",
+          "Work order submitted successfully",
+          "create_work_order event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "find_maint_001",
+              "eventName": "apps:museum-flow:view_exhibit_health",
+              "reward": 7,
+              "once": true,
+              "label": "Found maintenance exhibit"
+            },
+            {
+              "id": "create_wo_001",
+              "eventName": "apps:museum-flow:create_work_order",
+              "reward": 10,
+              "once": true,
+              "label": "Created work order"
+            },
+            {
+              "id": "submit_wo_001",
+              "eventName": "apps:museum-flow:advance_work_order",
+              "reward": 8,
+              "once": true,
+              "label": "Submitted work order"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_exhibit",
+              "penalty": -7,
+              "condition": "Did not select an exhibit in maintenance/needs_repair status"
+            },
+            {
+              "name": "wrong_priority",
+              "penalty": -5,
+              "condition": "Priority not set to medium"
+            },
+            {
+              "name": "wrong_due_date",
+              "penalty": -5,
+              "condition": "Due date not set to 3 days from now"
+            }
+          ],
+          "doneCondition": "Medium priority work order submitted for maintenance exhibit",
+          "failureCondition": "Wrong exhibit selected or form incomplete",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must select an exhibit that actually needs maintenance",
+          "Due date must be exactly 3 days from current date",
+          "Must assign to maintenance team"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "status_identification",
+          "date_setting",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "findExhibitNeedingMaintenance()",
+          "successValidator": "newWorkOrder.exhibitId === targetExhibit.id && newWorkOrder.priority === 'medium' && newWorkOrder.assignee === 'maintenance-team' && isIn3Days(newWorkOrder.dueDate) && workOrderSubmitted === true"
+        },
+        "resetRequirements": {
+          "mustIncludeMaintenanceExhibits": true,
+          "minItems": 1
+        },
+        "notes": "Maintenance work order creation task",
+        "stages": [
+          {
+            "id": "find_maint_001",
+            "label": "Found maintenance exhibit",
+            "successSignals": [
+              "apps:museum-flow:view_exhibit_health"
+            ],
+            "eventMinCount": 1,
+            "reward": 7,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "create_wo_001",
+            "label": "Created work order",
+            "successSignals": [
+              "apps:museum-flow:create_work_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "submit_wo_001",
+            "label": "Submitted work order",
+            "successSignals": [
+              "apps:museum-flow:advance_work_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.workOrders.length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one work order exists"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:advance_work_order"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__medium__007",
+        "appId": "museum-flow",
+        "title": "Open the Lowest-Scoring Drill",
+        "difficulty": "medium",
+        "instruction": "Review the drill dashboard and open the drill session with the lowest total score.",
+        "goal": "Review the drill dashboard and open the drill session with the lowest total score.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Compare every runtime drill total and select the minimum.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected drill is the reset-time minimum-total-score session."
+        ],
+        "rewardSpec": {
+          "terminalReward": 25,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:view_drill_score",
+              "reward": 15,
+              "once": true,
+              "label": "Reviewed drill scores"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:select_drill",
+              "reward": 25,
+              "once": true,
+              "label": "Opened a drill session"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The selected drill is the reset-time minimum-total-score session.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "comparison",
+          "dynamic_target_selection",
+          "detail_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Reviewed drill scores",
+            "successSignals": [
+              "apps:museum-flow:view_drill_score"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Opened a drill session",
+            "successSignals": [
+              "apps:museum-flow:select_drill"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_and",
+                  "conditions": [
+                    {
+                      "type": "custom",
+                      "check": "() => store.selected?.drillId === store.benchmarkTargets?.lowestDrillId"
+                    },
+                    {
+                      "type": "event_occurred",
+                      "store": "rl-state",
+                      "eventName": "apps:museum-flow:view_drill_score"
+                    },
+                    {
+                      "type": "event_occurred",
+                      "store": "rl-state",
+                      "eventName": "apps:museum-flow:select_drill"
+                    }
+                  ]
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "museum-flow__medium__007",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:select_drill"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__medium__008",
+        "appId": "museum-flow",
+        "title": "Set the Busiest Zone Warning Threshold",
+        "difficulty": "medium",
+        "instruction": "Select the zone with the highest occupancy ratio and set its warning threshold to 80 percent.",
+        "goal": "Select the zone with the highest occupancy ratio and set its warning threshold to 80 percent.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Compare current-to-capacity ratios, select the maximum, and persist an 80 percent warning threshold.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The highest-occupancy-ratio zone is selected with an 80 percent warning threshold."
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:select_zone",
+              "reward": 15,
+              "once": true,
+              "label": "Selected a capacity zone"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:update_thresholds",
+              "reward": 25,
+              "once": true,
+              "label": "Updated the zone threshold"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The highest-occupancy-ratio zone is selected with an 80 percent warning threshold.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "comparison",
+          "continuous_control",
+          "dynamic_target_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Selected a capacity zone",
+            "successSignals": [
+              "apps:museum-flow:select_zone"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Updated the zone threshold",
+            "successSignals": [
+              "apps:museum-flow:update_thresholds"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const id = store.benchmarkTargets?.highestOccupancyZoneId; const zone = (store.zones || []).find(item => item.id === id); return store.selected?.zoneId === id && Number(zone?.warnPct) === 80 && !!store.thresholds?.[id] }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:update_thresholds"
+            }
+          ]
+        }
+      },
+      {
+        "id": "museum-flow__hard__004",
+        "appId": "museum-flow",
+        "title": "Coordinate Capacity and Tour Priorities",
+        "difficulty": "hard",
+        "instruction": "Set 75 and 90 percent warning and critical thresholds for the busiest zone, then advance the largest active-or-pending tour by one stage.",
+        "goal": "Set 75 and 90 percent warning and critical thresholds for the busiest zone, then advance the largest active-or-pending tour by one stage.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Use reset-time capacity and group-size targets for both operations.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The busiest zone has the requested thresholds and the reset-time largest eligible tour advanced once."
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:update_thresholds",
+              "reward": 25,
+              "once": true,
+              "label": "Saved capacity thresholds"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:advance_tour",
+              "reward": 25,
+              "once": true,
+              "label": "Advanced the priority tour"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The busiest zone has the requested thresholds and the reset-time largest eligible tour advanced once.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "multi_condition_reasoning",
+          "continuous_control",
+          "workflow_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Saved capacity thresholds",
+            "successSignals": [
+              "apps:museum-flow:update_thresholds"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Advanced the priority tour",
+            "successSignals": [
+              "apps:museum-flow:advance_tour"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const zoneId = store.benchmarkTargets?.highestOccupancyZoneId; const zone = (store.zones || []).find(item => item.id === zoneId); return Number(zone?.warnPct) === 75 && Number(zone?.critPct) === 90 && store.lastAdvancedTourId === store.benchmarkTargets?.largestActiveTourId }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:update_thresholds"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:advance_tour"
+            }
+          ]
+        }
+      },
+      {
+        "id": "museum-flow__hard__005",
+        "appId": "museum-flow",
+        "title": "Start Priority Work on the Weakest Exhibit",
+        "difficulty": "hard",
+        "instruction": "Create a P1 work order for the lowest-health exhibit and advance the new order to In Progress.",
+        "goal": "Create a P1 work order for the lowest-health exhibit and advance the new order to In Progress.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Use the reset-time minimum-health exhibit, create a P1 order, and advance only that new order.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The newest P1 work order targets the reset-time weakest exhibit and is In Progress."
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:select_exhibit",
+              "reward": 10,
+              "once": true,
+              "label": "Selected the lowest-health exhibit"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:create_work_order",
+              "reward": 25,
+              "once": true,
+              "label": "Created the P1 work order"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:museum-flow:advance_work_order",
+              "reward": 25,
+              "once": true,
+              "label": "Started the new work order"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The newest P1 work order targets the reset-time weakest exhibit and is In Progress.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "dynamic_target_selection",
+          "form_filling",
+          "workflow_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Selected the lowest-health exhibit",
+            "successSignals": [
+              "apps:museum-flow:select_exhibit"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Created the P1 work order",
+            "successSignals": [
+              "apps:museum-flow:create_work_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Started the new work order",
+            "successSignals": [
+              "apps:museum-flow:advance_work_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "custom",
+                  "check": "() => { const order = store.workOrders?.[0]; return !!order && order.exhibitId === store.benchmarkTargets?.lowestHealthExhibitId && order.priority === \"P1\" && order.status === \"In Progress\" && store.lastAdvancedWorkOrderId === order.id }"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:create_work_order"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:advance_work_order"
+                }
+              ]
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:advance_work_order"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "museum-flow__hard__006",
+        "appId": "museum-flow",
+        "title": "Complete an End-of-Shift Operations Sweep",
+        "difficulty": "hard",
+        "instruction": "Review capacity, exhibit health, tours, and drills, then advance the highest-priority pending work order and the largest pending tour by one stage each.",
+        "goal": "Review capacity, exhibit health, tours, and drills, then advance the highest-priority pending work order and the largest pending tour by one stage each.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Use reset-time priority and group-size targets after reviewing all operational dashboards.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All dashboards were reviewed and both reset-time priority records advanced exactly through their real workflows."
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:museum-flow:view_capacity",
+              "reward": 6,
+              "once": true,
+              "label": "Reviewed capacity"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:museum-flow:view_exhibit_health",
+              "reward": 6,
+              "once": true,
+              "label": "Reviewed exhibit health"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:museum-flow:view_tour_batch",
+              "reward": 6,
+              "once": true,
+              "label": "Reviewed tours"
+            },
+            {
+              "id": "v2_semantic_4",
+              "eventName": "apps:museum-flow:view_drill_score",
+              "reward": 6,
+              "once": true,
+              "label": "Reviewed drills"
+            },
+            {
+              "id": "v2_semantic_5",
+              "eventName": "apps:museum-flow:advance_work_order",
+              "reward": 18,
+              "once": true,
+              "label": "Advanced the priority work order"
+            },
+            {
+              "id": "v2_semantic_6",
+              "eventName": "apps:museum-flow:advance_tour",
+              "reward": 18,
+              "once": true,
+              "label": "Advanced the largest pending tour"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All dashboards were reviewed and both reset-time priority records advanced exactly through their real workflows.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "long_horizon_planning",
+          "cross_page_navigation",
+          "dynamic_target_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Reviewed capacity",
+            "successSignals": [
+              "apps:museum-flow:view_capacity"
+            ],
+            "eventMinCount": 1,
+            "reward": 6,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Reviewed exhibit health",
+            "successSignals": [
+              "apps:museum-flow:view_exhibit_health"
+            ],
+            "eventMinCount": 1,
+            "reward": 6,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Reviewed tours",
+            "successSignals": [
+              "apps:museum-flow:view_tour_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 6,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_4",
+            "label": "Reviewed drills",
+            "successSignals": [
+              "apps:museum-flow:view_drill_score"
+            ],
+            "eventMinCount": 1,
+            "reward": 6,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_5",
+            "label": "Advanced the priority work order",
+            "successSignals": [
+              "apps:museum-flow:advance_work_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_6",
+            "label": "Advanced the largest pending tour",
+            "successSignals": [
+              "apps:museum-flow:advance_tour"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "custom",
+                  "check": "() => store.lastAdvancedWorkOrderId === store.benchmarkTargets?.highestPriorityPendingWorkOrderId && store.lastAdvancedTourId === store.benchmarkTargets?.largestPendingTourId"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:view_capacity"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:view_exhibit_health"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:view_tour_batch"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:view_drill_score"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:advance_work_order"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:museum-flow:advance_tour"
+                }
+              ]
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:museum-flow:advance_tour"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "museum-flow-pro",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:museum-flow:view_capacity",
+          "description": "Audited capacity data"
+        },
+        {
+          "name": "apps:museum-flow:view_exhibit_health",
+          "description": "Audited exhibit health"
+        },
+        {
+          "name": "apps:museum-flow:view_tour_batch",
+          "description": "Navigated to tour batch page"
+        },
+        {
+          "name": "apps:museum-flow:advance_tour",
+          "description": "Advanced affected tour status"
+        },
+        {
+          "name": "apps:museum-flow:create_work_order",
+          "description": "Created work order"
+        },
+        {
+          "name": "apps:museum-flow:view_drill_score",
+          "description": "Audited drill scores"
+        },
+        {
+          "name": "apps:museum-flow:advance_rectification",
+          "description": "Advanced new rectification"
+        },
+        {
+          "name": "apps:museum-flow:toggle_command_palette",
+          "description": "Opened command palette"
+        },
+        {
+          "name": "apps:museum-flow:handle_command",
+          "description": "Executed exhibit search command"
+        },
+        {
+          "name": "apps:museum-flow:view_exhibition_switch",
+          "description": "Navigated to exhibition switch page"
+        },
+        {
+          "name": "apps:museum-flow:toggle_switch_task",
+          "description": "Completed a switch task"
+        },
+        {
+          "name": "apps:museum-flow:advance_work_order",
+          "description": "Advanced a work order step"
+        },
+        {
+          "name": "apps:museum-flow:bump_zone",
+          "description": "Bumped a zone's current count"
+        },
+        {
+          "name": "apps:museum-flow:update_thresholds",
+          "description": "Adjusted zone thresholds"
+        },
+        {
+          "name": "apps:museum-flow:view_overview",
+          "description": "Started audit on overview page"
+        },
+        {
+          "name": "apps:museum-flow:create_todo",
+          "description": "Created critical todo with audit findings"
+        },
+        {
+          "name": "apps:museum-flow:add_rectification",
+          "description": "Added rectification from audit"
+        }
+      ]
+    }
+  }
+}

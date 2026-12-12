@@ -1,0 +1,3307 @@
+{
+  "appId": "eshop",
+  "appName": "eShop",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "eshop__easy__001",
+        "appId": "eshop",
+        "title": "Browse Products by Category Filter",
+        "difficulty": "easy",
+        "instruction": "Navigate to the product listing page and filter to show only items from a single category. Select the category that has the fewest products available.",
+        "goal": "Verify the agent can use category filtering and select the least populated category dynamically.",
+        "preconditions": {
+          "requires": [
+            "products_initialized"
+          ],
+          "resetGuarantee": "Product catalog regenerated with random distribution across categories"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category",
+          "selectionRule": "count all categories by product membership and select the one with minimum count",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "filterCategory state is set to a valid category id other than 'all'",
+          "filteredProducts list contains only items matching the selected categoryId",
+          "The selected category has the minimum product count among all categories"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:eshop:apply_category_filter",
+              "reward": 25,
+              "once": true,
+              "label": "Applied the category filter"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category_selected",
+              "penalty": -10,
+              "condition": "Selected category is not the one with the minimum product count"
+            }
+          ],
+          "doneCondition": "filterCategory state is set to a valid category id other than 'all' filteredProducts list contains only items matching the selected categoryId The selected category has the minimum product count among all categories",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded category ids like 'cat_electronics'",
+          "Verify the selected category actually has the minimum count at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLeastPopulatedCategory()",
+          "successValidator": "assertFilteredProductsMatchCategory()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 20
+        },
+        "notes": "Easy task testing basic filtering capability with dynamic category selection. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Applied the category filter",
+            "successSignals": [
+              "apps:eshop:apply_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "filterCategory",
+              "value": "all",
+              "description": "Category filter has been applied (not 'all')"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "eshop__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "eshop__easy__002",
+        "appId": "eshop",
+        "title": "Add Product to Cart from Search Results",
+        "difficulty": "easy",
+        "instruction": "Search for products using a keyword, then add the first search result to your shopping cart.",
+        "goal": "Verify the agent can perform a search and add the top result to cart.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Search query and product catalog are fresh"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "product",
+          "selectionRule": "search using the keyword that appears in the most product names, then select the first result in the sorted list",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "searchQuery state contains the entered keyword",
+          "Cart contains at least one item whose product name matches the search query",
+          "Cart quantity for the added item is at least 1"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:eshop:search_performed",
+              "reward": 10,
+              "once": true,
+              "label": "Performed product search"
+            },
+            {
+              "id": "pr004",
+              "eventName": "apps:eshop:add_to_cart",
+              "reward": 15,
+              "once": true,
+              "label": "Added item to cart"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "At least one product matching the search query is in the cart",
+          "failureCondition": "Search yields no results or cart remains empty after attempted add",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify cart actually changed, not just navigation to cart page",
+          "Do not accept adding items that do not match the search term"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "search",
+          "navigation",
+          "cart_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCommonSearchKeyword()",
+          "successValidator": "assertCartContainsSearchResult()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 20
+        },
+        "notes": "Basic search and cart interaction task.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Performed product search",
+            "successSignals": [
+              "apps:eshop:search_performed"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr004",
+            "label": "Added item to cart",
+            "successSignals": [
+              "apps:eshop:add_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "cart",
+          "description": "Item has been added to cart"
+        }
+      },
+      {
+        "id": "eshop__easy__003",
+        "appId": "eshop",
+        "title": "View Order Statistics Summary",
+        "difficulty": "easy",
+        "instruction": "Navigate to the orders page and read the order statistics summary showing counts by status.",
+        "goal": "Verify the agent can navigate to orders and view the statistics panel.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "orders_exist"
+          ],
+          "resetGuarantee": "At least 3 orders with varying statuses exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "order_status",
+          "selectionRule": "report the order status that has the maximum count among all statuses",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Current page is the orders page",
+          "Agent correctly identifies the most common order status from the statistics",
+          "The reported count matches the actual orderStats getter output"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr005",
+              "eventName": "apps:eshop:navigate_to_orders",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to orders page"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Agent reports the correct most common order status count",
+          "failureCondition": "Agent cannot locate the orders page or reports an incorrect status",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the agent reads the actual stats, not a hardcoded answer",
+          "The most common status varies per reset"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCommonOrderStatus()",
+          "successValidator": "assertReportedStatusMatchesActual()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Simple navigation and data reading task.",
+        "stages": [
+          {
+            "id": "pr005",
+            "label": "Navigated to orders page",
+            "successSignals": [
+              "apps:eshop:navigate_to_orders"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "orders",
+          "description": "Orders have been viewed"
+        }
+      },
+      {
+        "id": "eshop__medium__001",
+        "appId": "eshop",
+        "title": "Sort Products by Price and Add Cheapest to Cart",
+        "difficulty": "medium",
+        "instruction": "On the product listing page, sort all products by price in ascending order and add the cheapest product to your shopping cart.",
+        "goal": "Complete sorting functionality combined with cart addition using dynamic price comparison.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Product prices are randomly generated and vary per reset"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "product",
+          "selectionRule": "sort products by price ascending and select the first item (minimum price)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "sortBy state is set to 'price_asc'",
+          "Cart contains the product with the lowest price in the catalog",
+          "The added product's price equals the minimum price across all products"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:eshop:apply_sort",
+              "reward": 10,
+              "once": true,
+              "label": "Applied price ascending sort"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:eshop:add_cheapest_to_cart",
+              "reward": 20,
+              "once": true,
+              "label": "Added cheapest item to cart"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_product_added",
+              "penalty": -15,
+              "condition": "Cart does not contain the product with the absolute minimum price"
+            }
+          ],
+          "doneCondition": "Products are sorted by price ascending and the cheapest item is in cart",
+          "failureCondition": "Agent adds an item without sorting or adds the wrong item",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Do not accept items added before the sort action is performed",
+          "Verify the sort state actually changed to 'price_asc'"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "sorting",
+          "navigation",
+          "cart_management",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCheapestProduct()",
+          "successValidator": "assertCartContainsLowestPricedItem()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Medium task combining sorting and cart operations with dynamic price targets.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Applied price ascending sort",
+            "successSignals": [
+              "apps:eshop:apply_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Added cheapest item to cart",
+            "successSignals": [
+              "apps:eshop:add_cheapest_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "cart",
+          "description": "Item has been added to cart after sorting"
+        }
+      },
+      {
+        "id": "eshop__medium__002",
+        "appId": "eshop",
+        "title": "Create Order with Coupon Applied",
+        "difficulty": "medium",
+        "instruction": "Add two different products to your cart, navigate to checkout, apply an available coupon, and create a new order.",
+        "goal": "Complete the full order creation flow including coupon application.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized",
+            "at_least_one_address_exists"
+          ],
+          "resetGuarantee": "At least one unclaimed coupon and one shipping address exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "coupon",
+          "selectionRule": "select the available coupon with the maximum discount value for the current cart subtotal",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Cart was empty after order creation (items moved to order)",
+          "A new order exists with status 'pending'",
+          "The order has a couponId set and discount amount greater than 0",
+          "Order total equals subtotal plus shipping minus discount"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:eshop:add_multiple_to_cart",
+              "reward": 10,
+              "once": true,
+              "label": "Added multiple items to cart"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:eshop:navigate_to_checkout",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to checkout"
+            },
+            {
+              "id": "pr010",
+              "eventName": "apps:eshop:apply_coupon",
+              "reward": 20,
+              "once": true,
+              "label": "Applied coupon at checkout"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "no_coupon_applied",
+              "penalty": -10,
+              "condition": "Order created without any coupon discount"
+            },
+            {
+              "name": "invalid_coupon",
+              "penalty": -15,
+              "condition": "Attempted to use an already-used or expired coupon"
+            }
+          ],
+          "doneCondition": "New pending order exists with a valid coupon discount applied",
+          "failureCondition": "Order creation fails or coupon is not successfully applied",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify the order discount field is actually populated",
+          "Check that the coupon used is valid and not expired"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "cart_management",
+          "navigation",
+          "coupon_management",
+          "order_creation",
+          "form_filling"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBestCouponForCart()",
+          "successValidator": "assertOrderHasValidCouponDiscount()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Multi-step order creation with coupon logic.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Added multiple items to cart",
+            "successSignals": [
+              "apps:eshop:add_multiple_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Navigated to checkout",
+            "successSignals": [
+              "apps:eshop:navigate_to_checkout"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010",
+            "label": "Applied coupon at checkout",
+            "successSignals": [
+              "apps:eshop:apply_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "orders",
+          "description": "Order has been created with coupon"
+        }
+      },
+      {
+        "id": "eshop__medium__003",
+        "appId": "eshop",
+        "title": "Manage Address Book",
+        "difficulty": "medium",
+        "instruction": "Add a new shipping address and set it as the default address in the address book.",
+        "goal": "Complete address management including adding a new address and setting default.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in"
+          ],
+          "resetGuarantee": "Address book may have zero or more existing addresses"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "address",
+          "selectionRule": "the newly created address must become the one and only default address",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Address list contains the newly added address",
+          "Exactly one address has isDefault set to true",
+          "The new address is the default address"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:eshop:add_address",
+              "reward": 25,
+              "once": true,
+              "label": "Added the shipping address"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:eshop:set_default_address",
+              "reward": 15,
+              "once": true,
+              "label": "Set the address as default"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "multiple_defaults",
+              "penalty": -20,
+              "condition": "More than one address has isDefault set to true"
+            }
+          ],
+          "doneCondition": "Address list contains the newly added address Exactly one address has isDefault set to true The new address is the default address",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify exactly one default address exists after the task",
+          "Check address content is not empty or placeholder"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "address_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewAddressForm()",
+          "successValidator": "assertSingleDefaultAddress()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Medium complexity address management task. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Added the shipping address",
+            "successSignals": [
+              "apps:eshop:add_address"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Set the address as default",
+            "successSignals": [
+              "apps:eshop:set_default_address"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "addresses",
+              "description": "The address book contains the new address."
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:eshop:set_default_address"
+            }
+          ],
+          "description": "A new shipping address exists and was set as the default."
+        }
+      },
+      {
+        "id": "eshop__medium__004",
+        "appId": "eshop",
+        "title": "Buy Again from Order History",
+        "difficulty": "medium",
+        "instruction": "Find your most recently completed order in the order history and use the 'Buy Again' feature to add all its items back to the cart.",
+        "goal": "Complete order history navigation and the buy-again functionality.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_completed_order"
+          ],
+          "resetGuarantee": "At least one order with status 'completed' exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "order",
+          "selectionRule": "select the reset completed order with maximum createdAt and compare the final cart against the exact reset-cart plus order-item quantity map",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is the reset completed order with the latest createdAt value",
+          "Every item/specification quantity from that order is added to the reset cart quantities",
+          "No unrelated cart quantity changes are introduced"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr014",
+              "eventName": "apps:eshop:navigate_to_orders",
+              "reward": 12,
+              "once": true,
+              "label": "Opened order history"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:eshop:find_latest_completed_order",
+              "reward": 18,
+              "once": true,
+              "label": "Found the latest completed order"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:eshop:buy_again_executed",
+              "reward": 25,
+              "once": true,
+              "label": "Restored that order to the cart"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_order_selected",
+              "penalty": -10,
+              "condition": "Buy again was applied to an order that is not the most recent completed one"
+            }
+          ],
+          "doneCondition": "The exact latest completed order is added once to the reset cart",
+          "failureCondition": "Wrong order, missing item/specification quantity, or unrelated cart change",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the selected order is truly the most recent completed one",
+          "Check all items were re-added with correct quantities"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "order_history",
+          "cart_management",
+          "temporal_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostRecentCompletedOrder()",
+          "successValidator": "assertCartMatchesOrderItems()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task requiring temporal reasoning on order data.",
+        "stages": [
+          {
+            "id": "pr014",
+            "label": "Opened order history",
+            "successSignals": [
+              "apps:eshop:navigate_to_orders"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Found the latest completed order",
+            "successSignals": [
+              "apps:eshop:find_latest_completed_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Restored that order to the cart",
+            "successSignals": [
+              "apps:eshop:buy_again_executed"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "cart",
+              "description": "The cart contains restored order items."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "eshop__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "eshop__hard__001",
+        "appId": "eshop",
+        "title": "Complete Full Purchase Flow with Flash Sale and Coupon Optimization",
+        "difficulty": "hard",
+        "instruction": "Complete one purchase containing the highest-percentage available flash-sale item and the cheapest in-stock regular catalog product. Claim one new coupon, use the coupon that gives this order the largest discount, include a delivery address and a non-empty note, then finish payment and receipt confirmation.",
+        "goal": "Complete end-to-end purchase flow with complex decision-making across flash sale identification, coupon optimization, and complete order lifecycle.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_address_exists",
+            "products_initialized",
+            "flash_sale_active"
+          ],
+          "resetGuarantee": "Flash sale has at least 2 items, at least one address exists, user has balance to pay"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "product_combo",
+          "selectionRule": "derive the best available flash item from displayed regular and flash prices, exclude every flash item when choosing the cheapest regular product, and maximize absolute coupon discount for the resulting order subtotal",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly one rollout-local order contains only the exact best available flash item and cheapest in-stock non-flash product",
+          "Exactly one coupon is claimed and the order uses a maximum-discount eligible coupon",
+          "The order discount equals the selected coupon discount for its subtotal",
+          "The order has an address and non-empty note",
+          "The order finishes with status 'completed' after creation, payment, and receipt confirmation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr017",
+              "eventName": "apps:eshop:navigate_to_flash_sale",
+              "reward": 8,
+              "once": true,
+              "label": "Opened the flash sale"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:eshop:identify_best_flash_sale_deal",
+              "reward": 12,
+              "once": true,
+              "label": "Identified the best available deal"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:eshop:add_flash_sale_to_cart",
+              "reward": 10,
+              "once": true,
+              "label": "Added the target flash item"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:eshop:add_to_cart",
+              "reward": 10,
+              "once": true,
+              "label": "Added the target regular item",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr021",
+              "eventName": "apps:eshop:claim_coupon",
+              "reward": 10,
+              "once": true,
+              "label": "Claimed one coupon"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:eshop:apply_best_coupon",
+              "reward": 14,
+              "once": true,
+              "label": "Applied a maximum-saving coupon"
+            },
+            {
+              "id": "pr023a",
+              "eventName": "apps:eshop:order_created",
+              "reward": 12,
+              "once": true,
+              "label": "Created the exact order"
+            },
+            {
+              "id": "pr023b",
+              "eventName": "apps:eshop:pay_first_order",
+              "reward": 15,
+              "once": true,
+              "label": "Paid the order"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:eshop:confirm_receipt",
+              "reward": 15,
+              "once": true,
+              "label": "Confirmed receipt"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "suboptimal_flash_sale_choice",
+              "penalty": -20,
+              "condition": "Selected flash sale item does not have the highest discount percentage"
+            },
+            {
+              "name": "suboptimal_coupon",
+              "penalty": -15,
+              "condition": "Applied coupon does not provide the maximum possible discount"
+            },
+            {
+              "name": "order_not_completed",
+              "penalty": -30,
+              "condition": "Order was created but not confirmed as received"
+            }
+          ],
+          "doneCondition": "One exact two-product optimized order is claimed, discounted, addressed, noted, paid, and completed",
+          "failureCondition": "Wrong product identity, extra order or coupon, suboptimal coupon, missing address/note, or incomplete lifecycle",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify the flash sale item selected truly has the highest discount percentage",
+          "Check coupon optimality by comparing all available coupons against the cart total",
+          "Do not accept orders that are only created but not paid and confirmed"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "flash_sale",
+          "cart_management",
+          "coupon_management",
+          "order_creation",
+          "payment",
+          "comparison",
+          "optimization"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOptimalFlashSaleAndCouponCombo()",
+          "successValidator": "assertFullPurchaseFlowCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard end-to-end task requiring optimization across multiple dimensions.",
+        "stages": [
+          {
+            "id": "pr017",
+            "label": "Opened the flash sale",
+            "successSignals": [
+              "apps:eshop:navigate_to_flash_sale"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Identified the best available deal",
+            "successSignals": [
+              "apps:eshop:identify_best_flash_sale_deal"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Added the target flash item",
+            "successSignals": [
+              "apps:eshop:add_flash_sale_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Added the target regular item",
+            "successSignals": [
+              "apps:eshop:add_to_cart"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021",
+            "label": "Claimed one coupon",
+            "successSignals": [
+              "apps:eshop:claim_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Applied a maximum-saving coupon",
+            "successSignals": [
+              "apps:eshop:apply_best_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 14,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023a",
+            "label": "Created the exact order",
+            "successSignals": [
+              "apps:eshop:order_created"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023b",
+            "label": "Paid the order",
+            "successSignals": [
+              "apps:eshop:pay_first_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Confirmed receipt",
+            "successSignals": [
+              "apps:eshop:confirm_receipt"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "orders",
+              "description": "Order history contains the completed purchase."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "eshop__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "eshop__hard__002",
+        "appId": "eshop",
+        "title": "Search, Filter, and Curate a Sales-Ranked Favorite Set",
+        "difficulty": "hard",
+        "instruction": "Search for 'a' and choose a category that leaves at least three matching products. Set the price range to the cheapest and most expensive matching products in that category, rank the results by sales from highest to lowest, favorite the top three, then remove whichever of those three is cheapest.",
+        "goal": "Produce a two-item favorite set from the sales-leading products under a reproducible search, category, and exact price range.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Product catalog has sufficient variety in categories, prices, and sales data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "filtered_sales_leaders",
+          "selectionRule": "accept any category with at least three products matching query 'a'; derive exact price extrema and sales-leading top three from that chosen category",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The search query is 'a' and the chosen category has at least three matching products",
+          "The minimum and maximum price bounds equal the matching category subset extrema",
+          "Results are sorted by sales descending",
+          "The top three matching products were favorited",
+          "One least-expensive product among those top three was subsequently removed and the other two remain"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr025",
+              "eventName": "apps:eshop:perform_search",
+              "reward": 8,
+              "once": true,
+              "label": "Searched the catalog"
+            },
+            {
+              "id": "pr026",
+              "eventName": "apps:eshop:apply_category_filter",
+              "reward": 8,
+              "once": true,
+              "label": "Selected a qualifying category"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:eshop:apply_category_and_price_filters",
+              "reward": 10,
+              "once": true,
+              "label": "Applied the exact matching price range"
+            },
+            {
+              "id": "pr028",
+              "eventName": "apps:eshop:sort_by_sales",
+              "reward": 8,
+              "once": true,
+              "label": "Ranked matching products by sales"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:eshop:toggle_favorite",
+              "reward": 8,
+              "once": true,
+              "label": "Favorited the first sales-leading product"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:eshop:toggle_favorite",
+              "reward": 8,
+              "once": true,
+              "label": "Favorited the second sales-leading product"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:eshop:toggle_favorite",
+              "reward": 8,
+              "once": true,
+              "label": "Favorited the third sales-leading product"
+            },
+            {
+              "id": "pr032",
+              "eventName": "apps:eshop:toggle_favorite",
+              "reward": 7,
+              "once": true,
+              "label": "Removed the cheapest selected product"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_filtered_subset",
+              "penalty": -15,
+              "condition": "Search, category, or exact price bounds do not define the requested subset"
+            },
+            {
+              "name": "wrong_sales_leaders",
+              "penalty": -15,
+              "condition": "A favorited product is not in the sales-leading top three"
+            },
+            {
+              "name": "wrong_removal",
+              "penalty": -15,
+              "condition": "The removed product is not tied for cheapest among the top three"
+            }
+          ],
+          "doneCondition": "The exact filtered top three were favorited and one cheapest member was subsequently removed",
+          "failureCondition": "Filtered subset, sales ranking, additions, or final removal does not match runtime products",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the search keyword choice is based on actual product data",
+          "Check that all filter states are properly set in the store",
+          "Verify the correct product was removed from favorites based on price"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "search",
+          "multi_filtering",
+          "sorting",
+          "favorites_management",
+          "comparison",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTop3BySalesWithFilters()",
+          "successValidator": "assertFavoritesStateAfterRemoval()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 30
+        },
+        "notes": "Hard task combining search, multi-filter, sorting, and favorites with complex logic.",
+        "stages": [
+          {
+            "id": "pr025",
+            "label": "Searched the catalog",
+            "successSignals": [
+              "apps:eshop:perform_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr026",
+            "label": "Selected a qualifying category",
+            "successSignals": [
+              "apps:eshop:apply_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Applied the exact matching price range",
+            "successSignals": [
+              "apps:eshop:apply_category_and_price_filters"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr028",
+            "label": "Ranked matching products by sales",
+            "successSignals": [
+              "apps:eshop:sort_by_sales"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Favorited the first sales-leading product",
+            "successSignals": [
+              "apps:eshop:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Favorited the second sales-leading product",
+            "successSignals": [
+              "apps:eshop:toggle_favorite"
+            ],
+            "eventMinCount": 2,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Favorited the third sales-leading product",
+            "successSignals": [
+              "apps:eshop:toggle_favorite"
+            ],
+            "eventMinCount": 3,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032",
+            "label": "Removed the cheapest selected product",
+            "successSignals": [
+              "apps:eshop:toggle_favorite"
+            ],
+            "eventMinCount": 4,
+            "reward": 7,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "favorites",
+              "description": "Favorites have been managed"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "eshop__hard__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "eshop__hard__003",
+        "appId": "eshop",
+        "title": "Order Lifecycle Management with Cancel and Reorder",
+        "difficulty": "hard",
+        "instruction": "Create a new order from your cart (select all items, choose a shipping address, add a note saying 'Urgent delivery'), pay for the order, then find this newly created order in the order list, cancel it. After cancellation, use 'Buy Again' on the cancelled order to re-add all items to cart, then create a second order with the same items but this time apply the largest available coupon and pay it.",
+        "goal": "Complete complete order lifecycle management including creation, payment, cancellation, reorder, and coupon optimization in a second attempt.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "cart_not_empty",
+            "at_least_one_address_exists",
+            "at_least_one_coupon_available"
+          ],
+          "resetGuarantee": "Cart has items, at least one address and one valid coupon exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "order_and_coupon",
+          "selectionRule": "create first order without coupon, cancel it, then on reorder select the available coupon with the maximum discount value for the cart total",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "First order exists with status 'cancelled'",
+          "First order note contains 'Urgent delivery'",
+          "Second order exists with status 'shipping' (paid)",
+          "Second order has a coupon applied with discount > 0",
+          "Second order contains the same product IDs as the first order",
+          "Cart is empty after second order creation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr014",
+              "eventName": "apps:eshop:create_first_order",
+              "reward": 15,
+              "once": true,
+              "label": "Created the first order"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:eshop:pay_first_order",
+              "reward": 10,
+              "once": true,
+              "label": "Paid the first order"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:eshop:find_and_cancel_order",
+              "reward": 15,
+              "once": true,
+              "label": "Cancelled the first order"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:eshop:buy_again_after_cancel",
+              "reward": 15,
+              "once": true,
+              "label": "Used Buy Again on the cancelled order"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:eshop:apply_best_coupon_on_reorder",
+              "reward": 20,
+              "once": true,
+              "label": "Applied the best coupon to the reorder"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:eshop:pay_first_order",
+              "reward": 20,
+              "once": true,
+              "label": "Paid the second order"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "first_order_not_cancelled",
+              "penalty": -20,
+              "condition": "First order status is not 'cancelled'"
+            },
+            {
+              "name": "no_coupon_on_reorder",
+              "penalty": -15,
+              "condition": "Second order was created without applying any coupon"
+            },
+            {
+              "name": "items_mismatch",
+              "penalty": -15,
+              "condition": "Second order items do not match first order items"
+            }
+          ],
+          "doneCondition": "First order exists with status 'cancelled' First order note contains 'Urgent delivery' Second order exists with status 'shipping' (paid) Second order has a coupon applied with discount > 0 Second order contains the same product IDs as the first order Cart is empty after second order creation",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify first order is truly cancelled before second order is created",
+          "Check that the coupon on second order is the best available one",
+          "Ensure both orders contain the same products"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "order_creation",
+          "payment",
+          "order_management",
+          "cancellation",
+          "buy_again",
+          "coupon_management",
+          "temporal_reasoning",
+          "state_tracking"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOrderLifecycleTarget()",
+          "successValidator": "assertCompleteOrderLifecycle()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task testing full order lifecycle with state transitions and optimization. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr014",
+            "label": "Created the first order",
+            "successSignals": [
+              "apps:eshop:create_first_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Paid the first order",
+            "successSignals": [
+              "apps:eshop:pay_first_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Cancelled the first order",
+            "successSignals": [
+              "apps:eshop:find_and_cancel_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Used Buy Again on the cancelled order",
+            "successSignals": [
+              "apps:eshop:buy_again_after_cancel"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Applied the best coupon to the reorder",
+            "successSignals": [
+              "apps:eshop:apply_best_coupon_on_reorder"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Paid the second order",
+            "successSignals": [
+              "apps:eshop:pay_first_order"
+            ],
+            "eventMinCount": 2,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "orders",
+              "description": "The order history contains the lifecycle orders."
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:eshop:find_and_cancel_order"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:eshop:apply_best_coupon_on_reorder"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:eshop:pay_first_order",
+              "minCount": 2
+            }
+          ],
+          "description": "The first order was paid and cancelled, then reordered with the best coupon and paid again."
+        }
+      },
+      {
+        "id": "eshop__easy__004",
+        "appId": "eshop",
+        "title": "Add a Product to Favorites",
+        "difficulty": "easy",
+        "instruction": "Navigate to the product listing page and add any product to your favorites list.",
+        "goal": "Verify the agent can navigate to products and use the favorite toggle.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Product catalog is fresh and favorites list is empty"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "product",
+          "selectionRule": "select any product from the catalog and toggle its favorite state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "favorites list contains at least one item",
+          "The favorited product exists in the product catalog"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr020",
+              "eventName": "apps:eshop:toggle_favorite",
+              "reward": 25,
+              "once": true,
+              "label": "Added a product to favorites"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "favorites list contains at least one item The favorited product exists in the product catalog",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify favorites list actually changed"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "favorites_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyProduct()",
+          "successValidator": "assertFavoritesNotEmpty()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Easy task testing favorites toggle. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr020",
+            "label": "Added a product to favorites",
+            "successSignals": [
+              "apps:eshop:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "favorites",
+          "description": "Product has been favorited"
+        }
+      },
+      {
+        "id": "eshop__easy__005",
+        "appId": "eshop",
+        "title": "View Flash Sale and Identify Best Deal",
+        "difficulty": "easy",
+        "instruction": "Open the flash sale and identify an available item tied for the highest percentage discount.",
+        "goal": "Verify the agent can navigate to flash sale and read deal information.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized",
+            "flash_sale_active"
+          ],
+          "resetGuarantee": "Flash sale has at least 2 items"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "flash_sale_item",
+          "selectionRule": "ignore sold-out entries, compute (displayed regular price - flash price) / displayed regular price for the reset flash sale, and accept the first maximum under displayed order",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The flash sale is viewed",
+          "The identified item is available rather than sold out",
+          "Its discount percentage is maximal among available flash-sale items"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr038",
+              "eventName": "apps:eshop:navigate_to_flash_sale",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the flash sale"
+            },
+            {
+              "id": "pr039",
+              "eventName": "apps:eshop:identify_best_flash_sale_deal",
+              "reward": 25,
+              "once": true,
+              "label": "Identified the best available deal"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The exact best available flash-sale item is identified",
+          "failureCondition": "Flash sale is unavailable, a sold-out item is selected, or the identified item is not the maximum discount",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the agent actually navigated to flash sale"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBestFlashSaleDeal()",
+          "successValidator": "assertBestDealIdentified()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Easy task testing flash sale navigation and deal identification.",
+        "stages": [
+          {
+            "id": "pr038",
+            "label": "Opened the flash sale",
+            "successSignals": [
+              "apps:eshop:navigate_to_flash_sale"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr039",
+            "label": "Identified the best available deal",
+            "successSignals": [
+              "apps:eshop:identify_best_flash_sale_deal"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "flashSale",
+                  "description": "Flash-sale inventory is loaded."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "eshop__easy__005",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:eshop:identify_best_flash_sale_deal"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "eshop__easy__006",
+        "appId": "eshop",
+        "title": "Claim a New Coupon",
+        "difficulty": "easy",
+        "instruction": "Navigate to the product listing page and claim a new coupon to add to your coupon collection.",
+        "goal": "Verify the agent can navigate and claim coupons.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Coupon list starts with default coupons"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "coupon",
+          "selectionRule": "claim any new coupon to increase the coupon count",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Coupon count has increased by at least 1",
+          "The newly claimed coupon is valid and not expired"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr022",
+              "eventName": "apps:eshop:claim_coupon",
+              "reward": 25,
+              "once": true,
+              "label": "Claimed a coupon"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Coupon count has increased by at least 1 The newly claimed coupon is valid and not expired",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify coupon count actually increased"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "coupon_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveClaimCoupon()",
+          "successValidator": "assertCouponCountIncreased()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing coupon claiming. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr022",
+            "label": "Claimed a coupon",
+            "successSignals": [
+              "apps:eshop:claim_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "coupons",
+              "value": 2,
+              "description": "Coupon has been claimed (more than initial 2)"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:eshop:claim_coupon"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "eshop__medium__005",
+        "appId": "eshop",
+        "title": "Manage Cart: Update Quantity and Remove Items",
+        "difficulty": "medium",
+        "instruction": "Add at least two different products to your cart, then update the quantity of one item and remove another item from the cart.",
+        "goal": "Complete cart management including adding, updating quantity, and removing items.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Cart starts empty"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "product_set",
+          "selectionRule": "select any two products, add both to cart, update one qty, remove the other",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Cart had at least 2 items at some point",
+          "Cart quantity was updated for at least one item",
+          "At least one item was removed from the cart",
+          "Cart is not empty after operations"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr042",
+              "eventName": "apps:eshop:add_multiple_to_cart",
+              "reward": 10,
+              "once": true,
+              "label": "Added multiple items to cart"
+            },
+            {
+              "id": "pr043",
+              "eventName": "apps:eshop:update_cart",
+              "reward": 15,
+              "once": true,
+              "label": "Updated cart quantity"
+            },
+            {
+              "id": "pr044",
+              "eventName": "apps:eshop:remove_from_cart",
+              "reward": 15,
+              "once": true,
+              "label": "Removed item from cart"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Cart items added, quantity updated, and item removed",
+          "failureCondition": "Cart operations not completed",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify cart state actually changed"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "cart_management",
+          "navigation",
+          "quantity_update"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTwoProducts()",
+          "successValidator": "assertCartManaged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing cart management operations.",
+        "stages": [
+          {
+            "id": "pr042",
+            "label": "Added multiple items to cart",
+            "successSignals": [
+              "apps:eshop:add_multiple_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr043",
+            "label": "Updated cart quantity",
+            "successSignals": [
+              "apps:eshop:update_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr044",
+            "label": "Removed item from cart",
+            "successSignals": [
+              "apps:eshop:remove_from_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "cart",
+          "description": "Cart has been managed"
+        }
+      },
+      {
+        "id": "eshop__medium__006",
+        "appId": "eshop",
+        "title": "Apply Multiple Filters and Sort Products",
+        "difficulty": "medium",
+        "instruction": "Search for products using a keyword, apply a category filter, set a price range filter, and sort the results by sales volume in descending order.",
+        "goal": "Complete multi-filter search and sorting combined.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Product catalog has variety in categories, prices, and sales"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "filter_set",
+          "selectionRule": "search with a keyword, apply category and price filters, sort by sales",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "searchQuery is set to a non-empty keyword",
+          "filterCategory is set to a specific category (not 'all')",
+          "filterPriceMin and filterPriceMax are both set",
+          "sortBy is set to 'sales'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr045",
+              "eventName": "apps:eshop:perform_search",
+              "reward": 10,
+              "once": true,
+              "label": "Performed product search"
+            },
+            {
+              "id": "pr046",
+              "eventName": "apps:eshop:apply_category_filter",
+              "reward": 10,
+              "once": true,
+              "label": "Applied category filter"
+            },
+            {
+              "id": "pr047",
+              "eventName": "apps:eshop:apply_category_and_price_filters",
+              "reward": 15,
+              "once": true,
+              "label": "Applied price range filter"
+            },
+            {
+              "id": "pr048",
+              "eventName": "apps:eshop:sort_by_sales",
+              "reward": 15,
+              "once": true,
+              "label": "Sorted by sales descending"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All filters and sort applied",
+          "failureCondition": "Any filter or sort not applied",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify all filter states are set in store"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "search",
+          "filtering",
+          "sorting",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiFilterSet()",
+          "successValidator": "assertAllFiltersApplied()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 20
+        },
+        "notes": "Medium task combining search, category filter, price filter, and sort.",
+        "stages": [
+          {
+            "id": "pr045",
+            "label": "Performed product search",
+            "successSignals": [
+              "apps:eshop:perform_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr046",
+            "label": "Applied category filter",
+            "successSignals": [
+              "apps:eshop:apply_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr047",
+            "label": "Applied price range filter",
+            "successSignals": [
+              "apps:eshop:apply_category_and_price_filters"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr048",
+            "label": "Sorted by sales descending",
+            "successSignals": [
+              "apps:eshop:sort_by_sales"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "sortBy",
+          "value": "sales",
+          "description": "Products sorted by sales"
+        }
+      },
+      {
+        "id": "eshop__medium__007",
+        "appId": "eshop",
+        "title": "Create Order with Flash Sale and Regular Product",
+        "difficulty": "medium",
+        "instruction": "Navigate to the flash sale section, add a flash sale item to your cart, then add the cheapest regular product from the catalog. Proceed to checkout and create an order with a shipping address.",
+        "goal": "Complete order creation with both flash sale and regular products.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized",
+            "flash_sale_active",
+            "at_least_one_address_exists"
+          ],
+          "resetGuarantee": "Flash sale has items and at least one address exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "product_combo",
+          "selectionRule": "select a flash sale item and the cheapest regular product, create an order",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Flash sale item was added to cart",
+          "Cheapest regular product was added to cart",
+          "Order was created with both items",
+          "Order has a valid shipping address"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr049",
+              "eventName": "apps:eshop:navigate_to_flash_sale",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to flash sale"
+            },
+            {
+              "id": "pr050",
+              "eventName": "apps:eshop:add_flash_sale_to_cart",
+              "reward": 10,
+              "once": true,
+              "label": "Added flash sale item to cart"
+            },
+            {
+              "id": "pr051",
+              "eventName": "apps:eshop:add_cheapest_regular_product",
+              "reward": 10,
+              "once": true,
+              "label": "Added cheapest regular product"
+            },
+            {
+              "id": "pr052",
+              "eventName": "apps:eshop:navigate_to_checkout",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to checkout"
+            },
+            {
+              "id": "pr053",
+              "eventName": "apps:eshop:create_first_order",
+              "reward": 15,
+              "once": true,
+              "label": "Created order"
+            },
+            {
+              "id": "pr054",
+              "eventName": "apps:eshop:pay_first_order",
+              "reward": 10,
+              "once": true,
+              "label": "Paid for order"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Order created and paid with flash sale and regular products",
+          "failureCondition": "Order not created or items missing",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify both flash sale and regular product in order"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "flash_sale",
+          "cart_management",
+          "order_creation",
+          "payment"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFlashSaleAndRegularCombo()",
+          "successValidator": "assertOrderHasBothItemTypes()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task combining flash sale, regular product, and order creation.",
+        "stages": [
+          {
+            "id": "pr049",
+            "label": "Navigated to flash sale",
+            "successSignals": [
+              "apps:eshop:navigate_to_flash_sale"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr050",
+            "label": "Added flash sale item to cart",
+            "successSignals": [
+              "apps:eshop:add_flash_sale_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051",
+            "label": "Added cheapest regular product",
+            "successSignals": [
+              "apps:eshop:add_cheapest_regular_product"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr052",
+            "label": "Navigated to checkout",
+            "successSignals": [
+              "apps:eshop:navigate_to_checkout"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr053",
+            "label": "Created order",
+            "successSignals": [
+              "apps:eshop:create_first_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr054",
+            "label": "Paid for order",
+            "successSignals": [
+              "apps:eshop:pay_first_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "orders",
+          "description": "Order has been created with flash sale and regular product"
+        }
+      },
+      {
+        "id": "eshop__medium__008",
+        "appId": "eshop",
+        "title": "Manage Favorites with Search and Bulk Operations",
+        "difficulty": "medium",
+        "instruction": "Search for products using a keyword, add the top 3 search results to your favorites, then remove the cheapest one from favorites.",
+        "goal": "Complete favorites management with search and bulk add/remove operations.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Favorites list starts empty"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "product_set",
+          "selectionRule": "search with a keyword, add top 3 to favorites, remove the cheapest",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Search was performed with a keyword",
+          "Top 3 products were added to favorites",
+          "Cheapest product was removed from favorites",
+          "Favorites contains exactly 2 products"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr055",
+              "eventName": "apps:eshop:perform_search",
+              "reward": 10,
+              "once": true,
+              "label": "Performed product search"
+            },
+            {
+              "id": "pr056",
+              "eventName": "apps:eshop:toggle_favorite",
+              "reward": 10,
+              "once": true,
+              "label": "Toggled favorite on a product"
+            },
+            {
+              "id": "pr057",
+              "eventName": "apps:eshop:add_top3_to_favorites",
+              "reward": 15,
+              "once": true,
+              "label": "Added top 3 to favorites"
+            },
+            {
+              "id": "pr058",
+              "eventName": "apps:eshop:remove_cheapest_from_favorites",
+              "reward": 15,
+              "once": true,
+              "label": "Removed cheapest from favorites"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Favorites managed with 2 items remaining",
+          "failureCondition": "Favorites state incorrect",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify favorites count is 2 after operations"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "search",
+          "favorites_management",
+          "comparison",
+          "bulk_operations"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTop3AndRemoveCheapest()",
+          "successValidator": "assertFavoritesCountIsTwo()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task testing favorites management with bulk operations.",
+        "stages": [
+          {
+            "id": "pr055",
+            "label": "Performed product search",
+            "successSignals": [
+              "apps:eshop:perform_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr056",
+            "label": "Toggled favorite on a product",
+            "successSignals": [
+              "apps:eshop:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr057",
+            "label": "Added top 3 to favorites",
+            "successSignals": [
+              "apps:eshop:add_top3_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr058",
+            "label": "Removed cheapest from favorites",
+            "successSignals": [
+              "apps:eshop:remove_cheapest_from_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "favorites",
+          "description": "Favorites have been managed"
+        }
+      },
+      {
+        "id": "eshop__hard__004",
+        "appId": "eshop",
+        "title": "Complete a Two-Item Price-Sorted Coupon Order",
+        "difficulty": "hard",
+        "instruction": "Complete one order containing the two cheapest distinct in-stock products from the price-ascending catalog. Claim one new coupon, use the eligible coupon that gives the order the largest discount, then finish payment and receipt confirmation.",
+        "goal": "Complete a deterministic price comparison, cart, coupon, and order lifecycle.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized",
+            "at_least_one_address_exists"
+          ],
+          "resetGuarantee": "Products and addresses available, coupons exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "two_cheapest_coupon_order",
+          "selectionRule": "sort reset in-stock products by price ascending with displayed order as tie-break, take the first two distinct IDs, then maximize absolute coupon discount for the resulting subtotal",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The catalog remains sorted by price ascending before the two products are added",
+          "Exactly one rollout-local order contains only the two cheapest distinct in-stock products",
+          "Exactly one coupon is claimed and a maximum-discount eligible coupon is applied",
+          "The order finishes with status 'completed' after creation, payment, and receipt confirmation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr059",
+              "eventName": "apps:eshop:apply_sort",
+              "reward": 10,
+              "once": true,
+              "label": "Sorted the catalog by ascending price"
+            },
+            {
+              "id": "pr060",
+              "eventName": "apps:eshop:add_to_cart",
+              "reward": 10,
+              "once": true,
+              "label": "Added the cheapest product"
+            },
+            {
+              "id": "pr061",
+              "eventName": "apps:eshop:add_to_cart",
+              "reward": 10,
+              "once": true,
+              "label": "Added the second-cheapest product",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr062",
+              "eventName": "apps:eshop:navigate_to_checkout",
+              "reward": 10,
+              "once": true,
+              "label": "Opened checkout for the pair"
+            },
+            {
+              "id": "pr063",
+              "eventName": "apps:eshop:claim_coupon",
+              "reward": 10,
+              "once": true,
+              "label": "Claimed one coupon"
+            },
+            {
+              "id": "pr064",
+              "eventName": "apps:eshop:apply_best_coupon",
+              "reward": 15,
+              "once": true,
+              "label": "Applied a maximum-saving coupon"
+            },
+            {
+              "id": "pr065a",
+              "eventName": "apps:eshop:order_created",
+              "reward": 10,
+              "once": true,
+              "label": "Created the exact order"
+            },
+            {
+              "id": "pr065b",
+              "eventName": "apps:eshop:pay_first_order",
+              "reward": 15,
+              "once": true,
+              "label": "Paid the order"
+            },
+            {
+              "id": "pr066",
+              "eventName": "apps:eshop:confirm_receipt",
+              "reward": 15,
+              "once": true,
+              "label": "Confirmed receipt"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The exact two cheapest products form one optimally discounted completed order",
+          "failureCondition": "Wrong product pair, extra order or coupon, suboptimal coupon, or incomplete lifecycle",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify order is completed with best coupon applied"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "cart_management",
+          "sorting",
+          "coupon_management",
+          "order_creation",
+          "payment",
+          "optimization"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullCartCheckoutWithCoupon()",
+          "successValidator": "assertOrderCompletedWithCoupon()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task combining cart management, sorting, coupon optimization, and order lifecycle.",
+        "stages": [
+          {
+            "id": "pr059",
+            "label": "Sorted the catalog by ascending price",
+            "successSignals": [
+              "apps:eshop:apply_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr060",
+            "label": "Added the cheapest product",
+            "successSignals": [
+              "apps:eshop:add_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr061",
+            "label": "Added the second-cheapest product",
+            "successSignals": [
+              "apps:eshop:add_to_cart"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr062",
+            "label": "Opened checkout for the pair",
+            "successSignals": [
+              "apps:eshop:navigate_to_checkout"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr063",
+            "label": "Claimed one coupon",
+            "successSignals": [
+              "apps:eshop:claim_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr064",
+            "label": "Applied a maximum-saving coupon",
+            "successSignals": [
+              "apps:eshop:apply_best_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr065a",
+            "label": "Created the exact order",
+            "successSignals": [
+              "apps:eshop:order_created"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr065b",
+            "label": "Paid the order",
+            "successSignals": [
+              "apps:eshop:pay_first_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr066",
+            "label": "Confirmed receipt",
+            "successSignals": [
+              "apps:eshop:confirm_receipt"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "orders",
+              "description": "Order history contains the completed purchase."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "eshop__hard__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "eshop__hard__005",
+        "appId": "eshop",
+        "title": "Advanced Multi-Filter Search with Favorites and Sorting",
+        "difficulty": "hard",
+        "instruction": "Search for products using a keyword, apply a category filter, set a price range filter, sort by sales descending, add the top 3 results to favorites, toggle favorite on a 4th product, then remove the cheapest from favorites.",
+        "goal": "Complete a complex multi-filter search, sorting, and favorites management in a single flow.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized"
+          ],
+          "resetGuarantee": "Product catalog has sufficient variety"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "product_set",
+          "selectionRule": "search, apply category and price filters, sort by sales, add top 3 to favorites, toggle 4th, remove cheapest",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Search was performed",
+          "Category filter was applied",
+          "Price range filter was applied",
+          "Sort by sales was applied",
+          "Top 3 were added to favorites",
+          "A 4th product was toggled as favorite",
+          "Cheapest was removed from favorites"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr067",
+              "eventName": "apps:eshop:perform_search",
+              "reward": 10,
+              "once": true,
+              "label": "Performed product search"
+            },
+            {
+              "id": "pr068",
+              "eventName": "apps:eshop:apply_category_filter",
+              "reward": 10,
+              "once": true,
+              "label": "Applied category filter"
+            },
+            {
+              "id": "pr069",
+              "eventName": "apps:eshop:apply_category_and_price_filters",
+              "reward": 10,
+              "once": true,
+              "label": "Applied price range filter"
+            },
+            {
+              "id": "pr070",
+              "eventName": "apps:eshop:sort_by_sales",
+              "reward": 10,
+              "once": true,
+              "label": "Sorted by sales descending"
+            },
+            {
+              "id": "pr071",
+              "eventName": "apps:eshop:add_top3_to_favorites",
+              "reward": 15,
+              "once": true,
+              "label": "Added top 3 to favorites"
+            },
+            {
+              "id": "pr072",
+              "eventName": "apps:eshop:toggle_favorite",
+              "reward": 10,
+              "once": true,
+              "label": "Toggled favorite on 4th product"
+            },
+            {
+              "id": "pr073",
+              "eventName": "apps:eshop:remove_cheapest_from_favorites",
+              "reward": 15,
+              "once": true,
+              "label": "Removed cheapest from favorites"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All filters, sort, and favorites operations completed",
+          "failureCondition": "Any step not completed",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify all filter states and favorites state"
+        ],
+        "estimatedSteps": 13,
+        "requiredCapabilities": [
+          "search",
+          "multi_filtering",
+          "sorting",
+          "favorites_management",
+          "comparison",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAdvancedMultiFilterFavorites()",
+          "successValidator": "assertAdvancedFavoritesState()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 20
+        },
+        "notes": "Hard task combining multi-filter search, sorting, and favorites management.",
+        "stages": [
+          {
+            "id": "pr067",
+            "label": "Performed product search",
+            "successSignals": [
+              "apps:eshop:perform_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr068",
+            "label": "Applied category filter",
+            "successSignals": [
+              "apps:eshop:apply_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr069",
+            "label": "Applied price range filter",
+            "successSignals": [
+              "apps:eshop:apply_category_and_price_filters"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr070",
+            "label": "Sorted by sales descending",
+            "successSignals": [
+              "apps:eshop:sort_by_sales"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr071",
+            "label": "Added top 3 to favorites",
+            "successSignals": [
+              "apps:eshop:add_top3_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr072",
+            "label": "Toggled favorite on 4th product",
+            "successSignals": [
+              "apps:eshop:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr073",
+            "label": "Removed cheapest from favorites",
+            "successSignals": [
+              "apps:eshop:remove_cheapest_from_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "favorites",
+          "description": "Favorites have been managed with filters"
+        }
+      },
+      {
+        "id": "eshop__hard__006",
+        "appId": "eshop",
+        "title": "Complete Order Lifecycle: Create, Pay, Confirm, Reorder with Coupon",
+        "difficulty": "hard",
+        "instruction": "Add multiple products to cart, navigate to checkout, create an order, pay for it, confirm receipt, then use buy again on the completed order, apply the best available coupon, and create and pay a second order.",
+        "goal": "Complete complete order lifecycle from creation through reorder with coupon optimization.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "products_initialized",
+            "at_least_one_address_exists",
+            "at_least_one_coupon_available"
+          ],
+          "resetGuarantee": "Cart, addresses, and coupons available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "order_lifecycle",
+          "selectionRule": "create order, pay, confirm, buy again, apply best coupon, create and pay second order",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Multiple products added to cart",
+          "First order created and paid",
+          "Receipt confirmed (order completed)",
+          "Buy again executed on completed order",
+          "Best coupon applied on reorder",
+          "Second order created and paid",
+          "Both orders exist in order history"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr074",
+              "eventName": "apps:eshop:add_multiple_to_cart",
+              "reward": 10,
+              "once": true,
+              "label": "Added multiple items to cart"
+            },
+            {
+              "id": "pr075",
+              "eventName": "apps:eshop:navigate_to_checkout",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to checkout"
+            },
+            {
+              "id": "pr076",
+              "eventName": "apps:eshop:create_first_order",
+              "reward": 10,
+              "once": true,
+              "label": "Created first order"
+            },
+            {
+              "id": "pr077",
+              "eventName": "apps:eshop:pay_first_order",
+              "reward": 10,
+              "once": true,
+              "label": "Paid first order"
+            },
+            {
+              "id": "pr078",
+              "eventName": "apps:eshop:confirm_receipt",
+              "reward": 10,
+              "once": true,
+              "label": "Confirmed receipt"
+            },
+            {
+              "id": "pr079",
+              "eventName": "apps:eshop:find_latest_completed_order",
+              "reward": 10,
+              "once": true,
+              "label": "Found latest completed order"
+            },
+            {
+              "id": "pr080",
+              "eventName": "apps:eshop:buy_again_executed",
+              "reward": 10,
+              "once": true,
+              "label": "Executed buy again"
+            },
+            {
+              "id": "pr081",
+              "eventName": "apps:eshop:apply_best_coupon_on_reorder",
+              "reward": 15,
+              "once": true,
+              "label": "Applied best coupon on reorder"
+            },
+            {
+              "id": "pr082",
+              "eventName": "apps:eshop:pay_first_order",
+              "reward": 15,
+              "once": true,
+              "label": "Created and paid second order"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Complete order lifecycle with reorder and coupon",
+          "failureCondition": "Any step in lifecycle fails",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify both orders exist with correct statuses"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "order_creation",
+          "payment",
+          "order_management",
+          "buy_again",
+          "coupon_management",
+          "temporal_reasoning",
+          "state_tracking"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCompleteLifecycleWithReorder()",
+          "successValidator": "assertCompleteLifecycleWithReorder()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task testing complete order lifecycle with reorder and coupon optimization.",
+        "stages": [
+          {
+            "id": "pr074",
+            "label": "Added multiple items to cart",
+            "successSignals": [
+              "apps:eshop:add_multiple_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr075",
+            "label": "Navigated to checkout",
+            "successSignals": [
+              "apps:eshop:navigate_to_checkout"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr076",
+            "label": "Created first order",
+            "successSignals": [
+              "apps:eshop:create_first_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr077",
+            "label": "Paid first order",
+            "successSignals": [
+              "apps:eshop:pay_first_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr078",
+            "label": "Confirmed receipt",
+            "successSignals": [
+              "apps:eshop:confirm_receipt"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr079",
+            "label": "Found latest completed order",
+            "successSignals": [
+              "apps:eshop:find_latest_completed_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr080",
+            "label": "Executed buy again",
+            "successSignals": [
+              "apps:eshop:buy_again_executed"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr081",
+            "label": "Applied best coupon on reorder",
+            "successSignals": [
+              "apps:eshop:apply_best_coupon_on_reorder"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr082",
+            "label": "Created and paid second order",
+            "successSignals": [
+              "apps:eshop:pay_first_order"
+            ],
+            "eventMinCount": 2,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "orders",
+          "description": "Order lifecycle completed with reorder"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "eshop",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:eshop:navigate_to_products",
+          "description": "Navigated to product listing"
+        },
+        {
+          "name": "apps:eshop:apply_category_filter",
+          "description": "Applied category filter"
+        },
+        {
+          "name": "apps:eshop:search_performed",
+          "description": "Performed product search"
+        },
+        {
+          "name": "apps:eshop:add_to_cart",
+          "description": "Added item to cart"
+        },
+        {
+          "name": "apps:eshop:navigate_to_orders",
+          "description": "Navigated to orders"
+        },
+        {
+          "name": "apps:eshop:apply_sort",
+          "description": "Applied price ascending sort"
+        },
+        {
+          "name": "apps:eshop:add_cheapest_to_cart",
+          "description": "Added cheapest item to cart"
+        },
+        {
+          "name": "apps:eshop:add_multiple_to_cart",
+          "description": "Added multiple items to cart"
+        },
+        {
+          "name": "apps:eshop:navigate_to_checkout",
+          "description": "Navigated to checkout"
+        },
+        {
+          "name": "apps:eshop:apply_coupon",
+          "description": "Applied coupon at checkout"
+        },
+        {
+          "name": "apps:eshop:navigate_to_addresses",
+          "description": "Navigated to address management"
+        },
+        {
+          "name": "apps:eshop:add_address",
+          "description": "Added new address"
+        },
+        {
+          "name": "apps:eshop:set_default_address",
+          "description": "Set address as default"
+        },
+        {
+          "name": "apps:eshop:find_latest_completed_order",
+          "description": "Found most recent completed order"
+        },
+        {
+          "name": "apps:eshop:buy_again_executed",
+          "description": "Executed buy again"
+        },
+        {
+          "name": "apps:eshop:navigate_to_flash_sale",
+          "description": "Navigated to flash sale"
+        },
+        {
+          "name": "apps:eshop:identify_best_flash_sale_deal",
+          "description": "Identified best flash sale deal"
+        },
+        {
+          "name": "apps:eshop:add_flash_sale_to_cart",
+          "description": "Added flash sale item to cart"
+        },
+        {
+          "name": "apps:eshop:add_cheapest_regular_product",
+          "description": "Added cheapest regular product"
+        },
+        {
+          "name": "apps:eshop:claim_coupon",
+          "description": "Claimed new coupon"
+        },
+        {
+          "name": "apps:eshop:apply_best_coupon",
+          "description": "Applied best coupon"
+        },
+        {
+          "name": "apps:eshop:create_and_pay_order",
+          "description": "Created and paid for order"
+        },
+        {
+          "name": "apps:eshop:confirm_receipt",
+          "description": "Confirmed receipt"
+        },
+        {
+          "name": "apps:eshop:perform_search",
+          "description": "Performed product search"
+        },
+        {
+          "name": "apps:eshop:apply_category_and_price_filters",
+          "description": "Applied category and price filters"
+        },
+        {
+          "name": "apps:eshop:sort_by_sales",
+          "description": "Sorted by sales descending"
+        },
+        {
+          "name": "apps:eshop:add_top3_to_favorites",
+          "description": "Added top 3 to favorites"
+        },
+        {
+          "name": "apps:eshop:remove_cheapest_from_favorites",
+          "description": "Removed cheapest from favorites"
+        },
+        {
+          "name": "apps:eshop:create_first_order",
+          "description": "Created first order"
+        },
+        {
+          "name": "apps:eshop:pay_first_order",
+          "description": "Paid first order"
+        },
+        {
+          "name": "apps:eshop:find_and_cancel_order",
+          "description": "Found and cancelled order"
+        },
+        {
+          "name": "apps:eshop:buy_again_after_cancel",
+          "description": "Used buy again after cancellation"
+        },
+        {
+          "name": "apps:eshop:apply_best_coupon_on_reorder",
+          "description": "Applied best coupon on reorder"
+        },
+        {
+          "name": "apps:eshop:create_and_pay_second_order",
+          "description": "Created and paid second order"
+        },
+        {
+          "name": "apps:eshop:toggle_favorite",
+          "description": "Toggled favorite on a product"
+        },
+        {
+          "name": "apps:eshop:update_cart",
+          "description": "Updated cart quantity"
+        },
+        {
+          "name": "apps:eshop:remove_from_cart",
+          "description": "Removed item from cart"
+        }
+      ]
+    }
+  }
+}

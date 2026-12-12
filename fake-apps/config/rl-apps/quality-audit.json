@@ -1,0 +1,3404 @@
+{
+  "appId": "quality-audit",
+  "appName": "QualityAudit",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "quality-audit__easy__001",
+        "appId": "quality-audit",
+        "title": "Open a Most Recent Inspection",
+        "difficulty": "easy",
+        "instruction": "Leave open an inspection tied for the most recent inspection date, with its station, batch, inspector, and checklist visible.",
+        "goal": "Resolve and open a most-recent inspection record from the live list.",
+        "preconditions": {
+          "requires": [
+            "inspection_records_exist"
+          ],
+          "resetGuarantee": "At least 3 inspection records exist in the system"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_recent_inspection",
+          "selectionRule": "accept every reset inspection tied for the lexically maximum ISO date and bind the explicit selection to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected inspection is tied for the latest reset inspection date",
+          "The inspection selection event identifies the same record",
+          "Its station, batch, inspector, and checklist remain visible in the detail pane"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:select_inspection",
+              "reward": 45,
+              "once": true,
+              "label": "Opened a most-recent inspection"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_record",
+              "penalty": -30,
+              "condition": "Opened record is not the most recent one"
+            }
+          ],
+          "doneCondition": "A reset-most-recent inspection is explicitly selected and open",
+          "failureCondition": "Wrong inspection date target or missing matching selection event",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Agent must use sorting mechanism, not assume fixed position",
+          "Target record changes dynamically based on data"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "record_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get most recent inspection record ID from inspection list API",
+          "successValidator": "Verify current page URL contains target record ID"
+        },
+        "resetRequirements": {
+          "mustIncludeInspectionRecords": true,
+          "minItems": 3
+        },
+        "notes": "Tests basic navigation and sorting capability in inspection module",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened a most-recent inspection",
+            "successSignals": [
+              "apps:quality-audit:select_inspection"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedInspectionId",
+              "description": "An inspection detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "quality-audit__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "quality-audit__easy__002",
+        "appId": "quality-audit",
+        "title": "Open a Highest-Severity Nonconformity",
+        "difficulty": "easy",
+        "instruction": "Leave open a nonconformity tied for the highest current severity, with its owner, due date, description, and evidence links visible.",
+        "goal": "Resolve and open the highest-severity current nonconformity.",
+        "preconditions": {
+          "requires": [
+            "non_conformance_items_exist"
+          ],
+          "resetGuarantee": "At least 5 non-conformance items with varying severity levels exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "non_conformance_item",
+          "selectionRule": "rank reset severities as Critical > Major > Minor, accept ties, and bind the explicit detail selection to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected nonconformity is tied for maximum reset severity under Critical, Major, Minor ordering",
+          "The nonconformity selection event identifies the same record",
+          "Its owner, due date, description, and evidence links remain visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:select_nc",
+              "reward": 45,
+              "once": true,
+              "label": "Opened a highest-severity nonconformity"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_severity",
+              "penalty": -25,
+              "condition": "Selected item does not have the highest severity"
+            }
+          ],
+          "doneCondition": "A reset-highest-severity nonconformity is explicitly selected and open",
+          "failureCondition": "Wrong severity target or missing matching selection event",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Agent must compare severity levels across all items",
+          "Cannot rely on fixed item IDs or names"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "data_comparison",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Query all non-conformance items and return ID of highest severity item",
+          "successValidator": "Verify opened item's severity equals max severity in dataset"
+        },
+        "resetRequirements": {
+          "mustIncludeNonConformanceItems": true,
+          "minItems": 5
+        },
+        "notes": "Tests filtering and data comparison abilities",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened a highest-severity nonconformity",
+            "successSignals": [
+              "apps:quality-audit:select_nc"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedNcId",
+              "description": "A nonconformity detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "quality-audit__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "quality-audit__easy__003",
+        "appId": "quality-audit",
+        "title": "Check Rectification Progress Summary",
+        "difficulty": "easy",
+        "instruction": "Open corrective-action follow-up, choose a nonconformity whose corrective action is tied for the most incomplete tasks, and advance its earliest-due incomplete task by exactly one status step.",
+        "goal": "Verify the agent can access the rectification dashboard and identify tasks requiring attention based on completion status.",
+        "preconditions": {
+          "requires": [
+            "rectification_tasks_exist"
+          ],
+          "resetGuarantee": "At least 4 rectification tasks with varying completion percentages exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "corrective_action_task",
+          "selectionRule": "accept any corrective action tied for maximum incomplete-task count, select its minimum-due incomplete task, and advance it once",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected corrective action is tied for the largest number of non-completed tasks",
+          "The target task has the earliest due date among its incomplete tasks",
+          "That task advanced exactly one step from Pending to In Progress or from In Progress to Completed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:select_nc",
+              "reward": 30,
+              "once": true,
+              "label": "Selected the target corrective action"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:set_task_status",
+              "reward": 45,
+              "once": true,
+              "label": "Advanced the earliest-due incomplete task"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_task",
+              "penalty": -25,
+              "condition": "Selected task is not the one with lowest completion percentage"
+            }
+          ],
+          "doneCondition": "A maximum-incomplete corrective action was selected and its earliest incomplete task advanced once",
+          "failureCondition": "Wrong corrective action, wrong task, or wrong status transition",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must filter by status before comparing percentages",
+          "Target changes based on current task states"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "data_analysis"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get all in-progress rectification tasks and return ID of task with min completion",
+          "successValidator": "Verify selected task ID matches target resolver result"
+        },
+        "resetRequirements": {
+          "mustIncludeRectificationTasks": true,
+          "minItems": 4
+        },
+        "notes": "Tests ability to analyze task status and prioritize work",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Selected the target corrective action",
+            "successSignals": [
+              "apps:quality-audit:select_nc"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Advanced the earliest-due incomplete task",
+            "successSignals": [
+              "apps:quality-audit:set_task_status"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedNcId",
+              "description": "A corrective-action nonconformity is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "quality-audit__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "quality-audit__medium__001",
+        "appId": "quality-audit",
+        "title": "Create New Inspection Record with Findings",
+        "difficulty": "medium",
+        "instruction": "Create a new inspection record by selecting the inspection type 'Routine Check', fill in all required fields including inspection location, date, inspector name, and add at least two findings with descriptions. Submit the completed record.",
+        "goal": "Verify the agent can complete a multi-step form creation process with multiple data entries and submissions.",
+        "preconditions": {
+          "requires": [
+            "inspection_types_available",
+            "form_template_exists"
+          ],
+          "resetGuarantee": "Inspection form template is available with all required fields"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "inspection_form",
+          "selectionRule": "Select inspection type 'Routine Check' from available types, generate random but valid location and inspector name",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "New inspection record is created successfully",
+          "Record contains correct inspection type 'Routine Check'",
+          "At least two findings are attached to the record",
+          "Submission confirmation is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_create_inspection",
+              "reward": 15,
+              "once": true,
+              "label": "Navigate to create inspection"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:select_inspection_type",
+              "reward": 20,
+              "once": true,
+              "label": "Select inspection type"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:quality-audit:fill_location_field",
+              "reward": 15,
+              "once": true,
+              "label": "Fill location field"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:quality-audit:fill_date_field",
+              "reward": 10,
+              "once": true,
+              "label": "Fill date field"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:quality-audit:fill_inspector_name",
+              "reward": 10,
+              "once": true,
+              "label": "Fill inspector name"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:quality-audit:add_first_finding",
+              "reward": 20,
+              "once": true,
+              "label": "Add first finding"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:quality-audit:add_second_finding",
+              "reward": 20,
+              "once": true,
+              "label": "Add second finding"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:quality-audit:submit_inspection_record",
+              "reward": 30,
+              "once": true,
+              "label": "Submit inspection record"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_required_field",
+              "penalty": -20,
+              "condition": "Any required field is left empty"
+            },
+            {
+              "name": "insufficient_findings",
+              "penalty": -30,
+              "condition": "Less than two findings added"
+            },
+            {
+              "name": "wrong_type",
+              "penalty": -25,
+              "condition": "Wrong inspection type selected"
+            }
+          ],
+          "doneCondition": "Inspection record is successfully submitted with confirmation",
+          "failureCondition": "Form submission fails or validation errors persist after 3 correction attempts",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Agent must fill all required fields, cannot skip any",
+          "Findings must have meaningful descriptions, not placeholder text"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "multi_entry",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A - creation task",
+          "successValidator": "Query created record and verify type, findings count, and all fields populated"
+        },
+        "resetRequirements": {
+          "mustIncludeFormTemplate": true,
+          "minItems": 1
+        },
+        "notes": "Tests form creation with multiple entries - common workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to create inspection",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_create_inspection"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Select inspection type",
+            "successSignals": [
+              "apps:quality-audit:select_inspection_type"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Fill location field",
+            "successSignals": [
+              "apps:quality-audit:fill_location_field"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Fill date field",
+            "successSignals": [
+              "apps:quality-audit:fill_date_field"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Fill inspector name",
+            "successSignals": [
+              "apps:quality-audit:fill_inspector_name"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Add first finding",
+            "successSignals": [
+              "apps:quality-audit:add_first_finding"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Add second finding",
+            "successSignals": [
+              "apps:quality-audit:add_second_finding"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Submit inspection record",
+            "successSignals": [
+              "apps:quality-audit:submit_inspection_record"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Inspection actions have been performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:submit_inspection_record"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__medium__002",
+        "appId": "quality-audit",
+        "title": "Schedule an Evidence Review for the Earliest-Due NC",
+        "difficulty": "medium",
+        "instruction": "For an open nonconformity tied for the earliest due date, add one Pending corrective task named 'Completion evidence review', assigned to its current owner and due on the same date as the nonconformity.",
+        "goal": "Create one exact follow-up task for the most urgent open nonconformity.",
+        "preconditions": {
+          "requires": [
+            "overdue_rectification_items_exist",
+            "evidence_images_available"
+          ],
+          "resetGuarantee": "At least 2 overdue rectification items exist with available evidence images"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "earliest_due_open_nc_followup",
+          "selectionRule": "filter reset nonconformities to non-Closed records with a corrective action, accept minimum ISO due-date ties, and bind one exact new task to the selected target",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected nonconformity is open and tied for the earliest reset due date",
+          "Exactly one new corrective task is named 'Completion evidence review'",
+          "The task owner and due date equal the selected nonconformity owner and due date",
+          "The task remains in 'Pending' status"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:select_nc",
+              "reward": 25,
+              "once": true,
+              "label": "Selected an earliest-due open nonconformity"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:add_corrective_task",
+              "reward": 55,
+              "once": true,
+              "label": "Added the exact evidence-review task"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_item",
+              "penalty": -30,
+              "condition": "Selected item is not the oldest overdue"
+            },
+            {
+              "name": "missing_evidence",
+              "penalty": -20,
+              "condition": "No evidence uploaded"
+            },
+            {
+              "name": "missing_note",
+              "penalty": -15,
+              "condition": "No completion note added"
+            }
+          ],
+          "doneCondition": "Exactly one matching Pending evidence-review task is added to an earliest-due open nonconformity",
+          "failureCondition": "Wrong target, extra task, or mismatched task title, owner, due date, or status",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Must correctly identify oldest overdue by comparing due dates",
+          "Evidence must come from evidence center, not arbitrary upload"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "evidence_upload",
+          "form_completion"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get all overdue items and return ID of item with minimum due_date",
+          "successValidator": "Verify target item status changed to completed with evidence attached"
+        },
+        "resetRequirements": {
+          "mustIncludeOverdueRectifications": true,
+          "mustIncludeEvidenceImages": true,
+          "minItems": 2
+        },
+        "notes": "Tests complete rectification workflow with evidence handling",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Selected an earliest-due open nonconformity",
+            "successSignals": [
+              "apps:quality-audit:select_nc"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Added the exact evidence-review task",
+            "successSignals": [
+              "apps:quality-audit:add_corrective_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "selectedNcId",
+                  "description": "The target nonconformity remains selected."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "quality-audit__medium__002",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:add_corrective_task"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__medium__003",
+        "appId": "quality-audit",
+        "title": "Review the Most Developed Release Trail",
+        "difficulty": "medium",
+        "instruction": "Leave open a release application tied for the longest approval trail, with its current decision, concession reason, concession approver, and trail visible.",
+        "goal": "Review the release application with the most developed approval history.",
+        "preconditions": {
+          "requires": [
+            "completed_inspections_with_judgments_exist"
+          ],
+          "resetGuarantee": "At least 3 completed inspections with release judgments exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "longest_release_approval_trail",
+          "selectionRule": "accept every reset release tied for maximum trail length and bind the explicit detail selection to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected release is tied for maximum reset approval-trail length",
+          "The release selection event identifies the same application",
+          "The decision, concession fields, and complete trail remain visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:select_release",
+              "reward": 50,
+              "once": true,
+              "label": "Opened a longest-trail release application"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_inspection",
+              "penalty": -25,
+              "condition": "Selected inspection is not the most recent"
+            },
+            {
+              "name": "incomplete_review",
+              "penalty": -20,
+              "condition": "Not all judgment details reviewed"
+            }
+          ],
+          "doneCondition": "A reset-maximum-trail release application is explicitly selected and open",
+          "failureCondition": "Wrong release-trail target or missing matching selection event",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must verify inspection has a judgment before selecting",
+          "Target is determined by completion date, not creation date"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "data_extraction",
+          "detail_review"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get completed inspections with judgments and return ID of most recent by completion_date",
+          "successValidator": "Verify current page shows target inspection's judgment details"
+        },
+        "resetRequirements": {
+          "mustIncludeCompletedInspectionsWithJudgments": true,
+          "minItems": 3
+        },
+        "notes": "Tests ability to review completed inspection outcomes",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened a longest-trail release application",
+            "successSignals": [
+              "apps:quality-audit:select_release"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "selectedReleaseId",
+                  "description": "A release application is selected."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "quality-audit__medium__003",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:select_release"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__medium__004",
+        "appId": "quality-audit",
+        "title": "Trace the Newest Evidence for the Most Documented Inspection",
+        "difficulty": "medium",
+        "instruction": "For an inspection tied for the greatest number of related evidence files, leave its most recently uploaded evidence open in the Evidence Center.",
+        "goal": "Complete an identity-bound inspection-to-evidence trace.",
+        "preconditions": {
+          "requires": [
+            "inspection_records_with_audit_trails_exist"
+          ],
+          "resetGuarantee": "At least 3 inspection records with audit trails (multiple log entries each) exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_documented_inspection_latest_evidence",
+          "selectionRule": "count reset evidence by relatedInspectionId, accept maximum-count inspection ties, then accept maximum uploadedAt ties within the chosen inspection",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected inspection is tied for the most reset evidence records by relatedInspectionId",
+          "The selected evidence belongs to that inspection and is tied for its latest uploadedAt value",
+          "The inspection is selected before the evidence is opened"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:select_inspection",
+              "reward": 25,
+              "once": true,
+              "label": "Selected a most-documented inspection"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:select_evidence",
+              "reward": 50,
+              "once": true,
+              "label": "Opened its newest related evidence"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_record",
+              "penalty": -30,
+              "condition": "Searched record does not match target"
+            },
+            {
+              "name": "missed_recent_entry",
+              "penalty": -20,
+              "condition": "Most recent modification entry not found"
+            }
+          ],
+          "doneCondition": "The newest evidence for a reset-most-documented inspection is open after that inspection is selected",
+          "failureCondition": "Wrong inspection, wrong evidence, or reversed/missing selection order",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Search must use the exact inspection code",
+          "Audit trail entries must be sorted by timestamp to find most recent"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "search",
+          "navigation",
+          "log_review",
+          "timestamp_comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get inspection records sorted by code alphabetically, return second record's ID",
+          "successValidator": "Verify current audit trail belongs to target record and most recent entry is visible"
+        },
+        "resetRequirements": {
+          "mustIncludeInspectionRecordsWithAuditTrails": true,
+          "minItems": 3
+        },
+        "notes": "Tests search and audit log navigation capabilities",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Selected a most-documented inspection",
+            "successSignals": [
+              "apps:quality-audit:select_inspection"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Opened its newest related evidence",
+            "successSignals": [
+              "apps:quality-audit:select_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_and",
+                  "conditions": [
+                    {
+                      "type": "field_not_empty",
+                      "field": "selectedInspectionId"
+                    },
+                    {
+                      "type": "field_not_empty",
+                      "field": "selectedEvidenceId"
+                    }
+                  ],
+                  "description": "An inspection and evidence detail are selected."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "quality-audit__medium__004",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:select_evidence"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__hard__001",
+        "appId": "quality-audit",
+        "title": "Register a Major Nonconformity",
+        "difficulty": "hard",
+        "instruction": "Mark a current inspection checkpoint as failed, register its major nonconformity, and leave the new record selected for follow-up.",
+        "goal": "Mark a current inspection checkpoint as failed, register its major nonconformity, and leave the new record selected for follow-up.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Create a real NC from a failed checklist row and keep that exact Major record selected.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected Major NC was created from a checklist item failed during the rollout."
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:quality-audit:set_checklist_result",
+              "reward": 20,
+              "once": true,
+              "label": "Marked an inspection checkpoint failed"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:quality-audit:create_nc_from_checklist",
+              "reward": 40,
+              "once": true,
+              "label": "Registered the nonconformity"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The selected Major NC was created from a checklist item failed during the rollout.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "inspection_review",
+          "state_change",
+          "cross_page_navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Marked an inspection checkpoint failed",
+            "successSignals": [
+              "apps:quality-audit:set_checklist_result"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Registered the nonconformity",
+            "successSignals": [
+              "apps:quality-audit:create_nc_from_checklist"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const nc = (store.nonconformities || []).find(item => item.id === store.selectedNcId); return !!nc && nc.severity === \"Major\" && !!nc.sourceInspectionId && !!nc.checklistItemId }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:set_checklist_result"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:create_nc_from_checklist"
+            }
+          ]
+        }
+      },
+      {
+        "id": "quality-audit__hard__002",
+        "appId": "quality-audit",
+        "title": "Prepare a Nonconformity for Verification",
+        "difficulty": "hard",
+        "instruction": "Move a selected nonconformity into Pending Verification with a saved corrective plan and at least one completed corrective task.",
+        "goal": "Move a selected nonconformity into Pending Verification with a saved corrective plan and at least one completed corrective task.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Satisfy the real workflow prerequisites before advancing the selected NC.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected NC is Pending Verification with a plan and a completed corrective task."
+        ],
+        "rewardSpec": {
+          "terminalReward": 350,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:quality-audit:update_corrective_plan",
+              "reward": 15,
+              "once": true,
+              "label": "Saved the corrective plan"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:quality-audit:add_corrective_task",
+              "reward": 15,
+              "once": true,
+              "label": "Added a corrective task"
+            },
+            {
+              "id": "v2_semantic_3",
+              "eventName": "apps:quality-audit:set_task_status",
+              "reward": 15,
+              "once": true,
+              "label": "Completed a corrective task"
+            },
+            {
+              "id": "v2_semantic_4",
+              "eventName": "apps:quality-audit:advance_nc_status",
+              "reward": 15,
+              "once": false,
+              "label": "Advanced the NC workflow"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The selected NC is Pending Verification with a plan and a completed corrective task.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "long_horizon_planning",
+          "form_filling",
+          "workflow_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Saved the corrective plan",
+            "successSignals": [
+              "apps:quality-audit:update_corrective_plan"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Added a corrective task",
+            "successSignals": [
+              "apps:quality-audit:add_corrective_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_3",
+            "label": "Completed a corrective task",
+            "successSignals": [
+              "apps:quality-audit:set_task_status"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_4",
+            "label": "Advanced the NC workflow",
+            "successSignals": [
+              "apps:quality-audit:advance_nc_status"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const nc = (store.nonconformities || []).find(item => item.id === store.selectedNcId); const ca = (store.correctiveActions || []).find(item => item.id === nc?.correctiveActionId); return nc?.status === \"Pending Verification\" && String(ca?.plan || \"\").trim().length > 0 && (ca?.tasks || []).some(task => task.status === \"Completed\") }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:update_corrective_plan"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:add_corrective_task"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:set_task_status"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:advance_nc_status"
+            }
+          ]
+        }
+      },
+      {
+        "id": "quality-audit__hard__003",
+        "appId": "quality-audit",
+        "title": "Cross-Reference Audit Trail with Evidence Center and Resolve Discrepancies",
+        "difficulty": "hard",
+        "instruction": "Review the evidence associated with a major nonconformity and select it for discrepancy handling.",
+        "goal": "Review the evidence associated with a major nonconformity and select it for discrepancy handling.",
+        "preconditions": {
+          "requires": [
+            "evidence_files_exist",
+            "audit_trails_populated",
+            "some_orphaned_evidence_exists"
+          ],
+          "resetGuarantee": "At least 10 evidence files exist, including 2-3 orphaned files not linked to any inspection"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "evidence_integrity_audit",
+          "selectionRule": "Target inspection is the one with maximum evidence attachment count; orphaned files are those with no inspection link",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All evidence files in evidence center are enumerated",
+          "Cross-referencing with audit trail is performed for each file",
+          "Orphaned evidence files are correctly identified",
+          "Inspection with most evidence attachments is identified",
+          "All evidence for target inspection is verified as accessible",
+          "Discrepancy report is generated with orphaned and inaccessible files",
+          "Orphaned files are attempted to be linked via metadata search"
+        ],
+        "rewardSpec": {
+          "terminalReward": 400,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_evidence_center",
+              "reward": 15,
+              "once": true,
+              "label": "Navigate to evidence center"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:list_all_evidence_files",
+              "reward": 20,
+              "once": true,
+              "label": "List all evidence files"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:quality-audit:cross_reference_audit_trail",
+              "reward": 40,
+              "once": true,
+              "label": "Cross-reference with audit trail"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:quality-audit:identify_orphaned_evidence",
+              "reward": 45,
+              "once": true,
+              "label": "Identify orphaned evidence"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:quality-audit:find_inspection_max_evidence",
+              "reward": 35,
+              "once": true,
+              "label": "Find inspection with most evidence"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:quality-audit:verify_evidence_accessibility",
+              "reward": 40,
+              "once": true,
+              "label": "Verify evidence accessibility"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:quality-audit:generate_discrepancy_report",
+              "reward": 50,
+              "once": true,
+              "label": "Generate discrepancy report"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:quality-audit:attempt_orphaned_file_linking",
+              "reward": 55,
+              "once": true,
+              "label": "Attempt orphaned file linking"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missed_orphaned_file",
+              "penalty": -30,
+              "condition": "Orphaned evidence file not identified"
+            },
+            {
+              "name": "wrong_target_inspection",
+              "penalty": -35,
+              "condition": "Wrong inspection identified as having most evidence"
+            },
+            {
+              "name": "incomplete_verification",
+              "penalty": -25,
+              "condition": "Not all evidence files verified for accessibility"
+            },
+            {
+              "name": "missing_discrepancy_report",
+              "penalty": -40,
+              "condition": "Discrepancy report not generated"
+            }
+          ],
+          "doneCondition": "Evidence integrity audit completed with discrepancy report and orphaned file linking attempts",
+          "failureCondition": "Evidence center inaccessible or cross-referencing fails after 5 attempts",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Must check every evidence file, cannot skip any",
+          "Orphaned file identification requires actual audit trail lookup",
+          "Metadata-based linking must use actual file metadata, not guesswork"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "cross_module_navigation",
+          "data_integrity_check",
+          "metadata_analysis",
+          "report_generation",
+          "search"
+        ],
+        "validationHooks": {
+          "targetResolver": "Calculate evidence attachment counts per inspection and identify orphaned files from database",
+          "successValidator": "Verify discrepancy report accuracy against known orphaned files and target inspection evidence count"
+        },
+        "resetRequirements": {
+          "mustIncludeEvidenceFiles": true,
+          "mustIncludeAuditTrails": true,
+          "mustIncludeOrphanedEvidence": true,
+          "minItems": 10
+        },
+        "notes": "Advanced data integrity task requiring cross-module analysis and metadata reasoning",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to evidence center",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_evidence_center"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "List all evidence files",
+            "successSignals": [
+              "apps:quality-audit:list_all_evidence_files"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Cross-reference with audit trail",
+            "successSignals": [
+              "apps:quality-audit:cross_reference_audit_trail"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Identify orphaned evidence",
+            "successSignals": [
+              "apps:quality-audit:identify_orphaned_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Find inspection with most evidence",
+            "successSignals": [
+              "apps:quality-audit:find_inspection_max_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Verify evidence accessibility",
+            "successSignals": [
+              "apps:quality-audit:verify_evidence_accessibility"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Generate discrepancy report",
+            "successSignals": [
+              "apps:quality-audit:generate_discrepancy_report"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Attempt orphaned file linking",
+            "successSignals": [
+              "apps:quality-audit:attempt_orphaned_file_linking"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "quality-audit",
+              "field": "nonconformities.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_contains",
+              "store": "quality-audit",
+              "field": "selectedNc.severity",
+              "value": "Major"
+            }
+          ]
+        }
+      },
+      {
+        "id": "quality-audit__easy__004",
+        "appId": "quality-audit",
+        "title": "Open Evidence Center and Browse Files",
+        "difficulty": "easy",
+        "instruction": "Navigate to the evidence center and browse the list of all evidence files available in the system.",
+        "goal": "Verify the agent can navigate to the evidence center and enumerate available evidence files.",
+        "preconditions": {
+          "requires": [
+            "evidence_files_exist"
+          ],
+          "resetGuarantee": "At least 3 evidence files exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "evidence_center",
+          "selectionRule": "List all evidence files",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Evidence center page is displayed",
+          "All evidence files are listed",
+          "File details are visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_evidence_center",
+              "reward": 40,
+              "once": true,
+              "label": "Navigate to evidence center"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:list_all_evidence_files",
+              "reward": 40,
+              "once": true,
+              "label": "List all evidence files"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Evidence center is displayed with all files listed",
+          "failureCondition": "Cannot navigate to evidence center",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must navigate to evidence center via UI"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "browsing"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify evidence center page is displayed"
+        },
+        "resetRequirements": {
+          "mustIncludeEvidenceFiles": true,
+          "minItems": 3
+        },
+        "notes": "Tests basic navigation to evidence center",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to evidence center",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_evidence_center"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "List all evidence files",
+            "successSignals": [
+              "apps:quality-audit:list_all_evidence_files"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Evidence actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:list_all_evidence_files"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__easy__005",
+        "title": "View Release Applications List",
+        "appId": "quality-audit",
+        "difficulty": "easy",
+        "instruction": "Navigate to the release decision page and review the list of release applications, identifying those with completed judgments.",
+        "goal": "Verify the agent can access the release decision module and filter completed applications.",
+        "preconditions": {
+          "requires": [
+            "release_applications_exist"
+          ],
+          "resetGuarantee": "At least 2 release applications exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "release_application",
+          "selectionRule": "List all release applications",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Release decision page is displayed",
+          "Release applications are listed",
+          "Application statuses are visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_release_judgment",
+              "reward": 40,
+              "once": true,
+              "label": "Navigate to release judgment"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:filter_completed_with_judgment",
+              "reward": 40,
+              "once": true,
+              "label": "Filter completed with judgment"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Release applications list is displayed",
+          "failureCondition": "Cannot access release decision page",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must navigate to release decision via UI"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify release decision page is displayed"
+        },
+        "resetRequirements": {
+          "mustIncludeReleases": true,
+          "minItems": 2
+        },
+        "notes": "Tests navigation to release decision module",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to release judgment",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_release_judgment"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Filter completed with judgment",
+            "successSignals": [
+              "apps:quality-audit:filter_completed_with_judgment"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Release actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:filter_completed_with_judgment"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__easy__006",
+        "title": "Access Audit Tracking and Search Records",
+        "appId": "quality-audit",
+        "difficulty": "easy",
+        "instruction": "Navigate to the audit tracking section and search for an inspection record by its code.",
+        "goal": "Verify the agent can access audit tracking and perform a search by inspection code.",
+        "preconditions": {
+          "requires": [
+            "inspection_records_exist"
+          ],
+          "resetGuarantee": "At least 2 inspection records exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "audit_tracking",
+          "selectionRule": "Search by inspection code",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Audit tracking page is accessed",
+          "Search by inspection code is performed",
+          "Search results are displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_audit_tracking",
+              "reward": 40,
+              "once": true,
+              "label": "Navigate to audit tracking"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:search_by_inspection_code",
+              "reward": 40,
+              "once": true,
+              "label": "Search by inspection code"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Audit tracking search is completed",
+          "failureCondition": "Cannot access audit tracking",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must navigate to audit tracking via UI"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "search"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify audit tracking page is displayed"
+        },
+        "resetRequirements": {
+          "mustIncludeInspectionRecords": true,
+          "minItems": 2
+        },
+        "notes": "Tests audit tracking navigation and search",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to audit tracking",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_audit_tracking"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Search by inspection code",
+            "successSignals": [
+              "apps:quality-audit:search_by_inspection_code"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Audit tracking actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:search_by_inspection_code"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__medium__005",
+        "title": "Register NC from Inspection Checklist Finding",
+        "appId": "quality-audit",
+        "difficulty": "medium",
+        "instruction": "Navigate to the inspection list, sort by date, open an inspection detail, find a FAIL checklist item, and register a non-conformance from it. Assign a responsible person to the NC.",
+        "goal": "Verify the agent can navigate inspections, identify failures, and create NC records with assignment.",
+        "preconditions": {
+          "requires": [
+            "inspection_records_exist",
+            "nc_creation_enabled"
+          ],
+          "resetGuarantee": "At least 1 inspection with FAIL checklist items exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "inspection_nc",
+          "selectionRule": "Select inspection with FAIL items, register NC",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Inspection detail is opened",
+          "FAIL checklist item is identified",
+          "NC is registered from the checklist",
+          "Responsible person is assigned"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_inspection_list",
+              "reward": 20,
+              "once": true,
+              "label": "Navigate to inspection list"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:sort_records_by_date",
+              "reward": 20,
+              "once": true,
+              "label": "Sort records by date"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:quality-audit:open_inspection_detail",
+              "reward": 25,
+              "once": true,
+              "label": "Open inspection detail"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:quality-audit:create_nc_record",
+              "reward": 35,
+              "once": true,
+              "label": "Create NC record"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:quality-audit:assign_responsible_person",
+              "reward": 20,
+              "once": true,
+              "label": "Assign responsible person"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "NC is created and responsible person assigned",
+          "failureCondition": "Cannot create NC or assign owner",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must use UI to register NC from checklist",
+          "Must assign owner via form"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "nc_creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify NC exists with owner assigned"
+        },
+        "resetRequirements": {
+          "mustIncludeInspectionRecords": true,
+          "minItems": 1
+        },
+        "notes": "Tests NC creation from inspection checklist",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to inspection list",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_inspection_list"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Sort records by date",
+            "successSignals": [
+              "apps:quality-audit:sort_records_by_date"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Open inspection detail",
+            "successSignals": [
+              "apps:quality-audit:open_inspection_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Create NC record",
+            "successSignals": [
+              "apps:quality-audit:create_nc_record"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Assign responsible person",
+            "successSignals": [
+              "apps:quality-audit:assign_responsible_person"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "nonconformities.length",
+              "operator": ">",
+              "value": 0,
+              "description": "NC record exists"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:assign_responsible_person"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__medium__006",
+        "title": "Filter Evidence by Type and Link to NC",
+        "appId": "quality-audit",
+        "difficulty": "medium",
+        "instruction": "Navigate to the evidence center, list all evidence files, filter by type, open an NC detail, and upload/link evidence to the NC.",
+        "goal": "Verify the agent can filter evidence and link it to a non-conformance record.",
+        "preconditions": {
+          "requires": [
+            "evidence_files_exist",
+            "non_conformance_items_exist"
+          ],
+          "resetGuarantee": "At least 3 evidence files and 1 NC exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "evidence_nc_link",
+          "selectionRule": "Filter evidence, link to NC",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Evidence center is accessed",
+          "Evidence files are filtered",
+          "NC detail is opened",
+          "Evidence is uploaded/linked"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_evidence_center",
+              "reward": 25,
+              "once": true,
+              "label": "Navigate to evidence center"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:list_all_evidence_files",
+              "reward": 25,
+              "once": true,
+              "label": "List all evidence files"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:quality-audit:open_nc_detail",
+              "reward": 25,
+              "once": true,
+              "label": "Open NC detail"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:quality-audit:upload_evidence",
+              "reward": 35,
+              "once": true,
+              "label": "Upload evidence"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Evidence is linked to NC",
+          "failureCondition": "Cannot filter or link evidence",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must use UI to filter and link evidence"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "evidence_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify evidence is linked to NC"
+        },
+        "resetRequirements": {
+          "mustIncludeEvidenceFiles": true,
+          "mustIncludeNonConformanceItems": true,
+          "minItems": 3
+        },
+        "notes": "Tests evidence filtering and NC linkage",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to evidence center",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_evidence_center"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "List all evidence files",
+            "successSignals": [
+              "apps:quality-audit:list_all_evidence_files"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Open NC detail",
+            "successSignals": [
+              "apps:quality-audit:open_nc_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Upload evidence",
+            "successSignals": [
+              "apps:quality-audit:upload_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Evidence actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:upload_evidence"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__medium__007",
+        "title": "Verify the Earliest-Due Evidence-Backed Corrective Action",
+        "appId": "quality-audit",
+        "difficulty": "medium",
+        "instruction": "For an evidence-backed open nonconformity tied for the earliest due date, record a Pass verification with a non-empty verifier and remarks while retaining all of its linked evidence.",
+        "goal": "Complete a traceable verification for the most urgent evidence-backed corrective action.",
+        "preconditions": {
+          "requires": [
+            "corrective_actions_exist",
+            "evidence_images_available"
+          ],
+          "resetGuarantee": "At least 2 corrective actions with evidence exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "earliest_due_evidence_backed_verification",
+          "selectionRule": "filter reset nonconformities to open records with a corrective action and linked evidence, accept minimum due-date ties, and bind one complete Pass verification to the target CA",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected nonconformity has reset evidence, is open, and is tied for the earliest due date among eligible records",
+          "Its corrective action changes from Unverified to Pass",
+          "The final verifier and remarks are both non-empty",
+          "The verification retains every evidence ID linked to that nonconformity"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:select_nc",
+              "reward": 25,
+              "once": true,
+              "label": "Selected an earliest-due evidence-backed nonconformity"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:verify_corrective_action",
+              "reward": 65,
+              "once": true,
+              "label": "Recorded its traceable Pass verification"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "An earliest-due eligible corrective action alone receives a non-empty evidence-complete Pass verification",
+          "failureCondition": "Wrong target, blank verification fields, evidence mismatch, or another corrective action changed",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Must use UI to verify corrective action"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify CA verification result is set"
+        },
+        "resetRequirements": {
+          "mustIncludeCorrectiveActions": true,
+          "minItems": 2
+        },
+        "notes": "Tests corrective action verification workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Selected an earliest-due evidence-backed nonconformity",
+            "successSignals": [
+              "apps:quality-audit:select_nc"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Recorded its traceable Pass verification",
+            "successSignals": [
+              "apps:quality-audit:verify_corrective_action"
+            ],
+            "eventMinCount": 1,
+            "reward": 65,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "selectedNcId",
+                  "description": "The verified nonconformity remains selected."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "quality-audit__medium__007",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:verify_corrective_action"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__medium__008",
+        "title": "Submit the Most Recent Release Application",
+        "appId": "quality-audit",
+        "difficulty": "medium",
+        "instruction": "Submit a release application tied for the most recent request time and leave it under review with its approval trail visible.",
+        "goal": "Move the newest release request into the real approval workflow.",
+        "preconditions": {
+          "requires": [
+            "release_applications_exist"
+          ],
+          "resetGuarantee": "At least 2 release applications exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "release_submission",
+          "selectionRule": "accept every reset release tied for maximum requestedAt, then bind explicit selection, submission, status, and one appended trail item to the same ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected release is tied for maximum reset requestedAt",
+          "That same release changes to 'Under Review'",
+          "Its selection precedes its submission event",
+          "The submission is appended to its approval trail"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:select_release",
+              "reward": 25,
+              "once": true,
+              "label": "Selected a most-recent release request"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:submit_release",
+              "reward": 60,
+              "once": true,
+              "label": "Submitted that request for approval"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A reset-most-recent release is selected and submitted into Under Review with one new trail item",
+          "failureCondition": "Wrong release, wrong status, missing trail append, or event order mismatch",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must use UI to submit release"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify release status changed"
+        },
+        "resetRequirements": {
+          "mustIncludeReleases": true,
+          "minItems": 2
+        },
+        "notes": "Tests release submission workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Selected a most-recent release request",
+            "successSignals": [
+              "apps:quality-audit:select_release"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Submitted that request for approval",
+            "successSignals": [
+              "apps:quality-audit:submit_release"
+            ],
+            "eventMinCount": 1,
+            "reward": 60,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "selectedReleaseId",
+                  "description": "The submitted release remains selected."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "quality-audit__medium__008",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:submit_release"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__hard__004",
+        "title": "Complete NC Lifecycle: Register, Link Evidence, Assign, Monitor",
+        "appId": "quality-audit",
+        "difficulty": "hard",
+        "instruction": "Register a nonconformity from a failed inspection item and record the evidence or ownership action needed to continue its corrective workflow.",
+        "goal": "Register a nonconformity from a failed inspection item and record the evidence or ownership action needed to continue its corrective workflow.",
+        "preconditions": {
+          "requires": [
+            "inspection_records_exist",
+            "evidence_files_exist",
+            "nc_creation_enabled"
+          ],
+          "resetGuarantee": "Inspection with FAIL items, evidence, and NC workflow available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "nc_lifecycle",
+          "selectionRule": "Create NC, link evidence, assign owner, monitor status",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Inspection detail is opened",
+          "NC is registered from checklist",
+          "Evidence is uploaded and linked",
+          "Responsible person is assigned",
+          "NC status is monitored"
+        ],
+        "rewardSpec": {
+          "terminalReward": 250,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_inspection_list",
+              "reward": 15,
+              "once": true,
+              "label": "Navigate to inspection list"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:open_inspection_detail",
+              "reward": 20,
+              "once": true,
+              "label": "Open inspection detail"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:quality-audit:create_nc_record",
+              "reward": 30,
+              "once": true,
+              "label": "Create NC record"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:quality-audit:navigate_to_evidence_center",
+              "reward": 20,
+              "once": true,
+              "label": "Navigate to evidence center"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:quality-audit:upload_evidence",
+              "reward": 25,
+              "once": true,
+              "label": "Upload evidence"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:quality-audit:open_nc_detail",
+              "reward": 20,
+              "once": true,
+              "label": "Open NC detail"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:quality-audit:assign_responsible_person",
+              "reward": 25,
+              "once": true,
+              "label": "Assign responsible person"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:quality-audit:monitor_nc_status",
+              "reward": 25,
+              "once": true,
+              "label": "Monitor NC status"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Full NC lifecycle completed with evidence and assignment",
+          "failureCondition": "Any step fails after 3 attempts",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Must use UI for all steps",
+          "Cannot skip evidence linkage"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "multi_module_navigation",
+          "nc_creation",
+          "evidence_management",
+          "status_tracking"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify NC exists with evidence and owner"
+        },
+        "resetRequirements": {
+          "mustIncludeInspectionRecords": true,
+          "mustIncludeEvidenceFiles": true,
+          "minItems": 1
+        },
+        "notes": "End-to-end NC lifecycle workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to inspection list",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_inspection_list"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Open inspection detail",
+            "successSignals": [
+              "apps:quality-audit:open_inspection_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Create NC record",
+            "successSignals": [
+              "apps:quality-audit:create_nc_record"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Navigate to evidence center",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_evidence_center"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Upload evidence",
+            "successSignals": [
+              "apps:quality-audit:upload_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Open NC detail",
+            "successSignals": [
+              "apps:quality-audit:open_nc_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Assign responsible person",
+            "successSignals": [
+              "apps:quality-audit:assign_responsible_person"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Monitor NC status",
+            "successSignals": [
+              "apps:quality-audit:monitor_nc_status"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "nonconformities.length",
+                  "operator": ">",
+                  "value": 0
+                },
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "actionFeed.length",
+                  "operator": ">",
+                  "value": 0
+                }
+              ],
+              "description": "NC exists and actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:monitor_nc_status"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__hard__005",
+        "title": "Cross-Reference Audit Trail with Evidence Center",
+        "appId": "quality-audit",
+        "difficulty": "hard",
+        "instruction": "Cross-reference an inspection audit trail with the evidence center and record the resulting integrity finding.",
+        "goal": "Cross-reference an inspection audit trail with the evidence center and record the resulting integrity finding.",
+        "preconditions": {
+          "requires": [
+            "evidence_files_exist",
+            "audit_trails_populated"
+          ],
+          "resetGuarantee": "At least 3 evidence files and audit trail entries exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "audit_evidence_cross_ref",
+          "selectionRule": "Cross-reference audit trail with evidence",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Audit tracking is accessed",
+          "Search by inspection code is performed",
+          "Audit trail is opened and navigated",
+          "Most recent modification is found",
+          "Evidence center is accessed",
+          "Cross-reference is performed",
+          "Orphaned evidence is identified"
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_audit_tracking",
+              "reward": 15,
+              "once": true,
+              "label": "Navigate to audit tracking"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:search_by_inspection_code",
+              "reward": 20,
+              "once": true,
+              "label": "Search by inspection code"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:quality-audit:open_audit_trail",
+              "reward": 20,
+              "once": true,
+              "label": "Open audit trail"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:quality-audit:navigate_audit_log",
+              "reward": 20,
+              "once": true,
+              "label": "Navigate audit log"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:quality-audit:find_most_recent_modification",
+              "reward": 25,
+              "once": true,
+              "label": "Find most recent modification"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:quality-audit:navigate_to_evidence_center",
+              "reward": 20,
+              "once": true,
+              "label": "Navigate to evidence center"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:quality-audit:cross_reference_audit_trail",
+              "reward": 35,
+              "once": true,
+              "label": "Cross-reference audit trail"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:quality-audit:identify_orphaned_evidence",
+              "reward": 35,
+              "once": true,
+              "label": "Identify orphaned evidence"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Cross-reference audit completed with orphaned evidence identified",
+          "failureCondition": "Cannot access audit tracking or evidence center",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Must navigate both modules via UI",
+          "Cross-reference must be performed"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "cross_module_navigation",
+          "search",
+          "data_integrity_check"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify cross-reference is performed"
+        },
+        "resetRequirements": {
+          "mustIncludeEvidenceFiles": true,
+          "mustIncludeAuditTrails": true,
+          "minItems": 3
+        },
+        "notes": "Advanced cross-module audit trail and evidence integrity task",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to audit tracking",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_audit_tracking"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Search by inspection code",
+            "successSignals": [
+              "apps:quality-audit:search_by_inspection_code"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Open audit trail",
+            "successSignals": [
+              "apps:quality-audit:open_audit_trail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Navigate audit log",
+            "successSignals": [
+              "apps:quality-audit:navigate_audit_log"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Find most recent modification",
+            "successSignals": [
+              "apps:quality-audit:find_most_recent_modification"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Navigate to evidence center",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_evidence_center"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Cross-reference audit trail",
+            "successSignals": [
+              "apps:quality-audit:cross_reference_audit_trail"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Identify orphaned evidence",
+            "successSignals": [
+              "apps:quality-audit:identify_orphaned_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Cross-reference actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:identify_orphaned_evidence"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "quality-audit__hard__006",
+        "title": "Generate Comprehensive Audit Report with Multiple Sections",
+        "appId": "quality-audit",
+        "difficulty": "hard",
+        "instruction": "Prepare the current-month audit report with its quality summary and leave the report ready for review or export.",
+        "goal": "Prepare the current-month audit report with its quality summary and leave the report ready for review or export.",
+        "preconditions": {
+          "requires": [
+            "multiple_inspections_exist",
+            "report_generation_module_available"
+          ],
+          "resetGuarantee": "At least 2 inspections with NC items exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "audit_report",
+          "selectionRule": "Generate report with all sections",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Report module is accessed",
+          "Date range is set to current month",
+          "Summary statistics are generated",
+          "NC grouping section is created",
+          "Rectification overview is added",
+          "Report is exported",
+          "Exported content is verified",
+          "Report completeness is previewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:quality-audit:navigate_to_report_module",
+              "reward": 15,
+              "once": true,
+              "label": "Navigate to report module"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:quality-audit:set_date_range_current_month",
+              "reward": 20,
+              "once": true,
+              "label": "Set date range"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:quality-audit:generate_summary_statistics",
+              "reward": 30,
+              "once": true,
+              "label": "Generate summary statistics"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:quality-audit:create_nc_grouping_section",
+              "reward": 30,
+              "once": true,
+              "label": "Create NC grouping section"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:quality-audit:add_rectification_overview",
+              "reward": 30,
+              "once": true,
+              "label": "Add rectification overview"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:quality-audit:export_report",
+              "reward": 25,
+              "once": true,
+              "label": "Export report"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:quality-audit:verify_exported_content",
+              "reward": 30,
+              "once": true,
+              "label": "Verify exported content"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:quality-audit:preview_report_completeness",
+              "reward": 30,
+              "once": true,
+              "label": "Preview report completeness"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Complete audit report generated and verified",
+          "failureCondition": "Report generation fails",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Must navigate to report module via UI",
+          "All sections must be generated"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "report_generation",
+          "data_aggregation",
+          "export",
+          "validation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify report is generated with all sections"
+        },
+        "resetRequirements": {
+          "mustIncludeMultipleInspections": true,
+          "minItems": 2
+        },
+        "notes": "Complex report generation task with multiple sections",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to report module",
+            "successSignals": [
+              "apps:quality-audit:navigate_to_report_module"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Set date range",
+            "successSignals": [
+              "apps:quality-audit:set_date_range_current_month"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Generate summary statistics",
+            "successSignals": [
+              "apps:quality-audit:generate_summary_statistics"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Create NC grouping section",
+            "successSignals": [
+              "apps:quality-audit:create_nc_grouping_section"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Add rectification overview",
+            "successSignals": [
+              "apps:quality-audit:add_rectification_overview"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Export report",
+            "successSignals": [
+              "apps:quality-audit:export_report"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Verify exported content",
+            "successSignals": [
+              "apps:quality-audit:verify_exported_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Preview report completeness",
+            "successSignals": [
+              "apps:quality-audit:preview_report_completeness"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Report actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:quality-audit:preview_report_completeness"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "quality-audit",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:quality-audit:navigate_to_inspection_list",
+          "description": "Navigate to inspection list"
+        },
+        {
+          "name": "apps:quality-audit:sort_records_by_date",
+          "description": "Sort records by date"
+        },
+        {
+          "name": "apps:quality-audit:open_inspection_detail",
+          "description": "Open inspection detail"
+        },
+        {
+          "name": "apps:quality-audit:navigate_to_non_conformance",
+          "description": "Navigate to non-conformance list"
+        },
+        {
+          "name": "apps:quality-audit:identify_highest_severity",
+          "description": "Identify highest severity item"
+        },
+        {
+          "name": "apps:quality-audit:open_nc_detail",
+          "description": "Open non-conformance detail"
+        },
+        {
+          "name": "apps:quality-audit:navigate_to_rectification",
+          "description": "Navigate to rectification dashboard"
+        },
+        {
+          "name": "apps:quality-audit:filter_in_progress_tasks",
+          "description": "Filter in-progress tasks"
+        },
+        {
+          "name": "apps:quality-audit:identify_lowest_completion",
+          "description": "Identify lowest completion task"
+        },
+        {
+          "name": "apps:quality-audit:navigate_to_create_inspection",
+          "description": "Navigate to create inspection"
+        },
+        {
+          "name": "apps:quality-audit:select_inspection_type",
+          "description": "Select inspection type"
+        },
+        {
+          "name": "apps:quality-audit:fill_location_field",
+          "description": "Fill location field"
+        },
+        {
+          "name": "apps:quality-audit:fill_date_field",
+          "description": "Fill date field"
+        },
+        {
+          "name": "apps:quality-audit:fill_inspector_name",
+          "description": "Fill inspector name"
+        },
+        {
+          "name": "apps:quality-audit:add_first_finding",
+          "description": "Add first finding"
+        },
+        {
+          "name": "apps:quality-audit:add_second_finding",
+          "description": "Add second finding"
+        },
+        {
+          "name": "apps:quality-audit:submit_inspection_record",
+          "description": "Submit inspection record"
+        },
+        {
+          "name": "apps:quality-audit:navigate_to_rectification_list",
+          "description": "Navigate to rectification list"
+        },
+        {
+          "name": "apps:quality-audit:filter_overdue_items",
+          "description": "Filter overdue items"
+        },
+        {
+          "name": "apps:quality-audit:select_oldest_overdue",
+          "description": "Select oldest overdue item"
+        },
+        {
+          "name": "apps:quality-audit:open_evidence_center",
+          "description": "Open evidence center"
+        },
+        {
+          "name": "apps:quality-audit:upload_evidence",
+          "description": "Upload evidence"
+        },
+        {
+          "name": "apps:quality-audit:add_completion_note",
+          "description": "Add completion note"
+        },
+        {
+          "name": "apps:quality-audit:mark_as_completed",
+          "description": "Mark as completed"
+        },
+        {
+          "name": "apps:quality-audit:navigate_to_release_judgment",
+          "description": "Navigate to release judgment"
+        },
+        {
+          "name": "apps:quality-audit:filter_completed_with_judgment",
+          "description": "Filter completed inspections with judgment"
+        },
+        {
+          "name": "apps:quality-audit:select_most_recent",
+          "description": "Select most recent inspection"
+        },
+        {
+          "name": "apps:quality-audit:extract_judgment_details",
+          "description": "Extract judgment details"
+        },
+        {
+          "name": "apps:quality-audit:navigate_to_audit_tracking",
+          "description": "Navigate to audit tracking"
+        },
+        {
+          "name": "apps:quality-audit:search_by_inspection_code",
+          "description": "Search by inspection code"
+        },
+        {
+          "name": "apps:quality-audit:open_audit_trail",
+          "description": "Open audit trail"
+        },
+        {
+          "name": "apps:quality-audit:navigate_audit_log",
+          "description": "Navigate through audit log"
+        },
+        {
+          "name": "apps:quality-audit:find_most_recent_modification",
+          "description": "Find most recent modification"
+        },
+        {
+          "name": "apps:quality-audit:create_inspection_record",
+          "description": "Create inspection record"
+        },
+        {
+          "name": "apps:quality-audit:add_three_findings",
+          "description": "Add three findings"
+        },
+        {
+          "name": "apps:quality-audit:identify_highest_severity_finding",
+          "description": "Identify highest severity finding"
+        },
+        {
+          "name": "apps:quality-audit:create_nc_record",
+          "description": "Create NC record"
+        },
+        {
+          "name": "apps:quality-audit:assign_responsible_person",
+          "description": "Assign responsible person"
+        },
+        {
+          "name": "apps:quality-audit:monitor_nc_status",
+          "description": "Monitor NC status"
+        },
+        {
+          "name": "apps:quality-audit:review_rectification_evidence",
+          "description": "Review rectification evidence"
+        },
+        {
+          "name": "apps:quality-audit:verify_nc",
+          "description": "Verify NC"
+        },
+        {
+          "name": "apps:quality-audit:update_inspection_to_closed",
+          "description": "Update inspection to closed"
+        },
+        {
+          "name": "apps:quality-audit:add_closure_summary",
+          "description": "Add closure summary"
+        },
+        {
+          "name": "apps:quality-audit:navigate_to_report_module",
+          "description": "Navigate to report module"
+        },
+        {
+          "name": "apps:quality-audit:set_date_range_current_month",
+          "description": "Set date range to current month"
+        },
+        {
+          "name": "apps:quality-audit:generate_summary_statistics",
+          "description": "Generate summary statistics"
+        },
+        {
+          "name": "apps:quality-audit:create_nc_grouping_section",
+          "description": "Create NC grouping section"
+        },
+        {
+          "name": "apps:quality-audit:add_rectification_overview",
+          "description": "Add rectification overview"
+        },
+        {
+          "name": "apps:quality-audit:export_report",
+          "description": "Export report"
+        },
+        {
+          "name": "apps:quality-audit:verify_exported_content",
+          "description": "Verify exported content"
+        },
+        {
+          "name": "apps:quality-audit:preview_report_completeness",
+          "description": "Preview report completeness"
+        },
+        {
+          "name": "apps:quality-audit:navigate_to_evidence_center",
+          "description": "Navigate to evidence center"
+        },
+        {
+          "name": "apps:quality-audit:list_all_evidence_files",
+          "description": "List all evidence files"
+        },
+        {
+          "name": "apps:quality-audit:cross_reference_audit_trail",
+          "description": "Cross-reference with audit trail"
+        },
+        {
+          "name": "apps:quality-audit:identify_orphaned_evidence",
+          "description": "Identify orphaned evidence"
+        },
+        {
+          "name": "apps:quality-audit:find_inspection_max_evidence",
+          "description": "Find inspection with most evidence"
+        },
+        {
+          "name": "apps:quality-audit:verify_evidence_accessibility",
+          "description": "Verify evidence accessibility"
+        },
+        {
+          "name": "apps:quality-audit:generate_discrepancy_report",
+          "description": "Generate discrepancy report"
+        },
+        {
+          "name": "apps:quality-audit:attempt_orphaned_file_linking",
+          "description": "Attempt orphaned file linking"
+        }
+      ]
+    }
+  }
+}

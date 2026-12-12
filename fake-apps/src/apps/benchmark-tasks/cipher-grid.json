@@ -1,0 +1,1193 @@
+{
+  "appId": "cipher-grid",
+  "appName": "CipherGrid",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "cipher-grid__easy__001",
+      "appId": "cipher-grid",
+      "title": "Search for a Password Entry",
+      "difficulty": "easy",
+      "instruction": "Use the search bar to find entries whose title or username contains the most frequently occurring first letter among all entry titles in the vault. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can use the search functionality with a dynamically determined search term based on entry data.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "entries_initialized"
+        ],
+        "resetGuarantee": "Vault has at least 8 entries with varied title starting letters"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "search_query",
+        "selectionRule": "count the first letter of every entry title and select the letter with the highest frequency, then use it as the search term",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "searchQuery state is not empty and matches the most common first letter",
+        "activeEntries list is not empty after the search",
+        "All visible entries have titles or usernames containing the searched letter",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:cipher-grid:search_entries",
+            "reward": 15,
+            "once": true,
+            "label": "Performed entry search"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:cipher-grid:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:cipher-grid:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Search results show entries whose titles contain the most common first letter and result verified in detail view and list view",
+        "failureCondition": "Search yields no results or search term does not match the most common first letter",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Do not accept hardcoded name fragments",
+        "Verify the search term is dynamically computed from the actual entry list"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "search",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostCommonTitleLetter()",
+        "successValidator": "assertSearchResultsMatchLetter()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task testing basic search capability with dynamic target selection.",
+      "finalCheck": {
+        "type": "field_equals",
+        "store": "cipherGrid",
+        "field": "security.unlocked",
+        "value": true
+      }
+    },
+    {
+      "id": "cipher-grid__easy__002",
+      "appId": "cipher-grid",
+      "title": "Toggle Favorite on a Password Entry",
+      "difficulty": "easy",
+      "instruction": "Find the entry with the longest title in the vault and toggle its favorite status. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can identify an entry by a measurable attribute and perform a favorite toggle.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "entries_initialized"
+        ],
+        "resetGuarantee": "Entries have varied title lengths"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "entry",
+        "selectionRule": "select the entry whose title has the maximum character length",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The entry with the longest title has its favorite status toggled from the initial state",
+        "The toggle event was emitted with the correct entry id",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:cipher-grid:toggle_favorite",
+            "reward": 15,
+            "once": true,
+            "label": "Toggled entry favorite"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:cipher-grid:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:cipher-grid:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_entry_toggled",
+            "penalty": -10,
+            "condition": "Favorite was toggled on an entry that does not have the longest title"
+          }
+        ],
+        "doneCondition": "The entry with the longest title has its favorite status changed and result verified in detail view and list view",
+        "failureCondition": "No favorite toggle occurred or the wrong entry was selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the selected entry truly has the longest title at runtime",
+        "Check the favorite state actually changed, not just navigation"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "favorite_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveEntryWithLongestTitle()",
+        "successValidator": "assertFavoriteToggledOnCorrectEntry()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing comparison and favorite toggle.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "store": "cipherGrid",
+        "field": "groupCreatedCount",
+        "operator": ">",
+        "value": 0
+      }
+    },
+    {
+      "id": "cipher-grid__easy__003",
+      "appId": "cipher-grid",
+      "title": "Change Entry Sort Order",
+      "difficulty": "easy",
+      "instruction": "Navigate to the entries list and change the sort order from the default to sort by title alphabetically (ascending). After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can change the sort configuration of the entry list.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "entries_initialized"
+        ],
+        "resetGuarantee": "Sort options include at least updated-desc and title-asc"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "sort_option",
+        "selectionRule": "select the sort option 'title-asc' which is NOT the current default sort value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "sortMode state is changed from the initial value to 'title-asc'",
+        "Entries are displayed in title alphabetical order",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:cipher-grid:sort_entries",
+            "reward": 15,
+            "once": true,
+            "label": "Changed entry sort order"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:cipher-grid:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:cipher-grid:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Sort order has been changed to title-asc and result verified in detail view and list view",
+        "failureCondition": "Sort order remains unchanged or an invalid sort option was selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the sort state actually changed from the initial value",
+        "Do not accept navigation without an actual sort change"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTargetSortOption()",
+        "successValidator": "assertSortOrderChanged()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Simple sort configuration change task.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "store": "cipherGrid",
+        "field": "entryCreatedCount",
+        "operator": ">",
+        "value": 0
+      }
+    },
+    {
+      "id": "cipher-grid__medium__001",
+      "appId": "cipher-grid",
+      "title": "Create a New Password Entry with All Fields",
+      "difficulty": "medium",
+      "instruction": "Create a new password entry with a title, username, password, URL, and notes. Place it in a group that has the fewest existing entries. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test the complete entry creation flow with all fields populated and dynamic group selection.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "groups_exist"
+        ],
+        "resetGuarantee": "At least 3 groups exist with varying entry counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "group_assignment",
+        "selectionRule": "select the group with the minimum number of currently assigned entries",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new entry exists in the entries list that was not present before",
+        "The new entry has non-empty title, username, password, and notes fields",
+        "The new entry is assigned to the group with the fewest entries",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:cipher-grid:create_entry",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to new entry form"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:cipher-grid:update_entry",
+            "reward": 20,
+            "once": true,
+            "label": "Filled entry details"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:cipher-grid:create_group",
+            "reward": 10,
+            "once": true,
+            "label": "Selected target group"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:cipher-grid:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:cipher-grid:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:cipher-grid:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_fields",
+            "penalty": -10,
+            "condition": "Any of title, username, or password fields are empty"
+          },
+          {
+            "name": "wrong_group",
+            "penalty": -10,
+            "condition": "Entry was not assigned to the least-populated group"
+          }
+        ],
+        "doneCondition": "New entry is saved with all fields populated and assigned to the least-used group and changes verified in detail view, overview, and history log",
+        "failureCondition": "Entry creation fails or any required field is empty",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the entry was actually created and persists in the list",
+        "Check all fields are non-empty, not just title",
+        "Confirm the group assignment is the least-used one dynamically"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "group_selection",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLeastUsedGroup()",
+        "successValidator": "assertNewEntryCompleteWithGroup()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 6
+      },
+      "notes": "Medium complexity full entry creation with dynamic group selection.",
+      "finalCheck": {
+        "type": "field_equals",
+        "store": "cipherGrid",
+        "field": "security.unlocked",
+        "value": true
+      }
+    },
+    {
+      "id": "cipher-grid__medium__002",
+      "appId": "cipher-grid",
+      "title": "Generate a Password and Apply It to an Entry",
+      "difficulty": "medium",
+      "instruction": "Open the password generator, configure it to use a length of at least 20 characters with symbols enabled, generate a new password, then apply it to the entry that has the highest risk level (duplicate or stale). After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test password generator configuration and applying generated password to a high-risk entry.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "entries_initialized"
+        ],
+        "resetGuarantee": "At least one entry has a high risk level (duplicate or stale)"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "entry_and_generator",
+        "selectionRule": "select the entry with the highest risk weight (duplicate=4, stale=3, weak=2, dueSoon=1) from the highRiskEntries getter",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Generator length is set to at least 20",
+        "Generator includeSymbols is enabled",
+        "A password was generated (generatedCount increased)",
+        "The highest-risk entry's password was updated (entryUpdatedCount increased)",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:cipher-grid:generate_preview",
+            "reward": 15,
+            "once": true,
+            "label": "Configured password generator"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:cipher-grid:apply_generated_password",
+            "reward": 20,
+            "once": true,
+            "label": "Applied generated password to entry"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:cipher-grid:update_entry",
+            "reward": 15,
+            "once": true,
+            "label": "Entry password was updated"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:cipher-grid:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:cipher-grid:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:cipher-grid:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_entry_updated",
+            "penalty": -15,
+            "condition": "Password was applied to an entry that is not the highest-risk one"
+          },
+          {
+            "name": "symbols_not_enabled",
+            "penalty": -10,
+            "condition": "Generator was not configured with symbols enabled"
+          }
+        ],
+        "doneCondition": "Password generator configured and applied to highest-risk entry and changes verified in detail view, overview, and history log",
+        "failureCondition": "Generator not properly configured or wrong entry was updated",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the generator was properly configured before generating",
+        "Check the applied entry truly has the highest risk weight",
+        "Confirm the entry's password was actually changed"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "generator_config",
+        "password_application",
+        "risk_analysis"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestRiskEntry()",
+        "successValidator": "assertPasswordGeneratedAndApplied()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task testing password generator and risk-based entry selection.",
+      "finalCheck": {
+        "type": "field_equals",
+        "store": "cipherGrid",
+        "field": "security.unlocked",
+        "value": true
+      }
+    },
+    {
+      "id": "cipher-grid__medium__003",
+      "appId": "cipher-grid",
+      "title": "Create a New Group and Move Entries Into It",
+      "difficulty": "medium",
+      "instruction": "Create a new group, then find the entry with the oldest updatedAt date and move it to the newly created group. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test group creation combined with entry editing to relocate an entry based on temporal analysis.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "entries_initialized"
+        ],
+        "resetGuarantee": "At least 3 entries with varied updatedAt dates"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "entry",
+        "selectionRule": "select the entry with the minimum updatedAt timestamp (oldest entry), then move it to the newly created group",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new group was created (groupCreatedCount increased by 1)",
+        "The oldest entry's groupId matches the newly created group's id",
+        "The entry's updatedAt timestamp was updated to a more recent time",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:cipher-grid:create_group",
+            "reward": 15,
+            "once": true,
+            "label": "Created new group"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:cipher-grid:identify_oldest_entry",
+            "reward": 10,
+            "once": true,
+            "label": "Identified oldest entry"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:cipher-grid:update_entry",
+            "reward": 15,
+            "once": true,
+            "label": "Moved entry to new group"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:cipher-grid:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:cipher-grid:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:cipher-grid:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_entry_moved",
+            "penalty": -10,
+            "condition": "The moved entry was not the oldest one by updatedAt"
+          },
+          {
+            "name": "group_not_created",
+            "penalty": -10,
+            "condition": "No new group was created before moving the entry"
+          }
+        ],
+        "doneCondition": "New group created and oldest entry moved to it and changes verified in detail view, overview, and history log",
+        "failureCondition": "Group not created or wrong entry was moved",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the new group was created before moving any entry",
+        "Check the moved entry truly has the oldest updatedAt timestamp",
+        "Confirm the entry's groupId actually changed to the new group"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "group_creation",
+        "entry_editing",
+        "temporal_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOldestEntry()",
+        "successValidator": "assertEntryMovedToNewGroup()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task combining group creation with temporal-based entry selection.",
+      "finalCheck": {
+        "type": "field_equals",
+        "store": "cipherGrid",
+        "field": "security.unlocked",
+        "value": true
+      }
+    },
+    {
+      "id": "cipher-grid__medium__004",
+      "appId": "cipher-grid",
+      "title": "Copy a Password Field and View Recent Entries",
+      "difficulty": "medium",
+      "instruction": "Navigate to the recent entries view, open the most recently accessed entry, copy its password field, then view the activity log to confirm the copy action was recorded. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test recent entries navigation, password copy, and activity log verification.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "entries_initialized"
+        ],
+        "resetGuarantee": "At least 3 entries have recent lastOpenedAt or lastCopiedAt timestamps"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "entry",
+        "selectionRule": "select the entry with the most recent max(lastOpenedAt, lastCopiedAt, updatedAt) timestamp from recentEntries getter",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The most recent entry was opened (selectedEntryId matches)",
+        "Password field was copied (copiedCount increased)",
+        "Activity log contains a copy entry for the selected entry",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 55,
+        "progressRewards": [
+          {
+            "id": "pr013",
+            "eventName": "apps:cipher-grid:view_entry",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed recent entries"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:cipher-grid:open_entry",
+            "reward": 10,
+            "once": true,
+            "label": "Opened most recent entry"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:cipher-grid:copy_field",
+            "reward": 15,
+            "once": true,
+            "label": "Copied password field"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:cipher-grid:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:cipher-grid:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:cipher-grid:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_entry_copied",
+            "penalty": -10,
+            "condition": "Copied from an entry that is not the most recently accessed one"
+          }
+        ],
+        "doneCondition": "Most recent entry opened and password copied and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong entry accessed or copy action not recorded",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the selected entry has the most recent access timestamp",
+        "Check copiedCount actually increased",
+        "Confirm activity log records the copy event"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "temporal_reasoning",
+        "clipboard_operations",
+        "log_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostRecentEntry()",
+        "successValidator": "assertPasswordCopiedFromRecentEntry()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing temporal reasoning and copy operations.",
+      "finalCheck": {
+        "type": "field_equals",
+        "store": "cipherGrid",
+        "field": "security.unlocked",
+        "value": true
+      }
+    },
+    {
+      "id": "cipher-grid__hard__001",
+      "appId": "cipher-grid",
+      "title": "Full Entry Lifecycle with Security Audit",
+      "difficulty": "hard",
+      "instruction": "Create a new entry with a generated password (length >= 16, with symbols). Mark the entry as favorite. Copy its password field. Then edit the entry to change its security tier. After that, search for the entry by its title, open it, and finally delete the entry. Verify the entry no longer appears in the list. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test the complete entry lifecycle covering creation with generated password, favoriting, copying, editing, searching, and deletion.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "groups_exist"
+        ],
+        "resetGuarantee": "At least one group exists for entry assignment"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "entry_lifecycle",
+        "selectionRule": "create a new entry, then perform all operations on that same entry using its generated title as the search key",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new entry was created with a generated password of length >= 16",
+        "Generator includeSymbols was enabled during creation",
+        "The entry was favorited at some point (favorite = true)",
+        "The password field was copied (copiedCount increased)",
+        "The entry's security tier was changed via edit",
+        "The entry was searched by title and found",
+        "The entry was ultimately deleted and no longer appears in entries list",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:cipher-grid:generate_preview",
+            "reward": 10,
+            "once": true,
+            "label": "Configured password generator with symbols"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:cipher-grid:create_entry",
+            "reward": 15,
+            "once": true,
+            "label": "Created entry with generated password"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:cipher-grid:toggle_favorite",
+            "reward": 10,
+            "once": true,
+            "label": "Favorited the entry"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:cipher-grid:copy_field",
+            "reward": 10,
+            "once": true,
+            "label": "Copied password field"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:cipher-grid:update_entry",
+            "reward": 10,
+            "once": true,
+            "label": "Edited entry security tier"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:cipher-grid:search_entries",
+            "reward": 10,
+            "once": true,
+            "label": "Searched for entry by title"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:cipher-grid:delete_entry",
+            "reward": 20,
+            "once": true,
+            "label": "Deleted the entry"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:cipher-grid:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:cipher-grid:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "entry_not_deleted",
+            "penalty": -30,
+            "condition": "Entry still exists in the list after deletion attempt"
+          },
+          {
+            "name": "password_not_generated",
+            "penalty": -15,
+            "condition": "Entry was not created with a generated password of sufficient length"
+          },
+          {
+            "name": "favorite_not_set",
+            "penalty": -10,
+            "condition": "Entry was never favorited during the lifecycle"
+          }
+        ],
+        "doneCondition": "Entry was created, favorited, copied, edited, searched, and finally deleted and final state verified on overview page and history log",
+        "failureCondition": "Any lifecycle step fails or entry is not deleted at the end",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the entry was fully created before any modifications",
+        "Check that all intermediate states were reached before deletion",
+        "Confirm the entry is completely removed from the list",
+        "Validate the generated password meets length and symbol requirements"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "generator_config",
+        "favorite_management",
+        "clipboard_operations",
+        "search",
+        "deletion",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewEntryForLifecycle()",
+        "successValidator": "assertCompleteEntryLifecycle()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task covering full entry CRUD lifecycle with state tracking.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "cipherGrid",
+            "field": "generatedCount",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_comparison",
+            "store": "cipherGrid",
+            "field": "entryUpdatedCount",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "cipher-grid__hard__002",
+      "appId": "cipher-grid",
+      "title": "Batch Favorite High-Risk Entries and Capture Workspace Snapshot",
+      "difficulty": "hard",
+      "instruction": "Analyze all entries to identify those with high risk level (any entry where riskLevel is not 'low' from the highRiskEntries getter). For each high-risk entry, toggle it to favorite. After favoriting all of them, capture a manual workspace snapshot with a descriptive reason. Then switch to the group that contains the most entries and sort entries by title ascending. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test complex multi-step analysis involving risk assessment, batch favorite operations, workspace snapshot, and group-based navigation with sorting.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "entries_initialized",
+          "groups_exist"
+        ],
+        "resetGuarantee": "At least 3 entries have non-low risk levels, groups have varying entry counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "risk_and_group",
+        "selectionRule": "first identify all entries in highRiskEntries getter, favorite each one, then find the group with maximum entry count and navigate to it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All entries from highRiskEntries getter have favorite = true",
+        "A workspace snapshot was captured (manualSnapshotCount increased)",
+        "Navigation to the largest group occurred (selectedGroupId matches the group with most entries)",
+        "sortMode was set to 'title-asc'",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr023",
+            "eventName": "apps:cipher-grid:view_entry",
+            "reward": 10,
+            "once": true,
+            "label": "Identified high-risk entries"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:cipher-grid:toggle_favorite",
+            "reward": 25,
+            "once": true,
+            "label": "Favorited all high-risk entries"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:cipher-grid:capture_snapshot",
+            "reward": 15,
+            "once": true,
+            "label": "Captured workspace snapshot"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:cipher-grid:open_group",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to largest group"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:cipher-grid:sort_entries",
+            "reward": 15,
+            "once": true,
+            "label": "Sorted entries by title"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:cipher-grid:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:cipher-grid:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_batch_favorite",
+            "penalty": -20,
+            "condition": "Not all high-risk entries were favorited"
+          },
+          {
+            "name": "wrong_group_selected",
+            "penalty": -15,
+            "condition": "Selected group is not the one with the most entries"
+          },
+          {
+            "name": "snapshot_not_captured",
+            "penalty": -10,
+            "condition": "Manual workspace snapshot was not captured"
+          }
+        ],
+        "doneCondition": "All high-risk entries favorited, snapshot captured, navigated to largest group with title sort and final state verified on overview page and history log",
+        "failureCondition": "Any identification or batch operation step fails",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify all high-risk entries (from highRiskEntries getter) were favorited",
+        "Check the largest group identification is based on actual entry counts",
+        "Confirm manualSnapshotCount actually increased",
+        "Verify sortMode is set to title-asc"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "risk_analysis",
+        "batch_operations",
+        "favorite_management",
+        "snapshot_management",
+        "sorting",
+        "group_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighRiskEntriesAndLargestGroup()",
+        "successValidator": "assertBatchFavoriteAndGroupNavigation()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task requiring multi-step risk analysis, batch operations, and snapshot management.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "cipherGrid",
+            "field": "groupCreatedCount",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_comparison",
+            "store": "cipherGrid",
+            "field": "entryCreatedCount",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_equals",
+            "store": "cipherGrid",
+            "field": "sync.status",
+            "value": "synced"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cipher-grid__hard__003",
+      "appId": "cipher-grid",
+      "title": "Security Audit with Password Rotation and Restore Point Management",
+      "difficulty": "hard",
+      "instruction": "Perform a comprehensive security audit: First, identify all entries that are flagged as 'weak' in the security insights. For each weak entry, generate a new password with length at least 20 and symbols enabled, then apply it to that entry. After rotating all weak passwords, identify entries flagged as 'stale' (not rotated in 30+ days). For the entry with the longest stale duration, create a restore point before updating it. Then perform a manual sync. Finally, navigate to the restore points view and confirm the snapshot count has increased by at least the number of weak entries plus one. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complex security audit workflow involving weakness detection, batch password rotation, stale entry analysis, restore point management, and manual synchronization.",
+      "preconditions": {
+        "requires": [
+          "vault_unlocked",
+          "entries_initialized"
+        ],
+        "resetGuarantee": "At least 2 entries are flagged as weak, at least 1 entry is flagged as stale"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "security_audit",
+        "selectionRule": "identify all entries where securityInsights.byEntryId[id].weak is true, rotate passwords for each, then find entries where stale is true and select the one with maximum ageDays for restore point creation",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All entries flagged as weak now have updated passwords (entryUpdatedCount increased for each)",
+        "Generator was configured with length >= 20 and symbols enabled",
+        "A restore point was created before updating the stalest entry (restorePoints has a new entry from the stale entry update)",
+        "Manual sync was performed (syncRunCount increased)",
+        "manualSnapshotCount increased by at least the number of weak entries",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr028",
+            "eventName": "apps:cipher-grid:generate_preview",
+            "reward": 15,
+            "once": true,
+            "label": "Configured strong password generator"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:cipher-grid:apply_generated_password",
+            "reward": 25,
+            "once": true,
+            "label": "Rotated passwords for all weak entries"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:cipher-grid:capture_snapshot",
+            "reward": 15,
+            "once": true,
+            "label": "Created restore point before stale entry update"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:cipher-grid:manual_sync_start",
+            "reward": 10,
+            "once": true,
+            "label": "Performed manual sync"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:cipher-grid:manual_sync_success",
+            "reward": 10,
+            "once": true,
+            "label": "Manual sync completed"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:cipher-grid:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:cipher-grid:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "weak_entries_not_rotated",
+            "penalty": -25,
+            "condition": "Not all weak entries had their passwords rotated"
+          },
+          {
+            "name": "restore_point_not_created",
+            "penalty": -15,
+            "condition": "No restore point was created before updating the stalest entry"
+          },
+          {
+            "name": "sync_not_performed",
+            "penalty": -10,
+            "condition": "Manual sync was not executed"
+          },
+          {
+            "name": "generator_too_weak",
+            "penalty": -15,
+            "condition": "Generator was not configured with length >= 20 and symbols"
+          }
+        ],
+        "doneCondition": "All weak passwords rotated, restore point created for stalest entry, manual sync completed and final state verified on overview page and history log",
+        "failureCondition": "Any audit, rotation, or sync step fails",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify all entries flagged as weak in securityInsights had their passwords rotated",
+        "Check the restore point was created specifically before updating the stalest entry",
+        "Confirm syncRunCount increased, indicating actual sync execution",
+        "Validate generator configuration met the strength requirements for all rotations"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "risk_analysis",
+        "generator_config",
+        "batch_operations",
+        "password_application",
+        "snapshot_management",
+        "synchronization",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveWeakAndStaleEntries()",
+        "successValidator": "assertCompleteSecurityAudit()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task covering security audit with password rotation and restore point management.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "cipherGrid",
+            "field": "generatedCount",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_comparison",
+            "store": "cipherGrid",
+            "field": "entryUpdatedCount",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    }
+  ]
+}

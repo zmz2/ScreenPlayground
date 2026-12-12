@@ -1,0 +1,2919 @@
+{
+  "appId": "task-planner",
+  "appName": "Task Planner",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "task-planner__easy__001",
+        "appId": "task-planner",
+        "title": "Create a New Task with Default Settings",
+        "difficulty": "easy",
+        "instruction": "Create a new task with a title, and use the default priority and due date settings.",
+        "goal": "Verify the agent can create a basic task with required fields.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "Task board is freshly loaded with random tasks"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task_entry",
+          "selectionRule": "create a new task with any valid title, using default priority and due values",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new task exists in the tasks list that was not present before",
+          "The new task has a non-empty title",
+          "The new task has a valid priority value",
+          "The new task has a valid due value",
+          "The new task status is 'backlog' and done is false"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:task-planner:add_task",
+              "reward": 20,
+              "once": true,
+              "label": "Added new task"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "New task created with title and default settings",
+          "failureCondition": "Task was not created or title is empty",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the task was actually created and persists in the list",
+          "Check the task has all required fields populated"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewTaskForm()",
+          "successValidator": "assertNewTaskCreated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing basic task creation.",
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "tasks.length",
+          "operator": ">=",
+          "value": 2,
+          "description": "At least 2 tasks exist (after creation)"
+        },
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Added new task",
+            "successSignals": [
+              "apps:task-planner:add_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__easy__002",
+        "appId": "task-planner",
+        "title": "Complete a Task",
+        "difficulty": "easy",
+        "instruction": "Find a task that is not yet done and mark it as completed.",
+        "goal": "Verify the agent can toggle a task's completion status.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one task exists with done set to false"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task",
+          "selectionRule": "select the task with the minimum effort value among all undone tasks (easiest to complete)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected task's done state changed from false to true",
+          "The selected task's status is now 'done'",
+          "The selected task has a completedAt timestamp set"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:task-planner:toggle_task",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled task completion"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "An undone task is now completed",
+          "failureCondition": "No task was completed",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the completed task truly has done set to true",
+          "Check the task status changed to 'done'"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "task_completion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestEffortUndoneTask()",
+          "successValidator": "assertTaskCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing task completion via toggle.",
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "tasks.filter(t => t.done).length",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 task is done"
+        },
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Toggled task completion",
+            "successSignals": [
+              "apps:task-planner:toggle_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__easy__003",
+        "appId": "task-planner",
+        "title": "Filter to the Least-Populated Priority",
+        "difficulty": "easy",
+        "instruction": "Leave the board filtered to a priority tied for the fewest current tasks.",
+        "goal": "Resolve the least-populated priority from the live board and retain that filtered view.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "Tasks exist across at least 2 different statuses"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "least_populated_priority",
+          "selectionRule": "count reset tasks for High, Med, and Low independently, include zero counts, and accept minimum-count ties",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final filter is one of High, Med, or Low",
+          "The selected priority is tied for the minimum reset task count across all three priorities",
+          "The matching priority filter was applied during the rollout"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:task-planner:set_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Applied the target priority filter"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A reset-minimum-count priority remains as the active board filter",
+          "failureCondition": "The active filter is all or is not tied for the fewest reset tasks",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the filter selection is based on actual task status counts",
+          "Check filter state is not 'all'"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLeastPopulatedStatus()",
+          "successValidator": "assertFilteredTasksMatchStatus()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Easy task testing status filtering with dynamic selection.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "field": "filter",
+              "value": "all",
+              "description": "A specific priority filter remains active."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "task-planner__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        },
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Applied the target priority filter",
+            "successSignals": [
+              "apps:task-planner:set_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__easy__004",
+        "appId": "task-planner",
+        "title": "Set WIP Limit and Start Focus Timer",
+        "difficulty": "easy",
+        "instruction": "Set the Work-In-Progress (WIP) limit to 2, then start a focus timer on any undone task.",
+        "goal": "Verify the agent can configure WIP limits and initiate focus sessions.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one undone task exists for focus"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task",
+          "selectionRule": "select any undone task to start a focus timer on",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "wipLimit state is set to 2",
+          "focusTimer.running is true",
+          "focusTimer.taskId is set to a valid undone task id"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr004a",
+              "eventName": "apps:task-planner:set_wip_limit",
+              "reward": 15,
+              "once": true,
+              "label": "Set WIP limit"
+            },
+            {
+              "id": "pr004b",
+              "eventName": "apps:task-planner:start_focus_timer",
+              "reward": 20,
+              "once": true,
+              "label": "Started focus timer"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "WIP limit set to 2 and focus timer started",
+          "failureCondition": "WIP limit not set or focus timer not started",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Verify wipLimit is exactly 2",
+          "Check focusTimer.running is true"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration",
+          "focus_timer"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveUndoneTask()",
+          "successValidator": "assertWipLimitAndFocusStarted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing WIP limit configuration and focus timer initiation.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "wipLimit",
+              "value": 2
+            },
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "focusTimer.running",
+              "value": true
+            }
+          ],
+          "description": "WIP limit is 2 and focus timer is running"
+        },
+        "stages": [
+          {
+            "id": "pr004a",
+            "label": "Set WIP limit",
+            "successSignals": [
+              "apps:task-planner:set_wip_limit"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr004b",
+            "label": "Started focus timer",
+            "successSignals": [
+              "apps:task-planner:start_focus_timer"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__easy__005",
+        "appId": "task-planner",
+        "title": "Add a Subtask and Toggle It",
+        "difficulty": "easy",
+        "instruction": "Navigate to a task detail page, add a new subtask to the task, then mark that subtask as completed.",
+        "goal": "Verify the agent can manage subtasks by adding and completing them.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one task exists with a detail page"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task",
+          "selectionRule": "select any task and add a subtask to it, then toggle the subtask done",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new subtask was added to the selected task",
+          "The newly added subtask is marked as done",
+          "The task's subtasks array contains the new subtask with done=true"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr005a",
+              "eventName": "apps:task-planner:add_subtask",
+              "reward": 15,
+              "once": true,
+              "label": "Added subtask"
+            },
+            {
+              "id": "pr005b",
+              "eventName": "apps:task-planner:toggle_subtask",
+              "reward": 20,
+              "once": true,
+              "label": "Toggled subtask done"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Subtask added and toggled to done",
+          "failureCondition": "Subtask not added or not toggled",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify a subtask was actually added",
+          "Check the subtask's done state is true"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "subtask_management",
+          "task_completion",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyTask()",
+          "successValidator": "assertSubtaskAddedAndToggled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing subtask addition and completion.",
+        "finalCheck": {
+          "type": "custom",
+          "target": "store",
+          "code": "store.tasks.some(t => (t.subtasks || []).some(s => s.done))",
+          "description": "At least one subtask is marked done"
+        },
+        "stages": [
+          {
+            "id": "pr005a",
+            "label": "Added subtask",
+            "successSignals": [
+              "apps:task-planner:add_subtask"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005b",
+            "label": "Toggled subtask done",
+            "successSignals": [
+              "apps:task-planner:toggle_subtask"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__easy__006",
+        "appId": "task-planner",
+        "title": "Create a Label and Assign to Task",
+        "difficulty": "easy",
+        "instruction": "Navigate to a task detail page, create a new label/tag, and assign it to the task by toggling the label on.",
+        "goal": "Verify the agent can create labels and assign them to tasks.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one task exists with a detail page"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task",
+          "selectionRule": "select any task, create a new label, and toggle it on for the task",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new label was created and added to labelsPool",
+          "The label was assigned to a task (task.labels contains the new label id)",
+          "The task's labels array is not empty"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr006a",
+              "eventName": "apps:task-planner:create_label",
+              "reward": 15,
+              "once": true,
+              "label": "Created label"
+            },
+            {
+              "id": "pr006b",
+              "eventName": "apps:task-planner:toggle_label",
+              "reward": 20,
+              "once": true,
+              "label": "Assigned label to task"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Label created and assigned to a task",
+          "failureCondition": "Label not created or not assigned",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify a new label exists in labelsPool",
+          "Check at least one task has the label in its labels array"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "label_management",
+          "tagging"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyTask()",
+          "successValidator": "assertLabelCreatedAndAssigned()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing label creation and assignment.",
+        "finalCheck": {
+          "type": "custom",
+          "target": "store",
+          "code": "store.tasks.some(t => (t.labels || []).length > 0)",
+          "description": "At least one task has a label assigned"
+        },
+        "stages": [
+          {
+            "id": "pr006a",
+            "label": "Created label",
+            "successSignals": [
+              "apps:task-planner:create_label"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006b",
+            "label": "Assigned label to task",
+            "successSignals": [
+              "apps:task-planner:toggle_label"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__medium__001",
+        "appId": "task-planner",
+        "title": "Complete the First Unfinished Priority Item",
+        "difficulty": "medium",
+        "instruction": "Leave the board ordered by priority with the first previously unfinished item in that order completed.",
+        "goal": "Resolve and complete the first unfinished task under the board priority ordering.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "Tasks have varied priorities and at least one high priority task is undone"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "first_unfinished_priority_task",
+          "selectionRule": "stably order reset tasks by High, Med, Low, select the first undone item, and bind the completion event to that ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final sort mode is 'priority'",
+          "The target is the first reset-undone task after stable High, Med, Low ordering",
+          "Exactly that task newly changes to done status",
+          "Priority ordering occurs before target completion"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr007a",
+              "eventName": "apps:task-planner:set_sort",
+              "reward": 15,
+              "once": true,
+              "label": "Applied priority ordering"
+            },
+            {
+              "id": "pr007b",
+              "eventName": "apps:task-planner:toggle_task",
+              "reward": 20,
+              "once": true,
+              "label": "Completed the target task"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Priority order remains active and exactly the first reset-undone item in that order is newly completed",
+          "failureCondition": "Wrong sort, wrong task, extra completion, or reversed event order",
+          "maxSteps": 9
+        },
+        "antiCheatNotes": [
+          "Verify the sort state actually changed to 'priority'",
+          "Check at least one task is now done"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "task_completion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestPriorityUndoneTask()",
+          "successValidator": "assertSortAndComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task combining priority sort and task completion.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "sortBy",
+              "value": "priority",
+              "description": "Priority ordering remains active."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "task-planner__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        },
+        "stages": [
+          {
+            "id": "pr007a",
+            "label": "Applied priority ordering",
+            "successSignals": [
+              "apps:task-planner:set_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007b",
+            "label": "Completed the target task",
+            "successSignals": [
+              "apps:task-planner:toggle_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__medium__002",
+        "appId": "task-planner",
+        "title": "Reschedule the Earliest Unfinished Task",
+        "difficulty": "medium",
+        "instruction": "For an unfinished task tied for the earliest due bucket, change both its priority and due bucket to different values and save it.",
+        "goal": "Apply an exact two-field edit to a dynamically selected due-risk task.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least 2 tasks exist with different due dates and not done"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "earliest_due_unfinished_task",
+          "selectionRule": "rank due buckets Today, Tomorrow, This Week, Next Week and accept ties at the earliest reset bucket",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The edited task is tied for the earliest reset due bucket among unfinished tasks",
+          "Its final priority differs from reset",
+          "Its final due bucket differs from reset",
+          "One edit event records the same task and final values"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr008a",
+              "eventName": "apps:task-planner:edit_task",
+              "reward": 35,
+              "once": true,
+              "label": "Saved the priority and due change"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "An earliest-due unfinished task has both priority and due changed in one saved edit",
+          "failureCondition": "Wrong task, unchanged priority/due, or no matching saved edit",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the edit was performed via actionHistory",
+          "Check the task's priority or due date was changed"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "form_filling",
+          "editing",
+          "temporal_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEarliestDueUndoneTask()",
+          "successValidator": "assertTaskEdited()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task testing due-date-based selection and task editing.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "actionHistory.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Task history contains an edit snapshot."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "task-planner__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        },
+        "stages": [
+          {
+            "id": "pr008a",
+            "label": "Saved the priority and due change",
+            "successSignals": [
+              "apps:task-planner:edit_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__medium__003",
+        "appId": "task-planner",
+        "title": "Extend the Most Detailed Task",
+        "difficulty": "medium",
+        "instruction": "Add two non-empty subtasks to a task tied for the largest reset subtask count, then leave the first newly added subtask completed.",
+        "goal": "Perform identity-aware repeated creation followed by a targeted state transition.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one task exists with subtasks"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_subtask_task_extension",
+          "selectionRule": "accept reset maximum-count ties and bind both add events plus the toggle event to one target task and the first new subtask ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target task is tied for maximum reset subtask count",
+          "Exactly two rollout-local subtasks are added to that same task",
+          "The first added subtask is completed after both additions",
+          "The target subtask count increases by exactly two"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr009a",
+              "eventName": "apps:task-planner:add_subtask",
+              "reward": 12,
+              "once": true,
+              "label": "Added the first subtask"
+            },
+            {
+              "id": "pr009b",
+              "eventName": "apps:task-planner:add_subtask",
+              "reward": 12,
+              "once": true,
+              "label": "Added the second subtask",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr009c",
+              "eventName": "apps:task-planner:toggle_subtask",
+              "reward": 18,
+              "once": true,
+              "label": "Completed the first new subtask"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Two exact new subtasks exist on a maximum-count task and the first is completed",
+          "failureCondition": "Wrong task, wrong number of additions, or wrong subtask toggled",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the selected task truly has the most subtasks",
+          "Check both subtasks were added and the first one is marked done"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "subtask_management",
+          "task_completion",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTaskWithMostSubtasks()",
+          "successValidator": "assertSubtasksAddedAndFirstCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing subtask addition and completion.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "actionHistory.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Subtask actions were recorded in task history."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "task-planner__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        },
+        "stages": [
+          {
+            "id": "pr009a",
+            "label": "Added the first subtask",
+            "successSignals": [
+              "apps:task-planner:add_subtask"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009b",
+            "label": "Added the second subtask",
+            "successSignals": [
+              "apps:task-planner:add_subtask"
+            ],
+            "eventMinCount": 2,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009c",
+            "label": "Completed the first new subtask",
+            "successSignals": [
+              "apps:task-planner:toggle_subtask"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__medium__004",
+        "appId": "task-planner",
+        "title": "Search and Remove the Lowest-Priority Match",
+        "difficulty": "medium",
+        "instruction": "Take the first word of the alphabetically first unfinished task title as the search text, then delete a matching task tied for the lowest priority, breaking priority ties alphabetically by title.",
+        "goal": "Complete deterministic search-derived cleanup with exact deletion identity.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least 3 tasks share a common word in their titles with varying priorities"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "derived_query_lowest_priority_deletion",
+          "selectionRule": "derive query from reset unfinished title order, rank matching reset tasks Low then Medium then High and title ascending, and require deletion of the first target",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final search equals the first word of the alphabetically first reset unfinished task",
+          "The deletion target matched that reset search",
+          "It had the lowest priority rank among reset matches, with title as the tie-break",
+          "Exactly that reset task is absent after a matching delete event"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr010a",
+              "eventName": "apps:task-planner:perform_search",
+              "reward": 18,
+              "once": true,
+              "label": "Entered the derived task search"
+            },
+            {
+              "id": "pr010b",
+              "eventName": "apps:task-planner:delete_task",
+              "reward": 25,
+              "once": true,
+              "label": "Deleted the target match"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The exact lowest-priority task under the derived search is deleted",
+          "failureCondition": "Wrong query, wrong priority/title target, or target still exists",
+          "maxSteps": 9
+        },
+        "antiCheatNotes": [
+          "Verify the search keyword actually matches task titles",
+          "Check a task was deleted via actionHistory"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "comparison",
+          "deletion",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCommonTitleWordAndLowestPriority()",
+          "successValidator": "assertSearchAndDelete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task combining search and deletion with priority filtering.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "search",
+              "description": "A task search remains active."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "task-planner__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        },
+        "stages": [
+          {
+            "id": "pr010a",
+            "label": "Entered the derived task search",
+            "successSignals": [
+              "apps:task-planner:perform_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010b",
+            "label": "Deleted the target match",
+            "successSignals": [
+              "apps:task-planner:delete_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__medium__005",
+        "appId": "task-planner",
+        "title": "Create a Calendar Time Block and Complete It",
+        "difficulty": "medium",
+        "instruction": "Navigate to the calendar page. Create a new time block for any undone task with a start and end time. Start the time block focus session, then complete it with actual minutes logged.",
+        "goal": "Complete calendar time block creation and focus session completion.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one undone task exists for time block creation"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task",
+          "selectionRule": "select any undone task, create a time block, start and complete it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new calendar time block was created",
+          "The time block focus was started",
+          "The time block was completed with actual minutes",
+          "completedBlockCount increased"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr011a",
+              "eventName": "apps:task-planner:create_time_block",
+              "reward": 15,
+              "once": true,
+              "label": "Created calendar time block"
+            },
+            {
+              "id": "pr011b",
+              "eventName": "apps:task-planner:start_time_block_focus",
+              "reward": 15,
+              "once": true,
+              "label": "Started time block focus"
+            },
+            {
+              "id": "pr011c",
+              "eventName": "apps:task-planner:complete_time_block",
+              "reward": 20,
+              "once": true,
+              "label": "Completed time block"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Time block created, started, and completed",
+          "failureCondition": "Time block not completed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify a new time block was created",
+          "Check the time block was completed via actionHistory"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "calendar_management",
+          "focus_timer",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveUndoneTask()",
+          "successValidator": "assertTimeBlockCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing calendar time block lifecycle.",
+        "finalCheck": {
+          "type": "custom",
+          "target": "store",
+          "code": "store.actionHistory.some(h => h.reason === 'complete_time_block')",
+          "description": "A time block was completed (recorded in action history)"
+        },
+        "stages": [
+          {
+            "id": "pr011a",
+            "label": "Created calendar time block",
+            "successSignals": [
+              "apps:task-planner:create_time_block"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011b",
+            "label": "Started time block focus",
+            "successSignals": [
+              "apps:task-planner:start_time_block_focus"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011c",
+            "label": "Completed time block",
+            "successSignals": [
+              "apps:task-planner:complete_time_block"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__medium__006",
+        "appId": "task-planner",
+        "title": "Add Collaborator, Assign Task, and Comment",
+        "difficulty": "medium",
+        "instruction": "Navigate to a task detail page. Add a new collaborator (member) with a name and editor role. Assign the task to the new collaborator. Then add a comment to the task.",
+        "goal": "Complete collaboration features including member management, assignment, and commenting.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one task exists with a detail page"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task",
+          "selectionRule": "select any task, add a collaborator, assign the task, and add a comment",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new collaborator was added to collaborators list",
+          "The task was assigned to the new collaborator (assigneeId set)",
+          "A comment was added to the task",
+          "commentsByTask contains an entry for the task"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr012a",
+              "eventName": "apps:task-planner:add_member",
+              "reward": 15,
+              "once": true,
+              "label": "Added collaborator"
+            },
+            {
+              "id": "pr012b",
+              "eventName": "apps:task-planner:assign_task",
+              "reward": 20,
+              "once": true,
+              "label": "Assigned task to collaborator"
+            },
+            {
+              "id": "pr012c",
+              "eventName": "apps:task-planner:add_comment",
+              "reward": 15,
+              "once": true,
+              "label": "Added comment to task"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Collaborator added, task assigned, and comment added",
+          "failureCondition": "Any collaboration step fails",
+          "maxSteps": 11
+        },
+        "antiCheatNotes": [
+          "Verify a new collaborator exists in collaborators list",
+          "Check the task has an assigneeId set",
+          "Check commentsByTask has an entry for the task"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "collaboration",
+          "assignment",
+          "commenting",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyTask()",
+          "successValidator": "assertCollaborationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing collaboration features.",
+        "finalCheck": {
+          "type": "custom",
+          "target": "store",
+          "code": "store.collaborators.length > 1 && Object.keys(store.commentsByTask || {}).length > 0",
+          "description": "More than 1 collaborator and at least 1 comment exists"
+        },
+        "stages": [
+          {
+            "id": "pr012a",
+            "label": "Added collaborator",
+            "successSignals": [
+              "apps:task-planner:add_member"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012b",
+            "label": "Assigned task to collaborator",
+            "successSignals": [
+              "apps:task-planner:assign_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012c",
+            "label": "Added comment to task",
+            "successSignals": [
+              "apps:task-planner:add_comment"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__medium__007",
+        "appId": "task-planner",
+        "title": "Enable Scheduling for an Unconfigured Task",
+        "difficulty": "medium",
+        "instruction": "For the alphabetically first reset task with both reminder and recurring disabled, enable both settings, change its effort to a different value, and save it.",
+        "goal": "Apply two scheduling state transitions and one persisted numeric edit to the same deterministic task.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one task exists with reminder and recurring both false"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "first_unconfigured_scheduling_task",
+          "selectionRule": "filter reset tasks with both scheduling flags false, sort title ascending, and bind both toggles and edit to the first task",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is the alphabetically first reset task with reminder=false and recurring=false",
+          "The same task ends with reminder=true and recurring=true",
+          "Its final effort differs from reset",
+          "Both toggle events and the saved edit reference that same task"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr013a",
+              "eventName": "apps:task-planner:toggle_reminder",
+              "reward": 15,
+              "once": true,
+              "label": "Enabled the reminder"
+            },
+            {
+              "id": "pr013b",
+              "eventName": "apps:task-planner:toggle_recurring",
+              "reward": 15,
+              "once": true,
+              "label": "Enabled recurrence"
+            },
+            {
+              "id": "pr013c",
+              "eventName": "apps:task-planner:edit_task",
+              "reward": 20,
+              "once": true,
+              "label": "Saved the effort change"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The exact initially unconfigured task has both scheduling flags enabled and a changed effort",
+          "failureCondition": "Wrong task, either flag off, effort unchanged, or event identities differ",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the task has reminder=true",
+          "Verify the task has recurring=true"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "reminder_management",
+          "recurring_management",
+          "editing",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTaskWithReminderAndRecurringFalse()",
+          "successValidator": "assertReminderAndRecurringToggled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing reminder and recurring toggles with editing.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "actionHistory.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Scheduling changes were recorded in task history."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "task-planner__medium__007",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        },
+        "stages": [
+          {
+            "id": "pr013a",
+            "label": "Enabled the reminder",
+            "successSignals": [
+              "apps:task-planner:toggle_reminder"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013b",
+            "label": "Enabled recurrence",
+            "successSignals": [
+              "apps:task-planner:toggle_recurring"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013c",
+            "label": "Saved the effort change",
+            "successSignals": [
+              "apps:task-planner:edit_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__medium__008",
+        "appId": "task-planner",
+        "title": "Apply Template and Bulk Move to Backlog",
+        "difficulty": "medium",
+        "instruction": "Apply a task template to create new tasks from a template. Then select multiple non-backlog tasks and bulk move them to the backlog status.",
+        "goal": "Complete template application and bulk move operations.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least 2 tasks exist in non-backlog status"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task_set",
+          "selectionRule": "apply a template, then select non-backlog tasks and bulk move them to backlog",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A template was applied and templateAppliedCount increased",
+          "At least one task was moved to backlog via bulk operation",
+          "bulkMoveCount increased"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr014a",
+              "eventName": "apps:task-planner:apply_template",
+              "reward": 20,
+              "once": true,
+              "label": "Applied template"
+            },
+            {
+              "id": "pr014b",
+              "eventName": "apps:task-planner:bulk_move_backlog",
+              "reward": 20,
+              "once": true,
+              "label": "Bulk moved tasks to backlog"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Template applied and tasks bulk moved to backlog",
+          "failureCondition": "Template not applied or bulk move failed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify templateAppliedCount >= 1",
+          "Verify bulkMoveCount >= 1"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "template_management",
+          "bulk_operations"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNonBacklogTasks()",
+          "successValidator": "assertTemplateAndBulkMove()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task testing template application and bulk move.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "templateAppliedCount",
+              "operator": ">=",
+              "value": 1
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "bulkMoveCount",
+              "operator": ">=",
+              "value": 1
+            }
+          ],
+          "description": "Template applied and bulk move performed"
+        },
+        "stages": [
+          {
+            "id": "pr014a",
+            "label": "Applied template",
+            "successSignals": [
+              "apps:task-planner:apply_template"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014b",
+            "label": "Bulk moved tasks to backlog",
+            "successSignals": [
+              "apps:task-planner:bulk_move_backlog"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__hard__001",
+        "appId": "task-planner",
+        "title": "Full Task Lifecycle with Subtasks, Dependencies, and Archive",
+        "difficulty": "hard",
+        "instruction": "Create a new task with high priority and due today. Add 3 subtasks to it. Set a dependency on another existing task. Complete the dependency task first. Then complete all 3 subtasks one by one. After all subtasks are done, complete the main task. Finally, auto-archive all done tasks.",
+        "goal": "Complete complete task lifecycle including creation, subtask management, dependency handling, sequential completion, and archiving.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least one task exists for dependency targeting"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task_lifecycle",
+          "selectionRule": "create a new high-priority task, set dependency on an existing task, complete dependency, complete all subtasks, complete main task, then archive",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new task was created with high priority and due today",
+          "3 subtasks were added to the new task",
+          "A dependency was set on an existing task",
+          "The dependency task was completed first",
+          "All 3 subtasks are marked as done",
+          "The main task is marked as done after all subtasks completed",
+          "Auto-archive was performed and tasks moved to archivedTasks"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr015a",
+              "eventName": "apps:task-planner:add_task",
+              "reward": 15,
+              "once": true,
+              "label": "Created new task"
+            },
+            {
+              "id": "pr015b",
+              "eventName": "apps:task-planner:add_subtask",
+              "reward": 10,
+              "once": false,
+              "label": "Added subtask"
+            },
+            {
+              "id": "pr015c",
+              "eventName": "apps:task-planner:set_dependency",
+              "reward": 15,
+              "once": true,
+              "label": "Set dependency"
+            },
+            {
+              "id": "pr015d",
+              "eventName": "apps:task-planner:toggle_task",
+              "reward": 10,
+              "once": false,
+              "label": "Completed task (dependency or main)"
+            },
+            {
+              "id": "pr015e",
+              "eventName": "apps:task-planner:toggle_subtask",
+              "reward": 10,
+              "once": false,
+              "label": "Completed subtask"
+            },
+            {
+              "id": "pr015f",
+              "eventName": "apps:task-planner:auto_archive_done",
+              "reward": 15,
+              "once": true,
+              "label": "Auto-archived done tasks"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Task created, subtasks managed, dependency resolved, all completed and archived",
+          "failureCondition": "Any step in the lifecycle fails",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify the dependency task was completed before the main task",
+          "Check all 3 subtasks are done before main task completion",
+          "Confirm tasks are in archivedTasks after auto-archive"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation",
+          "subtask_management",
+          "dependency_management",
+          "task_completion",
+          "archiving",
+          "sequential_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTaskLifecycleWithDependency()",
+          "successValidator": "assertCompleteTaskLifecycleWithArchive()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task covering full task lifecycle with dependency resolution and archiving.",
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "archivedTasks.length",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 task was archived"
+        },
+        "stages": [
+          {
+            "id": "pr015a",
+            "label": "Created new task",
+            "successSignals": [
+              "apps:task-planner:add_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015b",
+            "label": "Added subtask",
+            "successSignals": [
+              "apps:task-planner:add_subtask"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015c",
+            "label": "Set dependency",
+            "successSignals": [
+              "apps:task-planner:set_dependency"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015d",
+            "label": "Completed task (dependency or main)",
+            "successSignals": [
+              "apps:task-planner:toggle_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015e",
+            "label": "Completed subtask",
+            "successSignals": [
+              "apps:task-planner:toggle_subtask"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015f",
+            "label": "Auto-archived done tasks",
+            "successSignals": [
+              "apps:task-planner:auto_archive_done"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__hard__002",
+        "appId": "task-planner",
+        "title": "Bulk Operations with Priority Management and Focus Session",
+        "difficulty": "hard",
+        "instruction": "Filter to show only tasks that are not done. Select multiple undone tasks and bulk-set their priority to high. Then sort all tasks by priority. Set the WIP limit to 2. Start a focus timer on the highest priority undone task. After a brief period, complete the focus timer. Finally, bulk-complete all high priority undone tasks.",
+        "goal": "Complete bulk operations, WIP management, focus timer, and priority-based batch completion.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least 3 tasks exist that are not done"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task_set",
+          "selectionRule": "filter to undone tasks, bulk set high priority, sort by priority, set WIP limit, start and complete focus, then bulk-complete all high priority undone tasks",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All selected undone tasks had their priority set to high",
+          "bulkPriorityChangeCount reflects the number of modified tasks",
+          "sortBy state is set to 'priority'",
+          "wipLimit was changed to 2",
+          "A focus timer was started and completed",
+          "focusMinutesToday increased",
+          "All high priority undone tasks were bulk-completed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr016a",
+              "eventName": "apps:task-planner:set_filter",
+              "reward": 10,
+              "once": true,
+              "label": "Filtered tasks"
+            },
+            {
+              "id": "pr016b",
+              "eventName": "apps:task-planner:bulk_set_priority",
+              "reward": 20,
+              "once": true,
+              "label": "Bulk-set priority to high"
+            },
+            {
+              "id": "pr016c",
+              "eventName": "apps:task-planner:set_sort",
+              "reward": 10,
+              "once": true,
+              "label": "Applied priority sort"
+            },
+            {
+              "id": "pr016d",
+              "eventName": "apps:task-planner:set_wip_limit",
+              "reward": 10,
+              "once": true,
+              "label": "Set WIP limit"
+            },
+            {
+              "id": "pr016e",
+              "eventName": "apps:task-planner:start_focus_timer",
+              "reward": 15,
+              "once": true,
+              "label": "Started focus timer"
+            },
+            {
+              "id": "pr016f",
+              "eventName": "apps:task-planner:complete_focus_timer",
+              "reward": 20,
+              "once": true,
+              "label": "Completed focus timer"
+            },
+            {
+              "id": "pr016g",
+              "eventName": "apps:task-planner:bulk_complete",
+              "reward": 20,
+              "once": true,
+              "label": "Bulk-completed tasks"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Bulk priority set, WIP configured, focus session completed, all high priority tasks done",
+          "failureCondition": "Any bulk operation or focus session fails",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the bulk priority change targeted undone tasks",
+          "Check the focus timer was started and completed",
+          "Confirm all high priority undone tasks were completed"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "bulk_operations",
+          "priority_management",
+          "wip_management",
+          "focus_timer",
+          "task_completion",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNonBacklogUndoneTasks()",
+          "successValidator": "assertBulkOperationsAndFocusComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task testing bulk operations with focus session management.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "bulkPriorityChangeCount",
+              "operator": ">=",
+              "value": 1
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "focusMinutesToday",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Bulk priority changed and focus minutes accumulated"
+        },
+        "stages": [
+          {
+            "id": "pr016a",
+            "label": "Filtered tasks",
+            "successSignals": [
+              "apps:task-planner:set_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016b",
+            "label": "Bulk-set priority to high",
+            "successSignals": [
+              "apps:task-planner:bulk_set_priority"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016c",
+            "label": "Applied priority sort",
+            "successSignals": [
+              "apps:task-planner:set_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016d",
+            "label": "Set WIP limit",
+            "successSignals": [
+              "apps:task-planner:set_wip_limit"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016e",
+            "label": "Started focus timer",
+            "successSignals": [
+              "apps:task-planner:start_focus_timer"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016f",
+            "label": "Completed focus timer",
+            "successSignals": [
+              "apps:task-planner:complete_focus_timer"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016g",
+            "label": "Bulk-completed tasks",
+            "successSignals": [
+              "apps:task-planner:bulk_complete"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__hard__003",
+        "appId": "task-planner",
+        "title": "Turn the Top Suggestion into a Completed Focus Block",
+        "difficulty": "hard",
+        "instruction": "Accept a task tied for the highest current suggestion score, complete a new calendar focus block for it with positive actual minutes, assign it one newly created label, leave its reminder enabled, and finish after reviewing the activity timeline.",
+        "goal": "Complete an identity-preserving suggestion-to-calendar-to-organization workflow.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least 3 tasks exist that qualify for today's suggestions with varying scores"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "top_suggestion_completed_focus_workflow",
+          "selectionRule": "reproduce reset suggestion scores, accept maximum ties, and bind acceptance, block, label, reminder state, and timeline review to one target task",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Suggestions were viewed and the accepted task is tied for maximum reset suggestion score",
+          "The same task ID is selected for today and owns one rollout-local calendar block",
+          "That block was started and completed with actualMinutes > 0",
+          "One rollout-local label was created and assigned to the same task",
+          "The target reminder is true at completion",
+          "The activity timeline was viewed after the other workflow events"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr017a",
+              "eventName": "apps:task-planner:view_today_suggestions",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed current suggestions"
+            },
+            {
+              "id": "pr017b",
+              "eventName": "apps:task-planner:accept_today_suggestion",
+              "reward": 15,
+              "once": true,
+              "label": "Accepted a top suggestion"
+            },
+            {
+              "id": "pr017c",
+              "eventName": "apps:task-planner:create_time_block",
+              "reward": 15,
+              "once": true,
+              "label": "Created its time block"
+            },
+            {
+              "id": "pr017d",
+              "eventName": "apps:task-planner:start_time_block_focus",
+              "reward": 15,
+              "once": true,
+              "label": "Started block focus"
+            },
+            {
+              "id": "pr017e",
+              "eventName": "apps:task-planner:complete_time_block",
+              "reward": 20,
+              "once": true,
+              "label": "Completed the focus block"
+            },
+            {
+              "id": "pr017f",
+              "eventName": "apps:task-planner:create_label",
+              "reward": 10,
+              "once": true,
+              "label": "Created a new label"
+            },
+            {
+              "id": "pr017g",
+              "eventName": "apps:task-planner:toggle_label",
+              "reward": 10,
+              "once": true,
+              "label": "Assigned the new label"
+            },
+            {
+              "id": "pr017h",
+              "eventName": "apps:task-planner:view_activity_timeline",
+              "reward": 15,
+              "once": true,
+              "label": "Reviewed the activity timeline"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "One top suggestion is accepted and bound to a completed focus block, new label, enabled reminder, and final timeline review",
+          "failureCondition": "Wrong suggestion, cross-task identity mismatch, incomplete block, label/reminder missing, or timeline viewed too early",
+          "maxSteps": 24
+        },
+        "antiCheatNotes": [
+          "Verify the accepted suggestion truly has the highest score",
+          "Check the time block was completed with actual minutes",
+          "Confirm the label was both created and assigned"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "suggestion_analysis",
+          "calendar_management",
+          "focus_timer",
+          "label_management",
+          "reminder_management",
+          "activity_review",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTopSuggestionAndFullWorkflow()",
+          "successValidator": "assertAdvancedTaskAnalysisAndReview()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task covering suggestion analysis, calendar integration, and activity review.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "timelineViewedCount",
+              "operator": ">",
+              "value": 0,
+              "description": "The activity timeline was reviewed."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "task-planner__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        },
+        "stages": [
+          {
+            "id": "pr017a",
+            "label": "Viewed current suggestions",
+            "successSignals": [
+              "apps:task-planner:view_today_suggestions"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017b",
+            "label": "Accepted a top suggestion",
+            "successSignals": [
+              "apps:task-planner:accept_today_suggestion"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017c",
+            "label": "Created its time block",
+            "successSignals": [
+              "apps:task-planner:create_time_block"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017d",
+            "label": "Started block focus",
+            "successSignals": [
+              "apps:task-planner:start_time_block_focus"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017e",
+            "label": "Completed the focus block",
+            "successSignals": [
+              "apps:task-planner:complete_time_block"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017f",
+            "label": "Created a new label",
+            "successSignals": [
+              "apps:task-planner:create_label"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017g",
+            "label": "Assigned the new label",
+            "successSignals": [
+              "apps:task-planner:toggle_label"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017h",
+            "label": "Reviewed the activity timeline",
+            "successSignals": [
+              "apps:task-planner:view_activity_timeline"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__hard__004",
+        "appId": "task-planner",
+        "title": "Full Focus Session with Suggestions and Activity Review",
+        "difficulty": "hard",
+        "instruction": "View today's task suggestions. Accept the top suggestion. Start a focus timer on the accepted task. Complete the focus timer after a brief session. Then view the activity timeline to review the focus session.",
+        "goal": "Complete a complete focus session workflow from suggestion to review.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least 2 undone tasks exist for suggestions"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "suggested_task",
+          "selectionRule": "view suggestions, accept top, start focus, complete focus, review activity",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "todaySuggestions was viewed",
+          "The top suggestion was accepted",
+          "A focus timer was started on the accepted task",
+          "The focus timer was completed",
+          "focusMinutesToday increased",
+          "Activity timeline was viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 110,
+          "progressRewards": [
+            {
+              "id": "pr018a",
+              "eventName": "apps:task-planner:view_today_suggestions",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed suggestions"
+            },
+            {
+              "id": "pr018b",
+              "eventName": "apps:task-planner:accept_today_suggestion",
+              "reward": 15,
+              "once": true,
+              "label": "Accepted top suggestion"
+            },
+            {
+              "id": "pr018c",
+              "eventName": "apps:task-planner:start_focus_timer",
+              "reward": 20,
+              "once": true,
+              "label": "Started focus timer"
+            },
+            {
+              "id": "pr018d",
+              "eventName": "apps:task-planner:complete_focus_timer",
+              "reward": 25,
+              "once": true,
+              "label": "Completed focus timer"
+            },
+            {
+              "id": "pr018e",
+              "eventName": "apps:task-planner:view_activity_timeline",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed activity timeline"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Full focus session completed with suggestions and review",
+          "failureCondition": "Any step in the focus session fails",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify suggestionAcceptCount >= 1",
+          "Verify focusMinutesToday > 0",
+          "Verify timelineViewedCount >= 1"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "suggestion_analysis",
+          "focus_timer",
+          "activity_review",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTopSuggestionForFocus()",
+          "successValidator": "assertFullFocusSessionComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing complete focus session workflow.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "suggestionAcceptCount",
+              "operator": ">=",
+              "value": 1
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "focusMinutesToday",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "timelineViewedCount",
+              "operator": ">=",
+              "value": 1
+            }
+          ],
+          "description": "Suggestion accepted, focus minutes accumulated, activity reviewed"
+        },
+        "stages": [
+          {
+            "id": "pr018a",
+            "label": "Viewed suggestions",
+            "successSignals": [
+              "apps:task-planner:view_today_suggestions"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018b",
+            "label": "Accepted top suggestion",
+            "successSignals": [
+              "apps:task-planner:accept_today_suggestion"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018c",
+            "label": "Started focus timer",
+            "successSignals": [
+              "apps:task-planner:start_focus_timer"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018d",
+            "label": "Completed focus timer",
+            "successSignals": [
+              "apps:task-planner:complete_focus_timer"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018e",
+            "label": "Viewed activity timeline",
+            "successSignals": [
+              "apps:task-planner:view_activity_timeline"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__hard__005",
+        "appId": "task-planner",
+        "title": "Saved View Management with Filter and Sort",
+        "difficulty": "hard",
+        "instruction": "Apply a filter to show only high priority tasks. Save the current view with a name. Apply the saved view. Pin the saved view. Then change the sort to priority. Verify the saved view is active and pinned.",
+        "goal": "Complete saved view management including creation, application, pinning, and sort configuration.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least 2 tasks exist with high priority"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "view",
+          "selectionRule": "apply filter, save view, apply view, pin view, and set sort to priority",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A filter was applied (not 'all')",
+          "A saved view was created",
+          "The saved view was applied (activeSavedViewId is set)",
+          "The saved view was pinned (pinnedViewIds contains the view id)",
+          "Sort was set to 'priority'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 110,
+          "progressRewards": [
+            {
+              "id": "pr019a",
+              "eventName": "apps:task-planner:set_filter",
+              "reward": 10,
+              "once": true,
+              "label": "Applied filter"
+            },
+            {
+              "id": "pr019b",
+              "eventName": "apps:task-planner:save_view",
+              "reward": 20,
+              "once": true,
+              "label": "Saved current view"
+            },
+            {
+              "id": "pr019c",
+              "eventName": "apps:task-planner:apply_view",
+              "reward": 15,
+              "once": true,
+              "label": "Applied saved view"
+            },
+            {
+              "id": "pr019d",
+              "eventName": "apps:task-planner:pin_view",
+              "reward": 15,
+              "once": true,
+              "label": "Pinned saved view"
+            },
+            {
+              "id": "pr019e",
+              "eventName": "apps:task-planner:set_sort",
+              "reward": 10,
+              "once": true,
+              "label": "Set sort to priority"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "View saved, applied, pinned, and sort set",
+          "failureCondition": "Any view management step fails",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify savedViews has at least 1 entry",
+          "Verify pinnedViewIds has at least 1 entry",
+          "Verify sortBy is 'priority'"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "view_management",
+          "sorting",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveViewManagementWorkflow()",
+          "successValidator": "assertSavedViewManaged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task testing saved view management workflow.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "savedViews.length",
+              "operator": ">=",
+              "value": 1
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "pinnedViewIds.length",
+              "operator": ">=",
+              "value": 1
+            }
+          ],
+          "description": "At least 1 saved view and 1 pinned view"
+        },
+        "stages": [
+          {
+            "id": "pr019a",
+            "label": "Applied filter",
+            "successSignals": [
+              "apps:task-planner:set_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019b",
+            "label": "Saved current view",
+            "successSignals": [
+              "apps:task-planner:save_view"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019c",
+            "label": "Applied saved view",
+            "successSignals": [
+              "apps:task-planner:apply_view"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019d",
+            "label": "Pinned saved view",
+            "successSignals": [
+              "apps:task-planner:pin_view"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019e",
+            "label": "Set sort to priority",
+            "successSignals": [
+              "apps:task-planner:set_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      },
+      {
+        "id": "task-planner__hard__006",
+        "appId": "task-planner",
+        "title": "Task Editing with Effort, Dependency, and Status Management",
+        "difficulty": "hard",
+        "instruction": "Navigate to a task detail page. Edit the task's basic info (title, priority, due date). Set a dependency on another existing task. Update the task's effort estimate. Add a subtask and toggle it done. Finally, set the task status to 'doing'.",
+        "goal": "Complete comprehensive task editing with dependency, effort, subtask, and status management.",
+        "preconditions": {
+          "requires": [
+            "board_initialized"
+          ],
+          "resetGuarantee": "At least 2 tasks exist for dependency targeting"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task",
+          "selectionRule": "select a task, edit it, set dependency, update effort, add and complete subtask, set status to doing",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The task was edited (actionHistory has edit_task entry)",
+          "A dependency was set on another task",
+          "The task's effort was updated",
+          "A subtask was added and toggled done",
+          "The task's status was set to 'doing'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr020a",
+              "eventName": "apps:task-planner:edit_task",
+              "reward": 20,
+              "once": true,
+              "label": "Edited task"
+            },
+            {
+              "id": "pr020b",
+              "eventName": "apps:task-planner:set_dependency",
+              "reward": 15,
+              "once": true,
+              "label": "Set dependency"
+            },
+            {
+              "id": "pr020c",
+              "eventName": "apps:task-planner:update_effort",
+              "reward": 15,
+              "once": true,
+              "label": "Updated effort"
+            },
+            {
+              "id": "pr020d",
+              "eventName": "apps:task-planner:add_subtask",
+              "reward": 15,
+              "once": true,
+              "label": "Added subtask"
+            },
+            {
+              "id": "pr020e",
+              "eventName": "apps:task-planner:toggle_subtask",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled subtask done"
+            },
+            {
+              "id": "pr020f",
+              "eventName": "apps:task-planner:set_status",
+              "reward": 15,
+              "once": true,
+              "label": "Set task status"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Task edited, dependency set, effort updated, subtask managed, status set",
+          "failureCondition": "Any editing or management step fails",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify actionHistory has edit_task entry",
+          "Verify a task has dependencies set",
+          "Verify actionHistory has update_effort entry"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "editing",
+          "dependency_management",
+          "effort_management",
+          "subtask_management",
+          "status_management",
+          "multi_step_reasoning",
+          "continuous_control",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTaskForComprehensiveEditing()",
+          "successValidator": "assertComprehensiveEditingComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task testing comprehensive task editing and management.",
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "target": "store",
+              "code": "store.tasks.some(t => (t.dependencies || []).length > 0)"
+            },
+            {
+              "type": "custom",
+              "target": "store",
+              "code": "store.actionHistory.some(h => h.reason === 'update_effort')"
+            }
+          ],
+          "description": "A task has dependencies and effort was updated"
+        },
+        "stages": [
+          {
+            "id": "pr020a",
+            "label": "Edited task",
+            "successSignals": [
+              "apps:task-planner:edit_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020b",
+            "label": "Set dependency",
+            "successSignals": [
+              "apps:task-planner:set_dependency"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020c",
+            "label": "Updated effort",
+            "successSignals": [
+              "apps:task-planner:update_effort"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020d",
+            "label": "Added subtask",
+            "successSignals": [
+              "apps:task-planner:add_subtask"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020e",
+            "label": "Toggled subtask done",
+            "successSignals": [
+              "apps:task-planner:toggle_subtask"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020f",
+            "label": "Set task status",
+            "successSignals": [
+              "apps:task-planner:set_status"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ]
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "task-planner-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:task-planner:add_task",
+          "description": "Added new task"
+        },
+        {
+          "name": "apps:task-planner:toggle_task",
+          "description": "Toggled task completion"
+        },
+        {
+          "name": "apps:task-planner:set_status",
+          "description": "Set task status"
+        },
+        {
+          "name": "apps:task-planner:set_filter",
+          "description": "Applied status filter"
+        },
+        {
+          "name": "apps:task-planner:set_sort",
+          "description": "Applied sort"
+        },
+        {
+          "name": "apps:task-planner:perform_search",
+          "description": "Performed task search"
+        },
+        {
+          "name": "apps:task-planner:delete_task",
+          "description": "Deleted task"
+        },
+        {
+          "name": "apps:task-planner:set_dependency",
+          "description": "Set dependency on task"
+        },
+        {
+          "name": "apps:task-planner:add_subtask",
+          "description": "Added subtask"
+        },
+        {
+          "name": "apps:task-planner:toggle_subtask",
+          "description": "Toggled subtask"
+        },
+        {
+          "name": "apps:task-planner:set_wip_limit",
+          "description": "Set WIP limit"
+        },
+        {
+          "name": "apps:task-planner:toggle_reminder",
+          "description": "Toggled task reminder"
+        },
+        {
+          "name": "apps:task-planner:toggle_recurring",
+          "description": "Toggled task recurring"
+        },
+        {
+          "name": "apps:task-planner:view_activity_timeline",
+          "description": "Viewed activity timeline"
+        },
+        {
+          "name": "apps:task-planner:view_today_suggestions",
+          "description": "Viewed today's suggestions"
+        },
+        {
+          "name": "apps:task-planner:accept_today_suggestion",
+          "description": "Accepted today's suggestion"
+        },
+        {
+          "name": "apps:task-planner:create_time_block",
+          "description": "Created calendar time block"
+        },
+        {
+          "name": "apps:task-planner:start_time_block_focus",
+          "description": "Started time block focus"
+        },
+        {
+          "name": "apps:task-planner:complete_time_block",
+          "description": "Completed time block"
+        },
+        {
+          "name": "apps:task-planner:create_label",
+          "description": "Created label"
+        },
+        {
+          "name": "apps:task-planner:toggle_label",
+          "description": "Toggled label on task"
+        },
+        {
+          "name": "apps:task-planner:bulk_set_priority",
+          "description": "Bulk-set priority"
+        },
+        {
+          "name": "apps:task-planner:bulk_complete",
+          "description": "Bulk-completed tasks"
+        },
+        {
+          "name": "apps:task-planner:bulk_move_backlog",
+          "description": "Bulk-moved tasks to backlog"
+        },
+        {
+          "name": "apps:task-planner:auto_archive_done",
+          "description": "Auto-archived done tasks"
+        },
+        {
+          "name": "apps:task-planner:edit_task",
+          "description": "Edited task"
+        },
+        {
+          "name": "apps:task-planner:navigate_to_edit",
+          "description": "Navigated to edit form"
+        },
+        {
+          "name": "apps:task-planner:save_edit",
+          "description": "Saved task edit"
+        },
+        {
+          "name": "apps:task-planner:update_effort",
+          "description": "Updated task effort"
+        },
+        {
+          "name": "apps:task-planner:start_focus_timer",
+          "description": "Started focus timer"
+        },
+        {
+          "name": "apps:task-planner:complete_focus_timer",
+          "description": "Completed focus timer"
+        },
+        {
+          "name": "apps:task-planner:add_member",
+          "description": "Added collaborator"
+        },
+        {
+          "name": "apps:task-planner:assign_task",
+          "description": "Assigned task to collaborator"
+        },
+        {
+          "name": "apps:task-planner:add_comment",
+          "description": "Added comment to task"
+        },
+        {
+          "name": "apps:task-planner:save_view",
+          "description": "Saved current view"
+        },
+        {
+          "name": "apps:task-planner:apply_view",
+          "description": "Applied saved view"
+        },
+        {
+          "name": "apps:task-planner:pin_view",
+          "description": "Pinned saved view"
+        },
+        {
+          "name": "apps:task-planner:apply_template",
+          "description": "Applied task template"
+        }
+      ]
+    }
+  }
+}

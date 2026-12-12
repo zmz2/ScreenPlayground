@@ -1,0 +1,1276 @@
+{
+  "appId": "smart-home",
+  "appName": "Smart Home Control",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "smart-home__easy__001",
+      "appId": "smart-home",
+      "title": "View Home Summary and Report Device Status",
+      "difficulty": "easy",
+      "instruction": "Navigate to the home page and read the home summary. Report the total number of devices, how many are currently online, how many are turned on, and the total current energy consumption. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can navigate to the home page and read the homeSummary data.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 5 devices exist with varying online/on states"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "home_summary",
+        "selectionRule": "read the homeSummary getter directly from the store state",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Current pane is 'home'",
+        "The reported total device count matches homeSummary.deviceTotal",
+        "The reported online count matches homeSummary.onlineDeviceCount",
+        "The reported on count matches homeSummary.deviceOnCount",
+        "The reported energy matches homeSummary.energyNow",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 30,
+        "progressRewards": [
+          {
+            "id": "pr_sh_e1_1",
+            "eventName": "apps:smart-home:navigate_to_home",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to home page"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:smart-home:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:smart-home:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Home summary data correctly read and reported and result verified in detail view and list view",
+        "failureCondition": "Wrong page or incorrect data reported",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the agent reads actual homeSummary values, not hardcoded numbers",
+        "Device counts and energy vary per reset"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHomeSummary()",
+        "successValidator": "assertHomeSummaryCorrectlyReported()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task testing basic home summary data reading.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "lastAction",
+        "operator": "exists",
+        "description": "An action was performed"
+      }
+    },
+    {
+      "id": "smart-home__easy__002",
+      "appId": "smart-home",
+      "title": "Toggle a Device in the Room with the Most Devices",
+      "difficulty": "easy",
+      "instruction": "Find the room that has the most devices. Select that room, then toggle (turn on or off) the first device listed in that room. Report the device name, its room, and its new on/off state. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can find the room with the most devices, select it, and toggle a device.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 2 rooms exist with varying device counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "room_and_device",
+        "selectionRule": "count devices per room, select the room with the maximum device count. Then select the first device in that room's device list and toggle it.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedRoomId is the room with the most devices",
+        "The target device's on state was toggled (changed from its previous state)",
+        "The reported device name, room name, and new state match the actual values",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr_sh_e2_1",
+            "eventName": "apps:smart-home:identify_room_with_most_devices",
+            "reward": 10,
+            "once": true,
+            "label": "Identified room with most devices"
+          },
+          {
+            "id": "pr_sh_e2_2",
+            "eventName": "apps:smart-home:select_room",
+            "reward": 10,
+            "once": true,
+            "label": "Selected target room"
+          },
+          {
+            "id": "pr_sh_e2_3",
+            "eventName": "apps:smart-home:toggle_device",
+            "reward": 10,
+            "once": true,
+            "label": "Toggled device"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:smart-home:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:smart-home:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_room_selected",
+            "penalty": -10,
+            "condition": "Selected room is not the one with the most devices"
+          }
+        ],
+        "doneCondition": "Room with most devices selected, device toggled, new state reported and result verified in detail view and list view",
+        "failureCondition": "Wrong room or device not toggled",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify device counting per room is correct",
+        "Check the device's on state actually changed"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "room_selection",
+        "device_control"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveRoomWithMostDevices()",
+        "successValidator": "assertDeviceToggledInCorrectRoom()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Easy task testing room selection and device toggling.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "batchToggleCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 batch toggles performed"
+      }
+    },
+    {
+      "id": "smart-home__easy__003",
+      "appId": "smart-home",
+      "title": "View Unresolved Alerts and Report the Highest Severity",
+      "difficulty": "easy",
+      "instruction": "Navigate to the alerts page. Find all unresolved alerts (status not 'resolved'). Among them, identify the alert with the highest severity level. Report the alert's title, severity, and the room it belongs to. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can navigate to alerts, filter unresolved ones, and identify the highest severity alert.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 2 unresolved alerts exist with different severity levels"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "alert",
+        "selectionRule": "filter alerts where status !== 'resolved', map severity to numeric values (critical=4, warning=3, info=2, low=1), select the alert with the maximum numeric severity value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Current pane is 'alerts'",
+        "The agent correctly identifies the unresolved alert with the highest severity",
+        "The reported title, severity, and room match the actual highest severity unresolved alert",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "pr_sh_e3_1",
+            "eventName": "apps:smart-home:navigate_to_alerts",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to alerts page"
+          },
+          {
+            "id": "pr_sh_e3_2",
+            "eventName": "apps:smart-home:identify_highest_severity_alert",
+            "reward": 10,
+            "once": true,
+            "label": "Identified highest severity unresolved alert"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:smart-home:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:smart-home:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_alert_identified",
+            "penalty": -10,
+            "condition": "Identified alert is not the highest severity unresolved one"
+          },
+          {
+            "name": "resolved_alert_selected",
+            "penalty": -15,
+            "condition": "Selected alert has status 'resolved'"
+          }
+        ],
+        "doneCondition": "Highest severity unresolved alert correctly identified and result verified in detail view and list view",
+        "failureCondition": "Wrong alert or resolved alert selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify only unresolved alerts are considered (status !== 'resolved')",
+        "Severity comparison must use the correct ordering"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "comparison",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestSeverityUnresolvedAlert()",
+        "successValidator": "assertHighestSeverityAlertCorrectlyIdentified()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task testing alert filtering and severity comparison.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "usageInsightsViewed",
+        "operator": ">=",
+        "value": 2,
+        "description": "Usage insights viewed at least twice"
+      }
+    },
+    {
+      "id": "smart-home__medium__001",
+      "appId": "smart-home",
+      "title": "Apply a Scene and Verify Device State Changes",
+      "difficulty": "medium",
+      "instruction": "From the home page, find the scene that affects the most devices (scene with the most effects entries). Apply that scene. After applying, verify that the devices targeted by the scene have been updated to match the scene's effects. Report the scene name, the number of devices affected, and the total energy consumption after the scene was applied. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test scene application with dynamic scene selection based on device count, state verification, and energy reporting.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 2 scenes exist with different numbers of effects"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "scene",
+        "selectionRule": "for each scene, count the number of effects entries. Select the scene with the maximum effects count.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The agent identified the scene with the most effects",
+        "The scene was applied (activeSceneId matches the target scene's id)",
+        "Each device in the scene's effects has its on state and level updated to match the effect",
+        "The reported scene name, affected device count, and energy match actual values",
+        "sessionMeta.currentMode was updated to the scene name",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr_sh_m1_1",
+            "eventName": "apps:smart-home:identify_largest_scene",
+            "reward": 15,
+            "once": true,
+            "label": "Identified scene with most effects"
+          },
+          {
+            "id": "pr_sh_m1_2",
+            "eventName": "apps:smart-home:apply_scene",
+            "reward": 20,
+            "once": true,
+            "label": "Applied scene"
+          },
+          {
+            "id": "pr_sh_m1_3",
+            "eventName": "apps:smart-home:verify_device_states",
+            "reward": 15,
+            "once": true,
+            "label": "Verified device state changes"
+          },
+          {
+            "id": "pr_sh_m1_4",
+            "eventName": "apps:smart-home:report_energy_after_scene",
+            "reward": 10,
+            "once": true,
+            "label": "Reported energy after scene"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:smart-home:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:smart-home:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:smart-home:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_scene_selected",
+            "penalty": -15,
+            "condition": "Applied scene is not the one with the most effects"
+          },
+          {
+            "name": "device_states_not_updated",
+            "penalty": -15,
+            "condition": "Devices in scene effects were not updated correctly"
+          }
+        ],
+        "doneCondition": "Largest scene applied, device states verified, energy reported and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong scene applied or device states not matching scene effects",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the scene selection is based on effects.length",
+        "Check each device's on/level state matches the corresponding scene effect"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "scene_management",
+        "state_verification",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLargestScene()",
+        "successValidator": "assertSceneAppliedAndDevicesUpdated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task testing scene application with device state verification.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "dryRunCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 dry runs performed"
+      }
+    },
+    {
+      "id": "smart-home__medium__002",
+      "appId": "smart-home",
+      "title": "Toggle Energy Mode and Resolve Highest-Priority Alert",
+      "difficulty": "medium",
+      "instruction": "On the home page, check the current energy mode. Switch to the mode that is different from the current one (if current is '平衡', switch to '省电'; if current is '省电', switch to '平衡'). Then navigate to the alerts page and resolve the alert with the highest severity among unresolved alerts. After resolving, report the new energy mode, the resolved alert title, and the remaining unresolved alert count. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test energy mode toggling, alert resolution with severity-based selection, and post-action reporting.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 2 unresolved alerts exist with different severity levels"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "energy_mode_and_alert",
+        "selectionRule": "toggle energyMode to the opposite of current (平衡<->省电). For alerts, filter unresolved and select the one with maximum severity (critical > warning > info > low).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "energyMode was toggled to the opposite of the initial mode",
+        "The resolved alert is the highest severity among previously unresolved alerts",
+        "The resolved alert's status is now 'resolved'",
+        "The reported new mode, alert title, and remaining count are correct",
+        "unresolvedAlertCount decreased by 1",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr_sh_m2_1",
+            "eventName": "apps:smart-home:check_current_energy_mode",
+            "reward": 10,
+            "once": true,
+            "label": "Checked current energy mode"
+          },
+          {
+            "id": "pr_sh_m2_2",
+            "eventName": "apps:smart-home:toggle_energy_mode",
+            "reward": 15,
+            "once": true,
+            "label": "Toggled energy mode"
+          },
+          {
+            "id": "pr_sh_m2_3",
+            "eventName": "apps:smart-home:navigate_to_alerts",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to alerts page"
+          },
+          {
+            "id": "pr_sh_m2_4",
+            "eventName": "apps:smart-home:resolve_highest_severity_alert",
+            "reward": 15,
+            "once": true,
+            "label": "Resolved highest severity alert"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:smart-home:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:smart-home:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:smart-home:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "energy_mode_not_toggled",
+            "penalty": -10,
+            "condition": "Energy mode was not changed to the opposite"
+          },
+          {
+            "name": "wrong_alert_resolved",
+            "penalty": -15,
+            "condition": "Resolved alert is not the highest severity unresolved one"
+          }
+        ],
+        "doneCondition": "Energy mode toggled, highest severity alert resolved, correct data reported and changes verified in detail view, overview, and history log",
+        "failureCondition": "Energy mode not toggled or wrong alert resolved",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the energy mode is actually toggled (not the same as before)",
+        "Check only unresolved alerts are considered for severity comparison"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "energy_management",
+        "alert_resolution",
+        "comparison",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveEnergyToggleAndHighestAlert()",
+        "successValidator": "assertEnergyModeToggledAndAlertResolved()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task combining energy mode toggling and alert resolution.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "currentEnergyMode",
+        "description": "Energy mode has been set"
+      }
+    },
+    {
+      "id": "smart-home__medium__003",
+      "appId": "smart-home",
+      "title": "Batch Toggle Room Devices and Apply Energy Recommendation",
+      "difficulty": "medium",
+      "instruction": "Find the room with the most devices that are currently turned on. Batch toggle that room to turn all devices off. Then apply the energy recommendation to reduce power consumption of adjustable devices that are still on. Report the room name, the number of devices that were turned off, and the number of devices affected by the energy recommendation. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test batch device control with dynamic room selection based on active device count, followed by energy optimization.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 2 rooms exist, each with at least 1 device that is turned on, at least 2 adjustable devices are on across all rooms"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "room",
+        "selectionRule": "count devices where on = true per room, select the room with the maximum count of turned-on devices.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected room has the most turned-on devices",
+        "batchToggleRoom was called with on = false for that room",
+        "All devices in that room are now turned off",
+        "energyRecommendationAppliedCount increased by 1",
+        "The reported room name, devices turned off count, and energy recommendation affected count are correct",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr_sh_m3_1",
+            "eventName": "apps:smart-home:identify_room_with_most_active_devices",
+            "reward": 10,
+            "once": true,
+            "label": "Identified room with most active devices"
+          },
+          {
+            "id": "pr_sh_m3_2",
+            "eventName": "apps:smart-home:batch_toggle_room_off",
+            "reward": 15,
+            "once": true,
+            "label": "Batch toggled room devices off"
+          },
+          {
+            "id": "pr_sh_m3_3",
+            "eventName": "apps:smart-home:apply_energy_recommendation",
+            "reward": 15,
+            "once": true,
+            "label": "Applied energy recommendation"
+          },
+          {
+            "id": "pr_sh_m3_4",
+            "eventName": "apps:smart-home:report_results",
+            "reward": 10,
+            "once": true,
+            "label": "Reported results"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:smart-home:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:smart-home:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:smart-home:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_room_selected",
+            "penalty": -15,
+            "condition": "Selected room is not the one with the most turned-on devices"
+          },
+          {
+            "name": "devices_not_turned_off",
+            "penalty": -10,
+            "condition": "Not all devices in the selected room are turned off after batch toggle"
+          }
+        ],
+        "doneCondition": "Room with most active devices batch-toggled off, energy recommendation applied and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong room or devices not turned off or energy recommendation not applied",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the room selection counts only devices with on = true",
+        "Check all devices in the selected room have on = false after batch toggle"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "batch_control",
+        "energy_management",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveRoomWithMostActiveDevices()",
+        "successValidator": "assertBatchToggleAndEnergyRecommendationComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task testing batch device control and energy optimization.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store",
+        "field": "rooms.length",
+        "value": 0,
+        "description": "Rooms exist"
+      }
+    },
+    {
+      "id": "smart-home__medium__004",
+      "appId": "smart-home",
+      "title": "Create an Automation Rule from Template and Dry Run It",
+      "difficulty": "medium",
+      "instruction": "Navigate to the automations page. Find the template whose name is alphabetically first. Apply this automation template to create a new automation rule. Then dry run the newly created automation and report how many devices are estimated to be impacted. Also report the automation's trigger type and whether it is enabled. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test automation template application, dry run execution, and result reporting.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 2 automation templates exist with distinct names"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "automation_template",
+        "selectionRule": "sort all templates by name ascending using localeCompare, select the first template (alphabetically first name).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected template is the one with the alphabetically first name",
+        "A new automation was created from the template (appears in automations list)",
+        "dryRunCount increased by 1",
+        "The reported impact count, trigger type, and enabled status match the created automation",
+        "selectedAutomationId matches the new automation's id",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr_sh_m4_1",
+            "eventName": "apps:smart-home:navigate_to_automations",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to automations page"
+          },
+          {
+            "id": "pr_sh_m4_2",
+            "eventName": "apps:smart-home:identify_first_template",
+            "reward": 10,
+            "once": true,
+            "label": "Identified alphabetically first template"
+          },
+          {
+            "id": "pr_sh_m4_3",
+            "eventName": "apps:smart-home:apply_template",
+            "reward": 15,
+            "once": true,
+            "label": "Applied template to create automation"
+          },
+          {
+            "id": "pr_sh_m4_4",
+            "eventName": "apps:smart-home:dry_run_automation",
+            "reward": 15,
+            "once": true,
+            "label": "Dry ran the new automation"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:smart-home:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:smart-home:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:smart-home:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_template_selected",
+            "penalty": -15,
+            "condition": "Selected template is not the alphabetically first one"
+          },
+          {
+            "name": "automation_not_created",
+            "penalty": -15,
+            "condition": "Automation was not created from the template"
+          }
+        ],
+        "doneCondition": "Template applied, automation created, dry run executed, results reported and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong template or automation not created or dry run not executed",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify alphabetical ordering of template names",
+        "Check the new automation appears at the front of the automations list"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "template_application",
+        "dry_run",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFirstAlphabeticalTemplate()",
+        "successValidator": "assertTemplateAppliedAndDryRunComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task testing automation template application and dry run.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "dryRunCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 dry runs performed"
+      }
+    },
+    {
+      "id": "smart-home__hard__001",
+      "appId": "smart-home",
+      "title": "Complete Home Energy Optimization Workflow",
+      "difficulty": "hard",
+      "instruction": "Start from the home page. Calculate the total energy consumption of all devices. Find the room with the highest total energy consumption (sum of powerNow for all devices in the room). Navigate to that room, detect energy spikes (devices with powerNow >= 120), and identify the device consuming the most power. Toggle that device off. Then toggle the energy mode to '省电' to reduce consumption of all adjustable devices. View the usage insights to see the new device count. After optimization, detect the scene conflict count and resolve any conflicts. Finally, save a checkpoint of the optimized home state and report: the original total energy, the room name with highest energy, the highest-consuming device name, the new total energy after all optimizations, the energy saved (difference), and the number of scene conflicts resolved. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test comprehensive energy optimization: room-level energy analysis, highest-consuming device identification and toggling, energy mode switching, conflict detection and resolution, and energy savings calculation.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 3 rooms exist with varying energy consumption, at least 1 device has powerNow >= 120, at least 2 adjustable devices are on"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "room_and_device_optimization",
+        "selectionRule": "sum powerNow per room to find the highest-energy room. Within that room, find the device with the maximum powerNow value. For energy mode, toggle to '省电'.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The original total energy was correctly calculated",
+        "The selected room has the highest total energy consumption",
+        "detectEnergySpike was called",
+        "The highest-consuming device in that room was toggled off",
+        "energyMode is now '省电'",
+        "usageInsightsViewed increased by 1",
+        "Scene conflict was detected and resolved (sceneConflictCount = 0 after resolution)",
+        "conflictResolvedCount increased",
+        "A checkpoint was saved (actionHistory has a new entry)",
+        "The reported original energy, room name, device name, new energy, saved energy, and conflicts resolved are all correct",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr_sh_h1_1",
+            "eventName": "apps:smart-home:calculate_original_energy",
+            "reward": 15,
+            "once": true,
+            "label": "Calculated original total energy"
+          },
+          {
+            "id": "pr_sh_h1_2",
+            "eventName": "apps:smart-home:identify_highest_energy_room",
+            "reward": 15,
+            "once": true,
+            "label": "Identified highest energy room"
+          },
+          {
+            "id": "pr_sh_h1_3",
+            "eventName": "apps:smart-home:detect_and_toggle_spike_device",
+            "reward": 20,
+            "once": true,
+            "label": "Detected spikes and toggled highest-consuming device off"
+          },
+          {
+            "id": "pr_sh_h1_4",
+            "eventName": "apps:smart-home:toggle_energy_saving_mode",
+            "reward": 15,
+            "once": true,
+            "label": "Toggled to energy saving mode"
+          },
+          {
+            "id": "pr_sh_h1_5",
+            "eventName": "apps:smart-home:view_insights_and_resolve_conflicts",
+            "reward": 25,
+            "once": true,
+            "label": "Viewed insights and resolved scene conflicts"
+          },
+          {
+            "id": "pr_sh_h1_6",
+            "eventName": "apps:smart-home:save_checkpoint_and_report",
+            "reward": 20,
+            "once": true,
+            "label": "Saved checkpoint and reported complete analysis"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:smart-home:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:smart-home:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_room_selected",
+            "penalty": -20,
+            "condition": "Selected room is not the one with highest total energy"
+          },
+          {
+            "name": "wrong_device_toggled",
+            "penalty": -15,
+            "condition": "Toggled device is not the highest-consuming one in the selected room"
+          },
+          {
+            "name": "energy_mode_not_toggled",
+            "penalty": -15,
+            "condition": "Energy mode was not switched to 省电"
+          },
+          {
+            "name": "conflicts_not_resolved",
+            "penalty": -15,
+            "condition": "Scene conflicts were not resolved"
+          },
+          {
+            "name": "energy_calculation_wrong",
+            "penalty": -10,
+            "condition": "Reported energy values or savings do not match actual calculations"
+          }
+        ],
+        "doneCondition": "Complete energy optimization workflow with savings calculated and conflicts resolved and final state verified on overview page and history log",
+        "failureCondition": "Any optimization step failed or energy calculations incorrect",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify room energy = sum of powerNow for all devices in that room",
+        "Check the toggled device truly has the maximum powerNow in the selected room",
+        "Confirm energy saving = original total - new total (both calculated from device powerNow values)"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "energy_analysis",
+        "device_control",
+        "conflict_resolution",
+        "snapshot_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestEnergyRoomAndDevice()",
+        "successValidator": "assertEnergyOptimizationWorkflowComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 12
+      },
+      "notes": "Hard task covering comprehensive energy optimization with conflict resolution.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.selectedAlertId",
+        "operator": "!=",
+        "value": "",
+        "description": "An alert has been selected"
+      }
+    },
+    {
+      "id": "smart-home__hard__002",
+      "appId": "smart-home",
+      "title": "Member Permission Management and Device Privacy Policy Updates",
+      "difficulty": "hard",
+      "instruction": "Navigate to the members management area. Find the member with the lowest permission level (using ordering: 只读 < 控制 < 管理). Upgrade this member's permission to the next higher level. Then find the device with the highest current power consumption (powerNow) among all online devices. Update this device's privacy policy to 'strict'. Next, find the device that is offline and register a maintenance reminder for it. View the device health to check the offline device count. Finally, view the audit log and report: the member's name and old/new permissions, the highest-power device name and its new privacy level, the offline device name, the offline device count, and the audit log view count. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test member permission management with hierarchical permission changes, device privacy policy updates, offline device maintenance, and audit log review.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 3 members exist with varying permission levels, at least 1 device is online, at least 1 device is offline"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "member_and_devices",
+        "selectionRule": "order permissions: 只读=1, 控制=2, 管理=3. Find the member with the minimum permission level and upgrade to the next level. For devices, find the online device with the maximum powerNow, and find the first offline device (isOnline = false).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The target member had the lowest permission level before the change",
+        "The member's permission was upgraded to the next higher level",
+        "permissionChangeCount increased by 1",
+        "The highest-power online device's privacy policy was set to 'strict'",
+        "privacyPolicyUpdateCount increased by 1",
+        "A maintenance reminder was registered for an offline device",
+        "maintenanceReminderCount increased by 1",
+        "Device health was viewed (viewDeviceHealth called)",
+        "Audit log was viewed (auditLogViewedCount increased)",
+        "All reported values match the actual data",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr_sh_h2_1",
+            "eventName": "apps:smart-home:identify_lowest_permission_member",
+            "reward": 15,
+            "once": true,
+            "label": "Identified member with lowest permission"
+          },
+          {
+            "id": "pr_sh_h2_2",
+            "eventName": "apps:smart-home:upgrade_member_permission",
+            "reward": 15,
+            "once": true,
+            "label": "Upgraded member permission"
+          },
+          {
+            "id": "pr_sh_h2_3",
+            "eventName": "apps:smart-home:identify_highest_power_device",
+            "reward": 10,
+            "once": true,
+            "label": "Identified highest-power online device"
+          },
+          {
+            "id": "pr_sh_h2_4",
+            "eventName": "apps:smart-home:update_privacy_policy",
+            "reward": 15,
+            "once": true,
+            "label": "Updated device privacy to strict"
+          },
+          {
+            "id": "pr_sh_h2_5",
+            "eventName": "apps:smart-home:maintenance_and_health_check",
+            "reward": 20,
+            "once": true,
+            "label": "Registered maintenance and viewed device health"
+          },
+          {
+            "id": "pr_sh_h2_6",
+            "eventName": "apps:smart-home:view_audit_log_and_report",
+            "reward": 20,
+            "once": true,
+            "label": "Viewed audit log and reported complete analysis"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:smart-home:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:smart-home:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_member_selected",
+            "penalty": -15,
+            "condition": "Selected member does not have the lowest permission level"
+          },
+          {
+            "name": "permission_not_upgraded",
+            "penalty": -15,
+            "condition": "Member permission was not upgraded to the next higher level"
+          },
+          {
+            "name": "wrong_device_privacy_updated",
+            "penalty": -15,
+            "condition": "Privacy policy was not updated on the highest-power online device"
+          },
+          {
+            "name": "maintenance_not_registered",
+            "penalty": -10,
+            "condition": "Maintenance reminder was not registered for an offline device"
+          }
+        ],
+        "doneCondition": "Member permission upgraded, device privacy updated, maintenance registered, health and audit reviewed and final state verified on overview page and history log",
+        "failureCondition": "Any permission, privacy, or maintenance step failed",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify the permission ordering: 只读 < 控制 < 管理",
+        "Check the member was upgraded to exactly the next level (not skipping)",
+        "Confirm the privacy policy target is an online device (isOnline = true)"
+      ],
+      "estimatedSteps": 17,
+      "requiredCapabilities": [
+        "navigation",
+        "permission_management",
+        "privacy_policy",
+        "maintenance",
+        "device_health",
+        "audit_log",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLowestPermissionMemberAndHighestPowerDevice()",
+        "successValidator": "assertPermissionAndPrivacyWorkflowComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task covering member management, device privacy, and maintenance workflow.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.favorites.devices.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 devices are in favorites"
+      }
+    },
+    {
+      "id": "smart-home__hard__003",
+      "appId": "smart-home",
+      "title": "Full Home Setup: Add Room, Add Device, Create Scene, Create Automation, and Validate",
+      "difficulty": "hard",
+      "instruction": "Perform a complete home setup workflow. First, add a new room with a custom name. Then add a new device of type 'light' to this newly created room. Set the device level to 80 and turn it on. Create a new scene that includes this device with a custom name. Next, create a new custom automation rule with a trigger (e.g., 'doorbell pressed') and at least 2 actions targeting the new device. Dry run the automation to see the estimated impact. Then apply an automation template to create another rule. Toggle the new automation (the one created from the template) to change its enabled state. Finally, save a checkpoint of the entire home state and report: the new room name, the new device name and its level, the new scene name, the custom automation trigger, the dry run impact count, and the template-based automation name. Verify the room count, device count, scene count, and automation count have all increased. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test the most comprehensive home setup workflow covering CRUD operations for rooms, devices, scenes, and automations, with dry run verification and state validation.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 1 automation template exists, the session supports adding rooms, devices, scenes, and automations"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "full_home_setup",
+        "selectionRule": "create new room, device, scene, and automation with custom names. For the template, select the first available template by id order. The device is the newly created one (last added to devices array).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new room was added (rooms.length increased by 1)",
+        "A new light device was added to the new room (devices.length increased by 1)",
+        "The new device's level is 80 and on is true",
+        "A new scene was created that includes the new device (scenes.length increased by 1)",
+        "A new custom automation was created with a trigger and at least 2 actions (automations.length increased by 1)",
+        "dryRunCount increased by 1 with reported impact",
+        "An automation was created from a template (automations.length increased by 2 total)",
+        "The template-based automation was toggled (its enabled state changed)",
+        "A checkpoint was saved",
+        "All reported names, counts, and settings match the actual created entities",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 155,
+        "progressRewards": [
+          {
+            "id": "pr_sh_h3_1",
+            "eventName": "apps:smart-home:add_room",
+            "reward": 15,
+            "once": true,
+            "label": "Added new room"
+          },
+          {
+            "id": "pr_sh_h3_2",
+            "eventName": "apps:smart-home:add_device_and_configure",
+            "reward": 20,
+            "once": true,
+            "label": "Added light device and set level to 80, turned on"
+          },
+          {
+            "id": "pr_sh_h3_3",
+            "eventName": "apps:smart-home:create_scene",
+            "reward": 15,
+            "once": true,
+            "label": "Created new scene with the device"
+          },
+          {
+            "id": "pr_sh_h3_4",
+            "eventName": "apps:smart-home:create_custom_automation",
+            "reward": 20,
+            "once": true,
+            "label": "Created custom automation with trigger and 2+ actions"
+          },
+          {
+            "id": "pr_sh_h3_5",
+            "eventName": "apps:smart-home:dry_run_automation",
+            "reward": 15,
+            "once": true,
+            "label": "Dry ran the custom automation"
+          },
+          {
+            "id": "pr_sh_h3_6",
+            "eventName": "apps:smart-home:apply_template_and_toggle",
+            "reward": 20,
+            "once": true,
+            "label": "Applied template and toggled the new automation"
+          },
+          {
+            "id": "pr_sh_h3_7",
+            "eventName": "apps:smart-home:save_checkpoint_and_validate",
+            "reward": 25,
+            "once": true,
+            "label": "Saved checkpoint and validated all counts increased"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:smart-home:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:smart-home:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "room_not_added",
+            "penalty": -15,
+            "condition": "Room was not successfully added"
+          },
+          {
+            "name": "device_not_configured",
+            "penalty": -15,
+            "condition": "Device level not set to 80 or not turned on"
+          },
+          {
+            "name": "scene_not_created",
+            "penalty": -15,
+            "condition": "Scene was not created with the new device"
+          },
+          {
+            "name": "automation_insufficient_actions",
+            "penalty": -15,
+            "condition": "Custom automation does not have at least 2 actions"
+          },
+          {
+            "name": "template_not_applied",
+            "penalty": -15,
+            "condition": "Automation template was not applied"
+          },
+          {
+            "name": "validation_failed",
+            "penalty": -10,
+            "condition": "Entity counts did not increase as expected"
+          }
+        ],
+        "doneCondition": "Complete home setup with room, device, scene, automation created and validated and final state verified on overview page and history log",
+        "failureCondition": "Any creation, configuration, or validation step failed",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify each entity was actually added to the respective array",
+        "Check the new device is in the new room (roomId matches)",
+        "Confirm the custom automation has at least 2 actions in its actions array",
+        "Verify all counts (rooms, devices, scenes, automations) increased by at least 1"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "room_crud",
+        "device_crud",
+        "scene_crud",
+        "automation_crud",
+        "dry_run",
+        "template_application",
+        "state_validation",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFullHomeSetupTargets()",
+        "successValidator": "assertCompleteHomeSetupWithValidation()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task covering the most comprehensive home setup workflow with full CRUD operations.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.selectedAlertId",
+        "operator": "!=",
+        "value": "",
+        "description": "An alert has been selected"
+      }
+    }
+  ]
+}

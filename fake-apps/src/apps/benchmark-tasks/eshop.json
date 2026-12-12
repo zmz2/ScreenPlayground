@@ -1,0 +1,1145 @@
+{
+  "appId": "eshop",
+  "appName": "eShop",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "eshop__easy__001",
+      "appId": "eshop",
+      "title": "Browse Products by Category Filter",
+      "difficulty": "easy",
+      "instruction": "Navigate to the product listing page and filter to show only items from a single category. Select the category that has the fewest products available. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can use category filtering and select the least populated category dynamically.",
+      "preconditions": {
+        "requires": [
+          "products_initialized"
+        ],
+        "resetGuarantee": "Product catalog regenerated with random distribution across categories"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category",
+        "selectionRule": "count all categories by product membership and select the one with minimum count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "filterCategory state is set to a valid category id other than 'all'",
+        "filteredProducts list contains only items matching the selected categoryId",
+        "The selected category has the minimum product count among all categories",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:eshop:navigate_to_products",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to product listing"
+          },
+          {
+            "id": "pr002",
+            "eventName": "apps:eshop:apply_category_filter",
+            "reward": 15,
+            "once": true,
+            "label": "Applied category filter"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:eshop:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:eshop:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_category_selected",
+            "penalty": -10,
+            "condition": "Selected category is not the one with the minimum product count"
+          }
+        ],
+        "doneCondition": "Category filter applied and only products from the least populated category are displayed and result verified in detail view and list view",
+        "failureCondition": "Agent navigates away from product listing without applying a filter",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Do not accept hardcoded category ids like 'cat_electronics'",
+        "Verify the selected category actually has the minimum count at runtime"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLeastPopulatedCategory()",
+        "successValidator": "assertFilteredProductsMatchCategory()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 20
+      },
+      "notes": "Easy task testing basic filtering capability with dynamic category selection.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "filterCategory",
+        "description": "Category filter has been applied"
+      }
+    },
+    {
+      "id": "eshop__easy__002",
+      "appId": "eshop",
+      "title": "Add Product to Cart from Search Results",
+      "difficulty": "easy",
+      "instruction": "Search for products using a keyword, then add the first search result to your shopping cart. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can perform a search and add the top result to cart.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "products_initialized"
+        ],
+        "resetGuarantee": "Search query and product catalog are fresh"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "product",
+        "selectionRule": "search using the keyword that appears in the most product names, then select the first result in the sorted list",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "searchQuery state contains the entered keyword",
+        "Cart contains at least one item whose product name matches the search query",
+        "Cart quantity for the added item is at least 1",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:eshop:search_performed",
+            "reward": 10,
+            "once": true,
+            "label": "Performed product search"
+          },
+          {
+            "id": "pr004",
+            "eventName": "apps:eshop:add_to_cart",
+            "reward": 15,
+            "once": true,
+            "label": "Added item to cart"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:eshop:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:eshop:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "At least one product matching the search query is in the cart and result verified in detail view and list view",
+        "failureCondition": "Search yields no results or cart remains empty after attempted add",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify cart actually changed, not just navigation to cart page",
+        "Do not accept adding items that do not match the search term"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "search",
+        "navigation",
+        "cart_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostCommonSearchKeyword()",
+        "successValidator": "assertCartContainsSearchResult()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 20
+      },
+      "notes": "Basic search and cart interaction task.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "cart",
+        "description": "Item has been added to cart"
+      }
+    },
+    {
+      "id": "eshop__easy__003",
+      "appId": "eshop",
+      "title": "View Order Statistics Summary",
+      "difficulty": "easy",
+      "instruction": "Navigate to the orders page and read the order statistics summary showing counts by status. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can navigate to orders and view the statistics panel.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "orders_exist"
+        ],
+        "resetGuarantee": "At least 3 orders with varying statuses exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "order_status",
+        "selectionRule": "report the order status that has the maximum count among all statuses",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Current page is the orders page",
+        "Agent correctly identifies the most common order status from the statistics",
+        "The reported count matches the actual orderStats getter output",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr005",
+            "eventName": "apps:eshop:navigate_to_orders",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to orders page"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:eshop:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:eshop:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Agent reports the correct most common order status count and result verified in detail view and list view",
+        "failureCondition": "Agent cannot locate the orders page or reports an incorrect status",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the agent reads the actual stats, not a hardcoded answer",
+        "The most common status varies per reset"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostCommonOrderStatus()",
+        "successValidator": "assertReportedStatusMatchesActual()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Simple navigation and data reading task.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "orders",
+        "description": "Orders have been viewed"
+      }
+    },
+    {
+      "id": "eshop__medium__001",
+      "appId": "eshop",
+      "title": "Sort Products by Price and Add Cheapest to Cart",
+      "difficulty": "medium",
+      "instruction": "On the product listing page, sort all products by price in ascending order and add the cheapest product to your shopping cart. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test sorting functionality combined with cart addition using dynamic price comparison.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "products_initialized"
+        ],
+        "resetGuarantee": "Product prices are randomly generated and vary per reset"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "product",
+        "selectionRule": "sort products by price ascending and select the first item (minimum price)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "sortBy state is set to 'price_asc'",
+        "Cart contains the product with the lowest price in the catalog",
+        "The added product's price equals the minimum price across all products",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr006",
+            "eventName": "apps:eshop:apply_sort",
+            "reward": 10,
+            "once": true,
+            "label": "Applied price ascending sort"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:eshop:add_cheapest_to_cart",
+            "reward": 20,
+            "once": true,
+            "label": "Added cheapest item to cart"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:eshop:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:eshop:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:eshop:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_product_added",
+            "penalty": -15,
+            "condition": "Cart does not contain the product with the absolute minimum price"
+          }
+        ],
+        "doneCondition": "Products are sorted by price ascending and the cheapest item is in cart and changes verified in detail view, overview, and history log",
+        "failureCondition": "Agent adds an item without sorting or adds the wrong item",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Do not accept items added before the sort action is performed",
+        "Verify the sort state actually changed to 'price_asc'"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "sorting",
+        "navigation",
+        "cart_management",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCheapestProduct()",
+        "successValidator": "assertCartContainsLowestPricedItem()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Medium task combining sorting and cart operations with dynamic price targets.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "cart",
+        "description": "Item has been added to cart after sorting"
+      }
+    },
+    {
+      "id": "eshop__medium__002",
+      "appId": "eshop",
+      "title": "Create Order with Coupon Applied",
+      "difficulty": "medium",
+      "instruction": "Add two different products to your cart, navigate to checkout, apply an available coupon, and create a new order. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test the full order creation flow including coupon application.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "products_initialized",
+          "at_least_one_address_exists"
+        ],
+        "resetGuarantee": "At least one unclaimed coupon and one shipping address exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "coupon",
+        "selectionRule": "select the available coupon with the maximum discount value for the current cart subtotal",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Cart was empty after order creation (items moved to order)",
+        "A new order exists with status 'pending'",
+        "The order has a couponId set and discount amount greater than 0",
+        "Order total equals subtotal plus shipping minus discount",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 80,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:eshop:add_multiple_to_cart",
+            "reward": 10,
+            "once": true,
+            "label": "Added multiple items to cart"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:eshop:navigate_to_checkout",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to checkout"
+          },
+          {
+            "id": "pr010",
+            "eventName": "apps:eshop:apply_coupon",
+            "reward": 20,
+            "once": true,
+            "label": "Applied coupon at checkout"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:eshop:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:eshop:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:eshop:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "no_coupon_applied",
+            "penalty": -10,
+            "condition": "Order created without any coupon discount"
+          },
+          {
+            "name": "invalid_coupon",
+            "penalty": -15,
+            "condition": "Attempted to use an already-used or expired coupon"
+          }
+        ],
+        "doneCondition": "New pending order exists with a valid coupon discount applied and changes verified in detail view, overview, and history log",
+        "failureCondition": "Order creation fails or coupon is not successfully applied",
+        "maxSteps": 19
+      },
+      "antiCheatNotes": [
+        "Verify the order discount field is actually populated",
+        "Check that the coupon used is valid and not expired"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "cart_management",
+        "navigation",
+        "coupon_management",
+        "order_creation",
+        "form_filling"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBestCouponForCart()",
+        "successValidator": "assertOrderHasValidCouponDiscount()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Multi-step order creation with coupon logic.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "orders",
+        "description": "Order has been created with coupon"
+      }
+    },
+    {
+      "id": "eshop__medium__003",
+      "appId": "eshop",
+      "title": "Manage Address Book",
+      "difficulty": "medium",
+      "instruction": "Add a new shipping address and set it as the default address in the address book. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test address management including adding a new address and setting default.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in"
+        ],
+        "resetGuarantee": "Address book may have zero or more existing addresses"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "address",
+        "selectionRule": "the newly created address must become the one and only default address",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Address list contains the newly added address",
+        "Exactly one address has isDefault set to true",
+        "The new address is the default address",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr011",
+            "eventName": "apps:eshop:navigate_to_addresses",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to address management"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:eshop:add_address",
+            "reward": 15,
+            "once": true,
+            "label": "Added new address"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:eshop:set_default_address",
+            "reward": 15,
+            "once": true,
+            "label": "Set address as default"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:eshop:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:eshop:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:eshop:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "multiple_defaults",
+            "penalty": -20,
+            "condition": "More than one address has isDefault set to true"
+          }
+        ],
+        "doneCondition": "New address exists and is the only default address and changes verified in detail view, overview, and history log",
+        "failureCondition": "Address was not added or no default is set",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify exactly one default address exists after the task",
+        "Check address content is not empty or placeholder"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "address_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewAddressForm()",
+        "successValidator": "assertSingleDefaultAddress()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 0
+      },
+      "notes": "Medium complexity address management task.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "addresses",
+        "description": "Address has been added"
+      }
+    },
+    {
+      "id": "eshop__medium__004",
+      "appId": "eshop",
+      "title": "Buy Again from Order History",
+      "difficulty": "medium",
+      "instruction": "Find your most recently completed order in the order history and use the 'Buy Again' feature to add all its items back to the cart. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test order history navigation and the buy-again functionality.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_completed_order"
+        ],
+        "resetGuarantee": "At least one order with status 'completed' exists"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "order",
+        "selectionRule": "select the completed order with the most recent createdAt timestamp",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Cart contains items matching all items from the most recent completed order",
+        "Each item's product ID, specs, and quantity match the original order",
+        "Cart total for the re-added items equals the original order subtotal",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr014",
+            "eventName": "apps:eshop:navigate_to_orders",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to orders"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:eshop:find_latest_completed_order",
+            "reward": 15,
+            "once": true,
+            "label": "Found most recent completed order"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:eshop:buy_again_executed",
+            "reward": 20,
+            "once": true,
+            "label": "Executed buy again"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:eshop:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:eshop:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:eshop:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_order_selected",
+            "penalty": -10,
+            "condition": "Buy again was applied to an order that is not the most recent completed one"
+          }
+        ],
+        "doneCondition": "All items from the most recent completed order are now in the cart and changes verified in detail view, overview, and history log",
+        "failureCondition": "No completed order found or buy again fails to add items",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the selected order is truly the most recent completed one",
+        "Check all items were re-added with correct quantities"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "order_history",
+        "cart_management",
+        "temporal_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostRecentCompletedOrder()",
+        "successValidator": "assertCartMatchesOrderItems()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task requiring temporal reasoning on order data.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "orders",
+        "description": "Order history has been accessed"
+      }
+    },
+    {
+      "id": "eshop__hard__001",
+      "appId": "eshop",
+      "title": "Complete Full Purchase Flow with Flash Sale and Coupon Optimization",
+      "difficulty": "hard",
+      "instruction": "Navigate to the flash sale section, identify the flash sale item with the highest discount percentage, add it to your cart along with the cheapest regular product from the main catalog. Then proceed to checkout, claim a new coupon, select the best available coupon for maximum savings, choose a delivery address, add an order note, create the order, pay for it, and confirm receipt. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test end-to-end purchase flow with complex decision-making across flash sale identification, coupon optimization, and complete order lifecycle.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_address_exists",
+          "products_initialized",
+          "flash_sale_active"
+        ],
+        "resetGuarantee": "Flash sale has at least 2 items, at least one address exists, user has balance to pay"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "product_combo",
+        "selectionRule": "select the flash sale item with the maximum discount percentage (original_price vs flash_price) and the regular product with the minimum price from the full catalog, then choose the coupon that provides maximum absolute discount for this cart total",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Flash sale item with highest discount percentage is in the order items",
+        "Cheapest regular product from catalog is in the order items",
+        "A coupon was applied and discount amount is maximized for the cart composition",
+        "Order status is 'completed' (paid and confirmed receipt)",
+        "Order has a non-empty note field",
+        "Cart is empty after order creation",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr017",
+            "eventName": "apps:eshop:navigate_to_flash_sale",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to flash sale"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:eshop:identify_best_flash_sale_deal",
+            "reward": 15,
+            "once": true,
+            "label": "Identified best flash sale deal"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:eshop:add_flash_sale_to_cart",
+            "reward": 10,
+            "once": true,
+            "label": "Added flash sale item to cart"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:eshop:add_cheapest_regular_product",
+            "reward": 10,
+            "once": true,
+            "label": "Added cheapest regular product"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:eshop:claim_coupon",
+            "reward": 10,
+            "once": true,
+            "label": "Claimed new coupon"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:eshop:apply_best_coupon",
+            "reward": 15,
+            "once": true,
+            "label": "Applied best coupon"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:eshop:create_and_pay_order",
+            "reward": 20,
+            "once": true,
+            "label": "Created and paid for order"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:eshop:confirm_receipt",
+            "reward": 15,
+            "once": true,
+            "label": "Confirmed receipt"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:eshop:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:eshop:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "suboptimal_flash_sale_choice",
+            "penalty": -20,
+            "condition": "Selected flash sale item does not have the highest discount percentage"
+          },
+          {
+            "name": "suboptimal_coupon",
+            "penalty": -15,
+            "condition": "Applied coupon does not provide the maximum possible discount"
+          },
+          {
+            "name": "order_not_completed",
+            "penalty": -30,
+            "condition": "Order was created but not confirmed as received"
+          }
+        ],
+        "doneCondition": "Order is fully completed (paid and confirmed) with optimal flash sale item, cheapest regular product, and best coupon applied and final state verified on overview page and history log",
+        "failureCondition": "Any critical step fails: order creation, payment, or wrong items selected",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify the flash sale item selected truly has the highest discount percentage",
+        "Check coupon optimality by comparing all available coupons against the cart total",
+        "Do not accept orders that are only created but not paid and confirmed"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "flash_sale",
+        "cart_management",
+        "coupon_management",
+        "order_creation",
+        "payment",
+        "comparison",
+        "optimization"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOptimalFlashSaleAndCouponCombo()",
+        "successValidator": "assertFullPurchaseFlowCompleted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard end-to-end task requiring optimization across multiple dimensions.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "orders",
+        "description": "Purchase order has been created"
+      }
+    },
+    {
+      "id": "eshop__hard__002",
+      "appId": "eshop",
+      "title": "Advanced Product Search with Multi-Filter and Favorites Management",
+      "difficulty": "hard",
+      "instruction": "Search for products matching a specific keyword, apply both a category filter and a price range filter (set minimum and maximum price), sort results by sales volume in descending order, then add the top 3 products to your favorites and remove the one with the lowest price from favorites afterward. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test complex multi-filter search, sorting, and favorites management with dynamic decision-making.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "products_initialized"
+        ],
+        "resetGuarantee": "Product catalog has sufficient variety in categories, prices, and sales data"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "product_set",
+        "selectionRule": "search with the keyword that yields results in the most categories, set price range to include all results from that category, sort by sales descending, take top 3, then remove the one with the minimum price from favorites",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "searchQuery matches the chosen keyword",
+        "filterCategory is set to a specific category (not 'all')",
+        "filterPriceMin and filterPriceMax are both set",
+        "sortBy is set to 'sales'",
+        "Favorites contain exactly 2 of the original top 3 products by sales",
+        "The product removed from favorites is the one with the lowest price among the top 3",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr025",
+            "eventName": "apps:eshop:perform_search",
+            "reward": 10,
+            "once": true,
+            "label": "Performed product search"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:eshop:apply_category_and_price_filters",
+            "reward": 15,
+            "once": true,
+            "label": "Applied category and price filters"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:eshop:sort_by_sales",
+            "reward": 10,
+            "once": true,
+            "label": "Sorted by sales descending"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:eshop:add_top3_to_favorites",
+            "reward": 15,
+            "once": true,
+            "label": "Added top 3 to favorites"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:eshop:remove_cheapest_from_favorites",
+            "reward": 15,
+            "once": true,
+            "label": "Removed cheapest from favorites"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:eshop:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:eshop:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_favorites_state",
+            "penalty": -20,
+            "condition": "Favorites do not contain exactly 2 of the top 3, or wrong product was removed"
+          },
+          {
+            "name": "filters_not_applied",
+            "penalty": -10,
+            "condition": "Category or price filter was not applied"
+          }
+        ],
+        "doneCondition": "Favorites contain exactly 2 of the top 3 sales products, excluding the cheapest one and final state verified on overview page and history log",
+        "failureCondition": "Search yields no results, or favorites state is incorrect",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the search keyword choice is based on actual product data",
+        "Check that all filter states are properly set in the store",
+        "Verify the correct product was removed from favorites based on price"
+      ],
+      "estimatedSteps": 17,
+      "requiredCapabilities": [
+        "search",
+        "multi_filtering",
+        "sorting",
+        "favorites_management",
+        "comparison",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTop3BySalesWithFilters()",
+        "successValidator": "assertFavoritesStateAfterRemoval()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 30
+      },
+      "notes": "Hard task combining search, multi-filter, sorting, and favorites with complex logic.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "favorites",
+        "description": "Favorites have been managed"
+      }
+    },
+    {
+      "id": "eshop__hard__003",
+      "appId": "eshop",
+      "title": "Order Lifecycle Management with Cancel and Reorder",
+      "difficulty": "hard",
+      "instruction": "Create a new order from your cart (select all items, choose a shipping address, add a note saying 'Urgent delivery'), pay for the order, then find this newly created order in the order list, cancel it. After cancellation, use 'Buy Again' on the cancelled order to re-add all items to cart, then create a second order with the same items but this time apply the largest available coupon and pay it. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complete order lifecycle management including creation, payment, cancellation, reorder, and coupon optimization in a second attempt.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "cart_not_empty",
+          "at_least_one_address_exists",
+          "at_least_one_coupon_available"
+        ],
+        "resetGuarantee": "Cart has items, at least one address and one valid coupon exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "order_and_coupon",
+        "selectionRule": "create first order without coupon, cancel it, then on reorder select the available coupon with the maximum discount value for the cart total",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "First order exists with status 'cancelled'",
+        "First order note contains 'Urgent delivery'",
+        "Second order exists with status 'shipping' (paid)",
+        "Second order has a coupon applied with discount > 0",
+        "Second order contains the same product IDs as the first order",
+        "Cart is empty after second order creation",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr030",
+            "eventName": "apps:eshop:create_first_order",
+            "reward": 15,
+            "once": true,
+            "label": "Created first order"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:eshop:pay_first_order",
+            "reward": 10,
+            "once": true,
+            "label": "Paid first order"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:eshop:find_and_cancel_order",
+            "reward": 15,
+            "once": true,
+            "label": "Found and cancelled order"
+          },
+          {
+            "id": "pr033",
+            "eventName": "apps:eshop:buy_again_after_cancel",
+            "reward": 15,
+            "once": true,
+            "label": "Used buy again after cancellation"
+          },
+          {
+            "id": "pr034",
+            "eventName": "apps:eshop:apply_best_coupon_on_reorder",
+            "reward": 20,
+            "once": true,
+            "label": "Applied best coupon on reorder"
+          },
+          {
+            "id": "pr035",
+            "eventName": "apps:eshop:create_and_pay_second_order",
+            "reward": 20,
+            "once": true,
+            "label": "Created and paid second order"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:eshop:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:eshop:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "first_order_not_cancelled",
+            "penalty": -20,
+            "condition": "First order status is not 'cancelled'"
+          },
+          {
+            "name": "no_coupon_on_reorder",
+            "penalty": -15,
+            "condition": "Second order was created without applying any coupon"
+          },
+          {
+            "name": "items_mismatch",
+            "penalty": -15,
+            "condition": "Second order items do not match first order items"
+          }
+        ],
+        "doneCondition": "First order is cancelled, second order is paid with same items and a coupon applied and final state verified on overview page and history log",
+        "failureCondition": "Order cancellation fails, or second order is not created with coupon",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify first order is truly cancelled before second order is created",
+        "Check that the coupon on second order is the best available one",
+        "Ensure both orders contain the same products"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "order_creation",
+        "payment",
+        "order_management",
+        "cancellation",
+        "buy_again",
+        "coupon_management",
+        "temporal_reasoning",
+        "state_tracking"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOrderLifecycleTarget()",
+        "successValidator": "assertCompleteOrderLifecycle()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task testing full order lifecycle with state transitions and optimization.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "orders",
+        "description": "Order lifecycle has been managed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1275 @@
+{
+  "appId": "inventory",
+  "appName": "Inventory Manager",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "inventory__easy__001",
+      "appId": "inventory",
+      "title": "View Low Stock Items and Report the Most Urgent",
+      "difficulty": "easy",
+      "instruction": "Navigate to the inventory home page, filter to show only items with abnormal stock levels, and report the name and current stock quantity of the item with the lowest stock value. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can navigate, apply a filter, and read the minimum stock item from the filtered list.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 3 items have stock below their threshold"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inventory_item",
+        "selectionRule": "filter items to show only those with stock below threshold, then select the item with the minimum stock value (sort ascending by stock, pick first)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The filter state is set to 'low' (abnormal items only)",
+        "The agent correctly identifies the item with the minimum stock value",
+        "The reported item name and stock quantity match the actual lowest stock item",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr_inv_e1_1",
+            "eventName": "apps:inventory:set_low_filter",
+            "reward": 15,
+            "once": true,
+            "label": "Applied low stock filter"
+          },
+          {
+            "id": "pr_inv_e1_2",
+            "eventName": "apps:inventory:identify_lowest_stock",
+            "reward": 10,
+            "once": true,
+            "label": "Identified lowest stock item"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:inventory:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:inventory:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_item_identified",
+            "penalty": -10,
+            "condition": "Identified item is not the one with the absolute minimum stock value"
+          }
+        ],
+        "doneCondition": "Low stock filter applied and the item with minimum stock correctly identified and result verified in detail view and list view",
+        "failureCondition": "Filter not applied or wrong item identified",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the agent applies the 'low' filter before identifying the item",
+        "The lowest stock item varies per reset - no hardcoded names allowed"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "data_reading",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLowestStockItem()",
+        "successValidator": "assertLowestStockItemCorrectlyIdentified()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Easy task testing basic filtering and minimum value identification.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "lastVisitedItemId"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "stockLogViewed",
+            "operator": "==",
+            "value": true
+          }
+        ],
+        "description": "Item visited and stock log viewed"
+      }
+    },
+    {
+      "id": "inventory__easy__002",
+      "appId": "inventory",
+      "title": "Search for an Item by Name",
+      "difficulty": "easy",
+      "instruction": "On the inventory home page, search for the item whose name is alphabetically first among all items (using lexicographic comparison). Report its category and supplier. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can use the search function and identify items by alphabetical order.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 5 items exist with distinct names"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inventory_item",
+        "selectionRule": "sort all items by name ascending using localeCompare, select the first item (alphabetically first name)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The search field contains a valid search query that narrows results to the target item",
+        "The agent correctly identifies the item with the alphabetically first name",
+        "The reported category and supplier match the actual target item",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 30,
+        "progressRewards": [
+          {
+            "id": "pr_inv_e2_1",
+            "eventName": "apps:inventory:set_search",
+            "reward": 15,
+            "once": true,
+            "label": "Performed item search"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:inventory:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:inventory:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Item with alphabetically first name found and its details reported and result verified in detail view and list view",
+        "failureCondition": "Search not performed or wrong item identified",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the search actually narrows down to the correct item",
+        "Item names vary per reset - alphabetical order must be computed dynamically"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "search",
+        "data_reading",
+        "sorting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveAlphabeticallyFirstItem()",
+        "successValidator": "assertSearchedItemDetailsCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task testing search functionality with alphabetical ordering.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "filter",
+            "value": "low"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "stockLogViewed",
+            "operator": "==",
+            "value": true
+          }
+        ],
+        "description": "Filter set to low and stock log viewed"
+      }
+    },
+    {
+      "id": "inventory__easy__003",
+      "appId": "inventory",
+      "title": "View Operation History",
+      "difficulty": "easy",
+      "instruction": "Navigate to the operation history page from the home page and report the most recent stock change operation, including the item name, the before-and-after stock values, and the reason for the change. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can navigate to history and read the most recent log entry.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized",
+          "stock_logs_exist"
+        ],
+        "resetGuarantee": "At least 3 stock log entries exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "stock_log_entry",
+        "selectionRule": "select the first entry in the stockLogs array (most recent, stored at index 0 via unshift)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Current page is the history page",
+        "The agent correctly identifies the most recent stock log entry (first in stockLogs)",
+        "The reported item name, before/after values, and reason match the actual log entry",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "pr_inv_e3_1",
+            "eventName": "apps:inventory:navigate_to_history",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to history page"
+          },
+          {
+            "id": "pr_inv_e3_2",
+            "eventName": "apps:inventory:read_latest_log",
+            "reward": 10,
+            "once": true,
+            "label": "Read latest stock log entry"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:inventory:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:inventory:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "History page reached and most recent operation correctly reported and result verified in detail view and list view",
+        "failureCondition": "Wrong page or incorrect log entry reported",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify navigation actually goes to the history page",
+        "The most recent log entry varies per reset"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLatestStockLog()",
+        "successValidator": "assertLatestLogEntryCorrectlyReported()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing navigation and data reading from history.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "stockLogViewed",
+            "value": true
+          },
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "lastVisitedItemId"
+          }
+        ],
+        "description": "Stock log viewed and item visited"
+      }
+    },
+    {
+      "id": "inventory__medium__001",
+      "appId": "inventory",
+      "title": "Adjust Stock for the Most Critically Under-Stocked Item",
+      "difficulty": "medium",
+      "instruction": "Find the item where the gap between its threshold and current stock is the largest (most critically under-stocked). Navigate to that item's detail page, then increase its stock by the exact amount needed to reach its safety threshold. After adjusting, verify the stock now equals the threshold. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test multi-step stock adjustment including finding the most critical item, navigating to its detail, and performing a precise stock adjustment.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 2 items have stock below threshold with different gap sizes"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inventory_item",
+        "selectionRule": "for each item where stock < threshold, calculate threshold - stock, select the item with the maximum gap value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The agent navigated to the detail page of the item with the largest stock-to-threshold gap",
+        "Stock was increased by exactly (threshold - original_stock)",
+        "The item's stock now equals its threshold",
+        "A stock log entry was created for this adjustment",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr_inv_m1_1",
+            "eventName": "apps:inventory:identify_critical_item",
+            "reward": 15,
+            "once": true,
+            "label": "Identified most under-stocked item"
+          },
+          {
+            "id": "pr_inv_m1_2",
+            "eventName": "apps:inventory:navigate_to_item_detail",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to item detail page"
+          },
+          {
+            "id": "pr_inv_m1_3",
+            "eventName": "apps:inventory:adjust_stock_to_threshold",
+            "reward": 20,
+            "once": true,
+            "label": "Adjusted stock to safety threshold"
+          },
+          {
+            "id": "pr_inv_m1_4",
+            "eventName": "apps:inventory:verify_stock_equals_threshold",
+            "reward": 10,
+            "once": true,
+            "label": "Verified stock matches threshold"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:inventory:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:inventory:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:inventory:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_item_targeted",
+            "penalty": -15,
+            "condition": "Adjusted item is not the one with the largest stock-to-threshold gap"
+          },
+          {
+            "name": "stock_not_at_threshold",
+            "penalty": -10,
+            "condition": "Stock does not equal threshold after adjustment"
+          }
+        ],
+        "doneCondition": "Most under-stocked item found, stock adjusted to threshold, and verification passed and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong item targeted or stock not correctly adjusted",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the gap calculation is correct (threshold - stock for each under-stocked item)",
+        "Check that the stock log was created with the adjustment reason"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "comparison",
+        "form_filling",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLargestStockGapItem()",
+        "successValidator": "assertStockAdjustedToThreshold()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task combining gap calculation, navigation, and precise stock adjustment.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "lastVisitedItemId"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "actionFeed.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Item visited and actions performed"
+      }
+    },
+    {
+      "id": "inventory__medium__002",
+      "appId": "inventory",
+      "title": "Create and Submit a Purchase Order for a Low-Stock Item",
+      "difficulty": "medium",
+      "instruction": "Find the item with the lowest stock quantity among all items. Create a purchase order for this item with the recommended restock quantity (calculated as max(threshold - stock, velocity * leadTime)). Then submit the purchase order from the orders page. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test purchase order creation and submission workflow for the most critically low item.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 3 items exist with varying stock levels"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inventory_item",
+        "selectionRule": "sort all items by stock ascending, select the first item (minimum stock value)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A purchase order was created for the item with the minimum stock",
+        "The order quantity matches the recommended restock formula",
+        "The purchase order status changed from 'draft' to 'submitted'",
+        "lastVisitedItemId matches the target item's id",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr_inv_m2_1",
+            "eventName": "apps:inventory:identify_lowest_stock_item",
+            "reward": 10,
+            "once": true,
+            "label": "Identified lowest stock item"
+          },
+          {
+            "id": "pr_inv_m2_2",
+            "eventName": "apps:inventory:create_purchase_order",
+            "reward": 20,
+            "once": true,
+            "label": "Created purchase order"
+          },
+          {
+            "id": "pr_inv_m2_3",
+            "eventName": "apps:inventory:submit_purchase_order",
+            "reward": 20,
+            "once": true,
+            "label": "Submitted purchase order"
+          },
+          {
+            "id": "pr_inv_m2_4",
+            "eventName": "apps:inventory:verify_po_status",
+            "reward": 10,
+            "once": true,
+            "label": "Verified PO status is submitted"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:inventory:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:inventory:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:inventory:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_item_targeted",
+            "penalty": -15,
+            "condition": "Purchase order was not created for the item with minimum stock"
+          },
+          {
+            "name": "po_not_submitted",
+            "penalty": -10,
+            "condition": "Purchase order was not submitted (status not 'submitted')"
+          }
+        ],
+        "doneCondition": "Purchase order created for lowest stock item and successfully submitted and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong item targeted or PO not properly submitted",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the recommended quantity formula: max(threshold - stock, velocity * leadTime)",
+        "Check the PO status transition: draft -> submitted"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "form_filling",
+        "order_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLowestStockItem()",
+        "successValidator": "assertPurchaseOrderCreatedAndSubmitted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task covering PO creation and submission lifecycle.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "lastVisitedItemId"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "actionFeed.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Item visited and actions performed"
+      }
+    },
+    {
+      "id": "inventory__medium__003",
+      "appId": "inventory",
+      "title": "Filter by Category and Sort by Name, Then Report First Item",
+      "difficulty": "medium",
+      "instruction": "On the inventory home page, set the category filter to the category that has the most items currently. Then sort the results by name. Report the name, stock, and supplier of the first item in the sorted list. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test category filtering with dynamic category selection, sorting by name, and data reading.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 3 different categories exist, each with at least 2 items"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category",
+        "selectionRule": "count items per category, select the category with the maximum item count, then sort items in that category by name ascending and pick the first",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The categoryFilter is set to the category with the most items",
+        "The sortBy is set to 'name'",
+        "The agent correctly identifies the first item after filtering and sorting",
+        "The reported name, stock, and supplier match the actual first sorted item",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr_inv_m3_1",
+            "eventName": "apps:inventory:identify_dominant_category",
+            "reward": 10,
+            "once": true,
+            "label": "Identified category with most items"
+          },
+          {
+            "id": "pr_inv_m3_2",
+            "eventName": "apps:inventory:set_category_filter",
+            "reward": 10,
+            "once": true,
+            "label": "Applied category filter"
+          },
+          {
+            "id": "pr_inv_m3_3",
+            "eventName": "apps:inventory:set_name_sort",
+            "reward": 10,
+            "once": true,
+            "label": "Applied name sort"
+          },
+          {
+            "id": "pr_inv_m3_4",
+            "eventName": "apps:inventory:read_first_item",
+            "reward": 10,
+            "once": true,
+            "label": "Read first item details"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:inventory:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:inventory:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:inventory:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_category_selected",
+            "penalty": -10,
+            "condition": "Selected category is not the one with the most items"
+          }
+        ],
+        "doneCondition": "Category with most items filtered, sorted by name, first item correctly reported and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong category selected or wrong item identified after sorting",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the category selection is based on actual item count per category",
+        "Check the sort order is ascending by name"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "sorting",
+        "counting",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDominantCategoryAndFirstItem()",
+        "successValidator": "assertFirstItemAfterFilterAndSort()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 12
+      },
+      "notes": "Medium task combining dynamic category selection, sorting, and data extraction.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "lastVisitedItemId"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "actionFeed.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Item visited and actions performed"
+      }
+    },
+    {
+      "id": "inventory__medium__004",
+      "appId": "inventory",
+      "title": "Run a Stocktake Review and Record Variance",
+      "difficulty": "medium",
+      "instruction": "Find the item whose current stock is furthest below its safety threshold (largest negative difference). Navigate to its detail page, run a stocktake by setting the actual stock to equal the threshold value. Then create a stocktake review for this item with a note mentioning the variance amount. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test stocktake workflow including variance calculation, stock correction, and review creation.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 2 items have stock below threshold with different variance amounts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inventory_item",
+        "selectionRule": "for items where stock < threshold, calculate threshold - stock, select the item with the maximum difference (largest variance needed)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The agent identified the item with the largest stock-to-threshold gap",
+        "Stock was updated to equal the threshold via stocktake",
+        "stocktakeVariance increased by the absolute difference amount",
+        "A stocktake review entry was created with a note containing the variance",
+        "A stock log entry with reason 'stocktake' exists for this item",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr_inv_m4_1",
+            "eventName": "apps:inventory:identify_largest_variance_item",
+            "reward": 10,
+            "once": true,
+            "label": "Identified item with largest variance"
+          },
+          {
+            "id": "pr_inv_m4_2",
+            "eventName": "apps:inventory:navigate_to_item_detail",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to item detail"
+          },
+          {
+            "id": "pr_inv_m4_3",
+            "eventName": "apps:inventory:run_stocktake",
+            "reward": 15,
+            "once": true,
+            "label": "Ran stocktake with corrected value"
+          },
+          {
+            "id": "pr_inv_m4_4",
+            "eventName": "apps:inventory:create_stocktake_review",
+            "reward": 15,
+            "once": true,
+            "label": "Created stocktake review with note"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:inventory:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:inventory:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:inventory:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_item_targeted",
+            "penalty": -15,
+            "condition": "Stocktake was not performed on the item with largest variance"
+          },
+          {
+            "name": "variance_not_recorded",
+            "penalty": -10,
+            "condition": "stocktakeVariance did not increase by the expected amount"
+          }
+        ],
+        "doneCondition": "Stocktake completed on largest variance item with review recorded and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong item targeted or stocktake/review not properly completed",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the variance calculation: threshold - stock for each under-stocked item",
+        "Check that stocktakeVariance accumulates the absolute difference"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "form_filling",
+        "stocktake_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLargestVarianceItem()",
+        "successValidator": "assertStocktakeAndReviewCompleted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task covering stocktake workflow with variance handling.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "lastVisitedItemId"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "actionFeed.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Item visited and actions performed"
+      }
+    },
+    {
+      "id": "inventory__hard__001",
+      "appId": "inventory",
+      "title": "Complete PO Lifecycle and Full Restock Cycle",
+      "difficulty": "hard",
+      "instruction": "Find all items where the forecasted stock (stock - velocity * leadTime) falls below the threshold. For the item with the largest forecast shortage, create a purchase order with the recommended quantity. Navigate to the orders page, submit the PO, then approve it. Finally, receive the PO to update the item's stock. Verify that the item's stock increased by exactly the PO quantity and that a stock log entry with reason 'receive_po' was created for this item. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test the complete purchase order lifecycle: identification of shortage, PO creation, submission, approval, receipt, and stock verification.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 2 items have forecast shortages (stock - velocity * leadTime < threshold)"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inventory_item",
+        "selectionRule": "for each item calculate forecast = stock - velocity * leadTime, filter items where forecast < threshold, select the item with the minimum forecast value (largest shortage)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The agent identified the item with the largest forecast shortage",
+        "A purchase order was created for this item with the recommended quantity",
+        "The PO status progressed through: draft -> submitted -> approved -> received",
+        "The item's stock increased by exactly the PO quantity after receipt",
+        "A stock log entry with reason 'receive_po' exists for this item",
+        "approvedPOCount increased by 1",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr_inv_h1_1",
+            "eventName": "apps:inventory:identify_forecast_shortage",
+            "reward": 20,
+            "once": true,
+            "label": "Identified largest forecast shortage item"
+          },
+          {
+            "id": "pr_inv_h1_2",
+            "eventName": "apps:inventory:create_purchase_order",
+            "reward": 15,
+            "once": true,
+            "label": "Created purchase order"
+          },
+          {
+            "id": "pr_inv_h1_3",
+            "eventName": "apps:inventory:submit_purchase_order",
+            "reward": 15,
+            "once": true,
+            "label": "Submitted purchase order"
+          },
+          {
+            "id": "pr_inv_h1_4",
+            "eventName": "apps:inventory:approve_purchase_order",
+            "reward": 20,
+            "once": true,
+            "label": "Approved purchase order"
+          },
+          {
+            "id": "pr_inv_h1_5",
+            "eventName": "apps:inventory:receive_purchase_order",
+            "reward": 25,
+            "once": true,
+            "label": "Received purchase order and updated stock"
+          },
+          {
+            "id": "pr_inv_h1_6",
+            "eventName": "apps:inventory:verify_stock_update",
+            "reward": 15,
+            "once": true,
+            "label": "Verified stock increased by PO quantity"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:inventory:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:inventory:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_item_targeted",
+            "penalty": -20,
+            "condition": "PO was not created for the item with the largest forecast shortage"
+          },
+          {
+            "name": "po_lifecycle_incomplete",
+            "penalty": -25,
+            "condition": "PO did not complete the full draft->submitted->approved->received lifecycle"
+          },
+          {
+            "name": "stock_update_wrong",
+            "penalty": -15,
+            "condition": "Stock did not increase by exactly the PO quantity"
+          }
+        ],
+        "doneCondition": "Full PO lifecycle completed for largest forecast shortage item with stock verified and final state verified on overview page and history log",
+        "failureCondition": "Any lifecycle step failed or stock verification incorrect",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the forecast calculation: stock - velocity * leadTime",
+        "Check each PO status transition is properly recorded",
+        "Confirm the stock log has reason 'receive_po' with the correct orderId"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "order_management",
+        "multi_step_reasoning",
+        "data_reading",
+        "verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLargestForecastShortageItem()",
+        "successValidator": "assertFullPOLifecycleCompleted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 12
+      },
+      "notes": "Hard task covering complete PO lifecycle with forecast analysis and stock verification.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "approvedPOCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 POs approved"
+      }
+    },
+    {
+      "id": "inventory__hard__002",
+      "appId": "inventory",
+      "title": "Transfer Stock Between Items to Resolve Low Stock Alert",
+      "difficulty": "hard",
+      "instruction": "Find the item with the lowest stock ratio (stock / threshold). Find another item in the same category that has the highest stock ratio. Navigate to the operations page and transfer stock from the high-ratio item to the low-ratio item. The transfer quantity should be the minimum of: (low item's threshold - low item's stock) and (high item's stock - high item's threshold). After transfer, verify that the low-ratio item's stock increased and the high-ratio item's stock decreased by the exact transfer amount, and that transferCount increased. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test cross-item stock transfer logic with ratio-based dynamic selection, calculation of optimal transfer amount, and verification of bilateral stock changes.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 2 categories each have at least 2 items, with varied stock-to-threshold ratios"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "item_pair",
+        "selectionRule": "calculate stock/threshold ratio for all items. Select the item with the minimum ratio as the receiver. Find items in the same category, select the one with the maximum ratio as the source. Calculate transfer qty = min(receiver_threshold - receiver_stock, source_stock - source_threshold).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The receiver item has the minimum stock/threshold ratio across all items",
+        "The source item is in the same category as the receiver and has the maximum stock/threshold ratio among same-category items",
+        "Transfer quantity = min(receiver threshold gap, source excess stock)",
+        "Receiver's stock increased by the transfer amount",
+        "Source's stock decreased by the transfer amount",
+        "transferCount increased by 1",
+        "Two stock log entries created: one for transfer_out and one for transfer_in",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr_inv_h2_1",
+            "eventName": "apps:inventory:identify_transfer_pair",
+            "reward": 20,
+            "once": true,
+            "label": "Identified optimal transfer pair"
+          },
+          {
+            "id": "pr_inv_h2_2",
+            "eventName": "apps:inventory:navigate_to_operations",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to operations page"
+          },
+          {
+            "id": "pr_inv_h2_3",
+            "eventName": "apps:inventory:execute_stock_transfer",
+            "reward": 30,
+            "once": true,
+            "label": "Executed stock transfer"
+          },
+          {
+            "id": "pr_inv_h2_4",
+            "eventName": "apps:inventory:verify_bilateral_stock_change",
+            "reward": 25,
+            "once": true,
+            "label": "Verified bilateral stock changes"
+          },
+          {
+            "id": "pr_inv_h2_5",
+            "eventName": "apps:inventory:verify_transfer_log",
+            "reward": 15,
+            "once": true,
+            "label": "Verified transfer log entries"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:inventory:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:inventory:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_receiver",
+            "penalty": -20,
+            "condition": "Receiver is not the item with minimum stock/threshold ratio"
+          },
+          {
+            "name": "wrong_source",
+            "penalty": -20,
+            "condition": "Source is not the highest ratio item in the same category"
+          },
+          {
+            "name": "transfer_amount_wrong",
+            "penalty": -15,
+            "condition": "Transfer quantity does not match the calculated minimum"
+          },
+          {
+            "name": "stock_not_updated",
+            "penalty": -15,
+            "condition": "Stock changes do not match the transfer amount"
+          }
+        ],
+        "doneCondition": "Optimal stock transfer executed with bilateral stock changes verified and final state verified on overview page and history log",
+        "failureCondition": "Wrong pair selected, incorrect transfer amount, or stock not updated properly",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify both the receiver (min ratio) and source (max same-category ratio) selections",
+        "Check the transfer amount formula: min(threshold - stock, source_stock - source_threshold)",
+        "Confirm two separate log entries exist for transfer_out and transfer_in"
+      ],
+      "estimatedSteps": 17,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "comparison",
+        "form_filling",
+        "transfer_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOptimalTransferPair()",
+        "successValidator": "assertStockTransferCompletedWithVerification()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 12
+      },
+      "notes": "Hard task involving ratio analysis, cross-item transfer, and bilateral verification.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "fefoAppliedCount",
+        "value": 0,
+        "description": "FEFO pick has been applied at least once"
+      }
+    },
+    {
+      "id": "inventory__hard__003",
+      "appId": "inventory",
+      "title": "Simulate Replenishment, Recalculate Reorder Points, and Create Supplier Profile",
+      "difficulty": "hard",
+      "instruction": "Run a replenishment simulation for a 14-day horizon and record the number of items projected to have shortages. Then recalculate the reorder point (threshold) for all items that would face shortages in the simulation. After recalculating, run the simulation again for 7 days and compare the shortage count. If the 7-day shortage count is less than the original 14-day count, create a supplier profile for the supplier of the item that had the largest improvement (greatest reduction in forecast shortage). Finally, view the supplier score and verify it reflects the updated item health. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complex multi-phase workflow: simulation, bulk reorder point recalculation, comparative simulation analysis, supplier profile creation, and score verification.",
+      "preconditions": {
+        "requires": [
+          "inventory_initialized"
+        ],
+        "resetGuarantee": "At least 3 items have varied velocity and leadTime values, at least 2 different suppliers exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "simulation_and_supplier",
+        "selectionRule": "run simulation with 14-day horizon, identify all shortage items, recalc their thresholds, run 7-day simulation, compare shortage counts. If improved, find the item with the largest reduction in (threshold - stock) before vs after recalculation, and use its supplier for profile creation.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "First simulation ran with 14-day horizon and shortage count recorded",
+        "Reorder points recalculated for all items that had forecast shortages",
+        "Second simulation ran with 7-day horizon and new shortage count recorded",
+        "The 7-day shortage count is less than or equal to the 14-day count",
+        "A supplier profile was created with the supplier name of the item with largest improvement",
+        "supplierScoreViewed increased by 1",
+        "supplierProfileCount increased by 1",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr_inv_h3_1",
+            "eventName": "apps:inventory:run_14day_simulation",
+            "reward": 20,
+            "once": true,
+            "label": "Ran 14-day replenishment simulation"
+          },
+          {
+            "id": "pr_inv_h3_2",
+            "eventName": "apps:inventory:recalc_reorder_points",
+            "reward": 20,
+            "once": true,
+            "label": "Recalculated reorder points for shortage items"
+          },
+          {
+            "id": "pr_inv_h3_3",
+            "eventName": "apps:inventory:run_7day_simulation",
+            "reward": 15,
+            "once": true,
+            "label": "Ran 7-day follow-up simulation"
+          },
+          {
+            "id": "pr_inv_h3_4",
+            "eventName": "apps:inventory:compare_simulation_results",
+            "reward": 15,
+            "once": true,
+            "label": "Compared simulation results"
+          },
+          {
+            "id": "pr_inv_h3_5",
+            "eventName": "apps:inventory:create_supplier_profile",
+            "reward": 20,
+            "once": true,
+            "label": "Created supplier profile for best-improvement supplier"
+          },
+          {
+            "id": "pr_inv_h3_6",
+            "eventName": "apps:inventory:view_supplier_score",
+            "reward": 15,
+            "once": true,
+            "label": "Viewed supplier score"
+          },
+          {
+            "id": "pr_inv_h3_7",
+            "eventName": "apps:inventory:verify_supplier_profile_count",
+            "reward": 10,
+            "once": true,
+            "label": "Verified supplier profile count increased"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:inventory:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:inventory:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "simulation_not_run",
+            "penalty": -20,
+            "condition": "Either the 14-day or 7-day simulation was not executed"
+          },
+          {
+            "name": "reorder_not_recalculated",
+            "penalty": -15,
+            "condition": "Reorder points were not recalculated for shortage items"
+          },
+          {
+            "name": "wrong_supplier_profiled",
+            "penalty": -15,
+            "condition": "Supplier profile was not created for the supplier of the item with largest improvement"
+          }
+        ],
+        "doneCondition": "Both simulations completed, reorder points recalculated, supplier profile created and score viewed and final state verified on overview page and history log",
+        "failureCondition": "Any simulation, recalculation, or supplier management step failed",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify both simulation runs actually happened with correct day parameters",
+        "Check reorderPointAdjustedCount reflects the number of items recalculated",
+        "Confirm the supplier profile name matches the supplier of the most-improved item"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "simulation",
+        "calculation",
+        "comparison",
+        "supplier_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveSimulationAndSupplierTargets()",
+        "successValidator": "assertCompleteSimulationAndSupplierWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Hard task covering simulation analysis, bulk recalculation, and supplier management.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "approvedPOCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 POs approved"
+      }
+    }
+  ]
+}

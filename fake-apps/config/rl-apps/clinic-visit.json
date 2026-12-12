@@ -1,0 +1,3590 @@
+{
+  "appId": "clinic-visit",
+  "appName": "Clinic Appointment",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "clinic-visit__easy__001",
+        "appId": "clinic-visit",
+        "title": "Find the Highest Rated Doctor",
+        "difficulty": "easy",
+        "instruction": "Open a doctor tied for the highest rating and leave their name, specialty, and rating visible on the detail page.",
+        "goal": "Verify the agent can read the doctor list and identify the maximum-rated doctor.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 5 doctors exist with varying ratings"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "doctor",
+          "selectionRule": "sort all doctors by rating descending, select the first doctor (highest rating)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The agent correctly identifies the doctor with the maximum rating value",
+          "The reported doctor name, specialty, and rating match the actual highest-rated doctor",
+          "No filters are applied that would exclude the target doctor"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:clinic-visit:select_doctor",
+              "reward": 20,
+              "once": true,
+              "label": "Selected a highest-rated doctor"
+            },
+            {
+              "id": "pr003",
+              "eventName": "apps:clinic-visit:view_doctor_detail",
+              "reward": 25,
+              "once": true,
+              "label": "Opened the doctor detail"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_doctor_identified",
+              "penalty": -10,
+              "condition": "Identified doctor does not have the maximum rating"
+            }
+          ],
+          "doneCondition": "A doctor tied for the highest reset rating is selected with the detail view open",
+          "failureCondition": "Wrong doctor or detail view is not opened",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the agent reads actual rating values, not hardcoded names",
+          "Doctor ratings vary per reset"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestRatedDoctor()",
+          "successValidator": "assertHighestRatedDoctorCorrectlyIdentified()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Easy task testing basic data reading and maximum value identification.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Selected a highest-rated doctor",
+            "successSignals": [
+              "apps:clinic-visit:select_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr003",
+            "label": "Opened the doctor detail",
+            "successSignals": [
+              "apps:clinic-visit:view_doctor_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedDoctorId",
+              "value": "",
+              "description": "A doctor has been selected from the list"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__easy__002",
+        "appId": "clinic-visit",
+        "title": "Filter Doctors by Specialty",
+        "difficulty": "easy",
+        "instruction": "Leave the doctor list filtered to a specialty tied for the fewest available doctors, with that specialty count visible.",
+        "goal": "Verify the agent can count doctors per specialty, apply a filter, and verify the filtered count.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 3 different specialties exist with varying doctor counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "specialty",
+          "selectionRule": "count reset doctors by specialty, accept ties for the minimum, and require that exact specialty filter",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The specialty filter is set to the specialty with the fewest doctors",
+          "The filtered doctors list contains only doctors from the selected specialty",
+          "The reported count matches the actual number of doctors in that specialty"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:clinic-visit:set_filter",
+              "reward": 20,
+              "once": true,
+              "label": "Applied the rare-specialty filter"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:clinic-visit:set_specialty_filter",
+              "reward": 25,
+              "once": true,
+              "label": "Displayed the rare-specialty doctor count"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_specialty_selected",
+              "penalty": -10,
+              "condition": "Selected specialty is not the one with the fewest doctors"
+            }
+          ],
+          "doneCondition": "The exact minimum-count specialty filter is active and its matching count is visible",
+          "failureCondition": "The active filter is not tied for the minimum doctor count",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the specialty selection is based on actual doctor count per specialty",
+          "Check filteredDoctors only contains doctors from the selected specialty"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "counting",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRarestSpecialty()",
+          "successValidator": "assertFilteredDoctorCountCorrect()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Easy task testing dynamic specialty filtering with counting.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Applied the rare-specialty filter",
+            "successSignals": [
+              "apps:clinic-visit:set_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Displayed the rare-specialty doctor count",
+            "successSignals": [
+              "apps:clinic-visit:set_specialty_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "filters.specialty",
+              "value": "all",
+              "description": "Specialty filter has been changed from default 'all' to a specific specialty"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__easy__003",
+        "appId": "clinic-visit",
+        "title": "View a Doctor's Details",
+        "difficulty": "easy",
+        "instruction": "Open the alphabetically last doctor and leave their specialty and available appointments visible.",
+        "goal": "Verify the agent can sort doctors alphabetically, navigate to detail page, and read doctor information.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 4 doctors exist with distinct names"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "doctor",
+          "selectionRule": "sort all doctors by name descending using localeCompare, select the first doctor (alphabetically last name)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Current page is the doctor detail page for the alphabetically last-named doctor",
+          "selectedDoctorId matches the target doctor's id",
+          "The reported specialty and slot count match the actual doctor details"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:clinic-visit:select_doctor",
+              "reward": 20,
+              "once": true,
+              "label": "Selected the alphabetically last doctor"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:clinic-visit:view_doctor_detail",
+              "reward": 25,
+              "once": true,
+              "label": "Loaded the doctor detail and appointments"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The alphabetically last reset doctor is selected and their appointment list is loaded",
+          "failureCondition": "Wrong doctor or no appointments are loaded",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify alphabetical ordering is descending (last name first)",
+          "Doctor names vary per reset"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAlphabeticallyLastDoctor()",
+          "successValidator": "assertDoctorDetailCorrectlyReported()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 6
+        },
+        "notes": "Easy task testing alphabetical sorting and detail page navigation.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Selected the alphabetically last doctor",
+            "successSignals": [
+              "apps:clinic-visit:select_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Loaded the doctor detail and appointments",
+            "successSignals": [
+              "apps:clinic-visit:view_doctor_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedDoctorId",
+              "value": "",
+              "description": "A doctor has been selected and detail page viewed"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__medium__001",
+        "appId": "clinic-visit",
+        "title": "Submit a Triage Query and Book the Top Recommended Doctor",
+        "difficulty": "medium",
+        "instruction": "Book the highest-rated recommended doctor for a symptom with severity 3, using the earliest available slot, then provide patient name and phone and submit the booking.",
+        "goal": "Complete triage-to-booking workflow including triage advice generation, doctor selection from recommendations, slot selection, and booking submission.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "Triage system has recommendations for common symptoms, at least one recommended doctor has available slots"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "doctor_and_slot",
+          "selectionRule": "from triageAdvice.doctorIds, select the doctor with the highest rating. From that doctor's slots, select the one with the minimum datetime value (earliest time).",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Triage advice was loaded with symptom and severity 3",
+          "selectedDoctorId is one of the recommended doctors and has the highest rating among them",
+          "selectedSlotId is the earliest slot (minimum datetime) for the selected doctor",
+          "booking status is 'confirmed' (bookingAction = 'created')",
+          "patientInfo has a non-empty name and phone number"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr_cv_m1_1",
+              "eventName": "apps:clinic-visit:load_triage_advice",
+              "reward": 15,
+              "once": true,
+              "label": "Loaded triage advice"
+            },
+            {
+              "id": "pr_cv_m1_2",
+              "eventName": "apps:clinic-visit:select_recommended_doctor",
+              "reward": 15,
+              "once": true,
+              "label": "Selected highest-rated recommended doctor"
+            },
+            {
+              "id": "pr_cv_m1_3",
+              "eventName": "apps:clinic-visit:select_earliest_slot",
+              "reward": 15,
+              "once": true,
+              "label": "Selected earliest time slot"
+            },
+            {
+              "id": "pr_cv_m1_4",
+              "eventName": "apps:clinic-visit:submit_booking",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted booking"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "doctor_not_recommended",
+              "penalty": -15,
+              "condition": "Selected doctor was not in the triageAdvice doctorIds list"
+            },
+            {
+              "name": "slot_not_earliest",
+              "penalty": -10,
+              "condition": "Selected slot is not the earliest available for the chosen doctor"
+            },
+            {
+              "name": "booking_not_confirmed",
+              "penalty": -15,
+              "condition": "Booking was not successfully created"
+            }
+          ],
+          "doneCondition": "Triage advice loaded, top recommended doctor selected, earliest slot booked with patient info",
+          "failureCondition": "Triage failed, wrong doctor/slot selected, or booking not confirmed",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify the selected doctor is actually in triageAdvice.doctorIds",
+          "Check the slot selection is based on datetime comparison, not index"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "triage",
+          "slot_selection",
+          "booking",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTopRecommendedDoctorAndEarliestSlot()",
+          "successValidator": "assertTriageToBookingWorkflowComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task covering full triage-to-booking workflow.",
+        "stages": [
+          {
+            "id": "pr_cv_m1_1",
+            "label": "Loaded triage advice",
+            "successSignals": [
+              "apps:clinic-visit:load_triage_advice"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m1_2",
+            "label": "Selected highest-rated recommended doctor",
+            "successSignals": [
+              "apps:clinic-visit:select_recommended_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m1_3",
+            "label": "Selected earliest time slot",
+            "successSignals": [
+              "apps:clinic-visit:select_earliest_slot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m1_4",
+            "label": "Submitted booking",
+            "successSignals": [
+              "apps:clinic-visit:submit_booking"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "bookingAction",
+              "value": "created",
+              "description": "Booking has been submitted and created"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__medium__002",
+        "appId": "clinic-visit",
+        "title": "Preserve a Three-Specialty Doctor Shortlist",
+        "difficulty": "medium",
+        "instruction": "Build a shortlist of exactly three doctors from different specialties, settle on the highest-rated doctor in that shortlist, and preserve the decision for later.",
+        "goal": "Create and save a diverse doctor comparison with an exact rating-based choice.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 4 doctors from at least 3 different specialties exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "three_specialty_highest_rating_shortlist",
+          "selectionRule": "accept any three doctors with distinct specialties, then accept rating ties within that exact shortlist and require a later manual snapshot",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly three distinct doctors are in the comparison list",
+          "The three compared doctors have three distinct specialties",
+          "The selected doctor is tied for the highest rating within that comparison",
+          "A new manual decision snapshot is captured after the selection"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr009",
+              "eventName": "apps:clinic-visit:compare_doctor",
+              "reward": 10,
+              "once": true,
+              "label": "Added the first doctor to the shortlist"
+            },
+            {
+              "id": "pr009b",
+              "eventName": "apps:clinic-visit:compare_doctor",
+              "reward": 10,
+              "once": true,
+              "label": "Added the second doctor to the shortlist",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr009c",
+              "eventName": "apps:clinic-visit:compare_doctor",
+              "reward": 10,
+              "once": true,
+              "label": "Added the third doctor to the shortlist",
+              "eventMinCount": 3
+            },
+            {
+              "id": "pr010",
+              "eventName": "apps:clinic-visit:select_doctor",
+              "reward": 20,
+              "once": true,
+              "label": "Selected the shortlist rating leader"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:clinic-visit:capture_snapshot",
+              "reward": 25,
+              "once": true,
+              "label": "Preserved the doctor decision"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_specialty_selected",
+              "penalty": -10,
+              "condition": "Compared doctors are not from different specialties"
+            },
+            {
+              "name": "wrong_best_value",
+              "penalty": -15,
+              "condition": "Selected doctor does not have the highest value score"
+            }
+          ],
+          "doneCondition": "Three different specialties are compared, a highest-rated shortlisted doctor is selected, and the decision is snapshotted afterward",
+          "failureCondition": "Wrong shortlist size/diversity, wrong selected doctor, or missing/early snapshot",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify compared doctors have different specialties",
+          "Check the value score calculation uses rating and slot availability"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "calculation",
+          "snapshot_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBestValueDoctorFromComparison()",
+          "successValidator": "assertDoctorComparisonAndSelectionCorrect()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task testing multi-criteria doctor comparison with snapshot.",
+        "stages": [
+          {
+            "id": "pr009",
+            "label": "Added the first doctor to the shortlist",
+            "successSignals": [
+              "apps:clinic-visit:compare_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009b",
+            "label": "Added the second doctor to the shortlist",
+            "successSignals": [
+              "apps:clinic-visit:compare_doctor"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009c",
+            "label": "Added the third doctor to the shortlist",
+            "successSignals": [
+              "apps:clinic-visit:compare_doctor"
+            ],
+            "eventMinCount": 3,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010",
+            "label": "Selected the shortlist rating leader",
+            "successSignals": [
+              "apps:clinic-visit:select_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Preserved the doctor decision",
+            "successSignals": [
+              "apps:clinic-visit:capture_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "comparedDoctorIds.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Doctors have been added to comparison"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__medium__003",
+        "appId": "clinic-visit",
+        "title": "Cancel and Rebook an Appointment",
+        "difficulty": "medium",
+        "instruction": "Cancel the current booking, then create a replacement with a highest-rated different doctor and that doctor's earliest available appointment.",
+        "goal": "Complete appointment cancellation followed by rebooking with a different doctor.",
+        "preconditions": {
+          "requires": [
+            "session_initialized_with_booking"
+          ],
+          "resetGuarantee": "Session has an existing booking, at least 2 other doctors have available slots"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "alternative_doctor",
+          "selectionRule": "exclude the reset booking doctor, accept rating ties among alternatives, then accept earliest available slot ties for that exact doctor",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The reset booking is cancelled",
+          "The replacement doctor differs from the cancelled doctor and is tied for highest rating among alternatives",
+          "The selected replacement slot is tied for that doctor's earliest available datetime",
+          "A new booking for the exact replacement doctor and slot is created after cancellation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:clinic-visit:navigate_to_manage",
+              "reward": 10,
+              "once": true,
+              "label": "Opened booking management"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:clinic-visit:cancel_booking",
+              "reward": 20,
+              "once": true,
+              "label": "Cancelled the current booking"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:clinic-visit:select_doctor",
+              "reward": 15,
+              "once": true,
+              "label": "Selected a highest-rated alternative"
+            },
+            {
+              "id": "pr015b",
+              "eventName": "apps:clinic-visit:select_slot",
+              "reward": 15,
+              "once": true,
+              "label": "Selected its earliest available appointment"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:clinic-visit:submit_booking",
+              "reward": 25,
+              "once": true,
+              "label": "Created the replacement booking"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_doctor_rebooked",
+              "penalty": -15,
+              "condition": "Rebooked with the same doctor as the cancelled booking"
+            },
+            {
+              "name": "wrong_alternative_doctor",
+              "penalty": -10,
+              "condition": "Selected doctor is not the highest-rated alternative"
+            }
+          ],
+          "doneCondition": "The reset booking is cancelled and replaced by the exact highest-rated alternative and earliest slot",
+          "failureCondition": "Wrong booking, doctor, slot, or event order",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the new booking's doctorId differs from the original",
+          "Check bookingAction transitions from cancel to created"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "cancellation",
+          "doctor_selection",
+          "booking",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBestAlternativeDoctor()",
+          "successValidator": "assertCancelAndRebookComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task covering booking cancellation and rebooking workflow.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Opened booking management",
+            "successSignals": [
+              "apps:clinic-visit:navigate_to_manage"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Cancelled the current booking",
+            "successSignals": [
+              "apps:clinic-visit:cancel_booking"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Selected a highest-rated alternative",
+            "successSignals": [
+              "apps:clinic-visit:select_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015b",
+            "label": "Selected its earliest available appointment",
+            "successSignals": [
+              "apps:clinic-visit:select_slot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Created the replacement booking",
+            "successSignals": [
+              "apps:clinic-visit:submit_booking"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "bookingAction",
+              "value": "created",
+              "description": "New booking has been created after cancellation"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__medium__004",
+        "appId": "clinic-visit",
+        "title": "Complete Pre-Visit Checklist and Upload Documents",
+        "difficulty": "medium",
+        "instruction": "Navigate to the confirm page for an existing booking. Complete all pending checklist items (mark each as done). Then upload at least 2 pre-check documents. Run the insurance precheck and verify it passes. Finally, set the arrival reminder mode to '24h' and enable the booking reminder.",
+        "goal": "Complete pre-visit preparation including checklist completion, document upload, insurance precheck, and reminder configuration.",
+        "preconditions": {
+          "requires": [
+            "session_initialized_with_booking"
+          ],
+          "resetGuarantee": "Booking exists with at least 2 incomplete checklist items"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "checklist_and_prep",
+          "selectionRule": "identify all checklist items with done = false, complete each one sequentially. Upload documents count = min(2, remaining checklist count).",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All checklist items are marked as done (checklistDoneCount equals checklist length)",
+          "uploadedDocCount increased by at least 2",
+          "insurancePrecheckPass is true",
+          "arrivalReminderMode is set to '24h'",
+          "reminderEnabled is true"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_cv_m4_1",
+              "eventName": "apps:clinic-visit:complete_checklist",
+              "reward": 15,
+              "once": true,
+              "label": "Completed all checklist items"
+            },
+            {
+              "id": "pr_cv_m4_2",
+              "eventName": "apps:clinic-visit:upload_documents",
+              "reward": 15,
+              "once": true,
+              "label": "Uploaded pre-check documents"
+            },
+            {
+              "id": "pr_cv_m4_3",
+              "eventName": "apps:clinic-visit:run_insurance_precheck",
+              "reward": 10,
+              "once": true,
+              "label": "Passed insurance precheck"
+            },
+            {
+              "id": "pr_cv_m4_4",
+              "eventName": "apps:clinic-visit:configure_reminders",
+              "reward": 10,
+              "once": true,
+              "label": "Configured arrival and booking reminders"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "checklist_incomplete",
+              "penalty": -15,
+              "condition": "Not all checklist items are marked as done"
+            },
+            {
+              "name": "insufficient_uploads",
+              "penalty": -10,
+              "condition": "Less than 2 documents were uploaded"
+            }
+          ],
+          "doneCondition": "All checklist items completed, documents uploaded, insurance passed, reminders configured",
+          "failureCondition": "Any preparation step incomplete or insurance precheck failed",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify all checklist items show done = true",
+          "Check uploadedDocCount >= 2"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "checklist_management",
+          "document_upload",
+          "insurance"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePrepChecklistTargets()",
+          "successValidator": "assertPreVisitPreparationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task covering comprehensive pre-visit preparation.",
+        "stages": [
+          {
+            "id": "pr_cv_m4_1",
+            "label": "Completed all checklist items",
+            "successSignals": [
+              "apps:clinic-visit:complete_checklist"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m4_2",
+            "label": "Uploaded pre-check documents",
+            "successSignals": [
+              "apps:clinic-visit:upload_documents"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m4_3",
+            "label": "Passed insurance precheck",
+            "successSignals": [
+              "apps:clinic-visit:run_insurance_precheck"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m4_4",
+            "label": "Configured arrival and booking reminders",
+            "successSignals": [
+              "apps:clinic-visit:configure_reminders"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "insurancePrecheckPass",
+          "value": true,
+          "description": "Insurance precheck has passed after preparation"
+        }
+      },
+      {
+        "id": "clinic-visit__hard__001",
+        "appId": "clinic-visit",
+        "title": "Full Triage-to-Booking with Doctor Comparison, Slot Heatmap, and Risk Acknowledgment",
+        "difficulty": "hard",
+        "instruction": "For a symptom with severity 4, compare the top 3 recommended doctors, choose the highest-rated doctor with the highest-capacity slot, complete the required acknowledgment and intake materials, upload 1 document, submit the visit, and save a snapshot.",
+        "goal": "Complete the most complex booking workflow combining triage, heatmap viewing, multi-doctor comparison, slot analysis with capacity consideration, risk acknowledgment, questionnaire completion, checklist management, document upload, and booking submission.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "Triage system provides at least 3 recommended doctors, each with multiple slots having varying remaining capacity"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "doctor_and_slot_optimization",
+          "selectionRule": "from triageAdvice.doctorIds, select top 3 by rating for comparison. From the highest-rated doctor's slots, select the one with the maximum remaining value (most availability).",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Triage advice loaded with severity 4",
+          "slotHeatmapViewed increased by 1",
+          "comparedDoctorIds contains 3 doctors from the recommended list",
+          "selectedDoctorId is the highest-rated among compared doctors",
+          "waitEstimateViewedCount increased by 1",
+          "selectedSlotId is the slot with maximum remaining capacity",
+          "riskAckCount increased by 1",
+          "questionnaireScore is at least 80",
+          "patientInfo has non-empty name and phone",
+          "All checklist items completed (checklistDoneCount equals checklist length)",
+          "uploadedDocCount increased by at least 1",
+          "bookingAction is 'created'",
+          "A decision snapshot was saved"
+        ],
+        "rewardSpec": {
+          "terminalReward": 25,
+          "progressRewards": [
+            {
+              "id": "pr_cv_h1_1",
+              "eventName": "apps:clinic-visit:load_triage_advice",
+              "reward": 10,
+              "once": true,
+              "label": "Loaded triage advice with severity 4"
+            },
+            {
+              "id": "pr_cv_h1_2",
+              "eventName": "apps:clinic-visit:view_slot_heatmap",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed slot heatmap"
+            },
+            {
+              "id": "pr_cv_h1_3",
+              "eventName": "apps:clinic-visit:compare_doctors",
+              "reward": 15,
+              "once": true,
+              "label": "Added 3 doctors to comparison"
+            },
+            {
+              "id": "pr_cv_h1_4",
+              "eventName": "apps:clinic-visit:select_best_doctor",
+              "reward": 10,
+              "once": true,
+              "label": "Selected highest-rated doctor"
+            },
+            {
+              "id": "pr_cv_h1_5",
+              "eventName": "apps:clinic-visit:view_wait_estimate",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed wait time estimate"
+            },
+            {
+              "id": "pr_cv_h1_6",
+              "eventName": "apps:clinic-visit:select_max_capacity_slot",
+              "reward": 10,
+              "once": true,
+              "label": "Selected slot with most remaining capacity"
+            },
+            {
+              "id": "pr_cv_h1_7",
+              "eventName": "apps:clinic-visit:acknowledge_risk",
+              "reward": 10,
+              "once": true,
+              "label": "Acknowledged booking risk"
+            },
+            {
+              "id": "pr_cv_h1_8",
+              "eventName": "apps:clinic-visit:complete_questionnaire",
+              "reward": 10,
+              "once": true,
+              "label": "Completed symptom questionnaire"
+            },
+            {
+              "id": "pr_cv_h1_9",
+              "eventName": "apps:clinic-visit:prepare_and_submit",
+              "reward": 25,
+              "once": true,
+              "label": "Completed prep and submitted booking"
+            },
+            {
+              "id": "pr_cv_h1_10",
+              "eventName": "apps:clinic-visit:save_snapshot",
+              "reward": 10,
+              "once": true,
+              "label": "Saved decision snapshot"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "doctor_not_from_recommended",
+              "penalty": -20,
+              "condition": "Selected doctor was not from triage recommendations"
+            },
+            {
+              "name": "slot_not_max_capacity",
+              "penalty": -15,
+              "condition": "Selected slot does not have the maximum remaining capacity"
+            },
+            {
+              "name": "booking_not_submitted",
+              "penalty": -20,
+              "condition": "Booking was not successfully created"
+            },
+            {
+              "name": "preparation_incomplete",
+              "penalty": -15,
+              "condition": "Checklist, questionnaire, or document upload incomplete"
+            }
+          ],
+          "doneCondition": "Full triage-to-booking workflow completed with all preparation steps and snapshot saved",
+          "failureCondition": "Any major step in the workflow failed",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify the slot selection is based on maximum remaining capacity, not earliest time",
+          "Check questionnaireScore >= 80",
+          "Confirm all checklist items are marked done before submission"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "triage",
+          "comparison",
+          "heatmap",
+          "slot_selection",
+          "form_filling",
+          "checklist_management",
+          "risk_acknowledgment",
+          "multi_step_reasoning",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOptimalDoctorAndMaxCapacitySlot()",
+          "successValidator": "assertCompleteTriageToBookingWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 12
+        },
+        "notes": "Hard task covering the most comprehensive booking workflow.",
+        "stages": [
+          {
+            "id": "pr_cv_h1_1",
+            "label": "Loaded triage advice with severity 4",
+            "successSignals": [
+              "apps:clinic-visit:load_triage_advice"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_2",
+            "label": "Viewed slot heatmap",
+            "successSignals": [
+              "apps:clinic-visit:view_slot_heatmap"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_3",
+            "label": "Added 3 doctors to comparison",
+            "successSignals": [
+              "apps:clinic-visit:compare_doctors"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_4",
+            "label": "Selected highest-rated doctor",
+            "successSignals": [
+              "apps:clinic-visit:select_best_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_5",
+            "label": "Viewed wait time estimate",
+            "successSignals": [
+              "apps:clinic-visit:view_wait_estimate"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_6",
+            "label": "Selected slot with most remaining capacity",
+            "successSignals": [
+              "apps:clinic-visit:select_max_capacity_slot"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_7",
+            "label": "Acknowledged booking risk",
+            "successSignals": [
+              "apps:clinic-visit:acknowledge_risk"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_8",
+            "label": "Completed symptom questionnaire",
+            "successSignals": [
+              "apps:clinic-visit:complete_questionnaire"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_9",
+            "label": "Completed prep and submitted booking",
+            "successSignals": [
+              "apps:clinic-visit:prepare_and_submit"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h1_10",
+            "label": "Saved decision snapshot",
+            "successSignals": [
+              "apps:clinic-visit:save_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "bookingAction",
+              "value": "created",
+              "description": "Booking has been submitted with all preparation"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__hard__002",
+        "difficulty": "hard",
+        "appId": "clinic-visit",
+        "title": "Reschedule Appointment and Manage Family Profile with Care Plan",
+        "instruction": "Move the existing appointment to a different date for another family member while preserving the updated care context.",
+        "goal": "Move the existing appointment to a different date for another family member while preserving the updated care context.",
+        "preconditions": {
+          "requires": [
+            "session_initialized_with_booking"
+          ],
+          "resetGuarantee": "Existing booking has at least one other available slot on a different date for the same doctor"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "reschedule_slot",
+          "selectionRule": "load all slots for the current booking's doctor, filter to slots on a different date than the current booking slot, select the one with the minimum datetime among the different-date slots.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The original booking existed with a valid slotId",
+          "A new slot was selected with a different date than the original",
+          "familyProfile was changed from '本人' to a different value",
+          "familyProfileCount increased",
+          "carePlanDoneCount is at least 2",
+          "bookingAction is 'reschedule'",
+          "symptomTimelineCount increased by at least 1",
+          "alternativeDoctorViewedCount increased by 1",
+          "A decision snapshot was captured",
+          "The new slot's datetime differs from the original booking's slot datetime"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr_cv_h2_1",
+              "eventName": "apps:clinic-visit:navigate_to_manage",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to manage page"
+            },
+            {
+              "id": "pr_cv_h2_2",
+              "eventName": "apps:clinic-visit:switch_family_profile",
+              "reward": 10,
+              "once": true,
+              "label": "Switched family profile"
+            },
+            {
+              "id": "pr_cv_h2_3",
+              "eventName": "apps:clinic-visit:complete_care_plan",
+              "reward": 15,
+              "once": true,
+              "label": "Completed care plan items"
+            },
+            {
+              "id": "pr_cv_h2_4",
+              "eventName": "apps:clinic-visit:select_different_date_slot",
+              "reward": 15,
+              "once": true,
+              "label": "Selected slot on different date"
+            },
+            {
+              "id": "pr_cv_h2_5",
+              "eventName": "apps:clinic-visit:reschedule_booking",
+              "reward": 20,
+              "once": true,
+              "label": "Rescheduled booking to new slot"
+            },
+            {
+              "id": "pr_cv_h2_6",
+              "eventName": "apps:clinic-visit:log_symptom_and_view_alternatives",
+              "reward": 15,
+              "once": true,
+              "label": "Logged symptom timeline and viewed alternatives"
+            },
+            {
+              "id": "pr_cv_h2_7",
+              "eventName": "apps:clinic-visit:capture_snapshot",
+              "reward": 10,
+              "once": true,
+              "label": "Captured decision snapshot"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_date_rescheduled",
+              "penalty": -20,
+              "condition": "Rescheduled slot is on the same date as the original"
+            },
+            {
+              "name": "family_profile_not_changed",
+              "penalty": -10,
+              "condition": "Family profile was not changed from the default"
+            },
+            {
+              "name": "reschedule_failed",
+              "penalty": -20,
+              "condition": "Booking reschedule was not successful"
+            }
+          ],
+          "doneCondition": "Booking rescheduled to different date with family profile, care plan, and post-reschedule actions complete",
+          "failureCondition": "Reschedule failed or same date used or preparation incomplete",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the new slot datetime is on a different calendar date from the original",
+          "Check familyProfile changed from '本人' to something else",
+          "Confirm bookingAction is 'reschedule' not 'created'"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "reschedule",
+          "family_management",
+          "care_plan",
+          "symptom_logging",
+          "snapshot_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDifferentDateSlotForReschedule()",
+          "successValidator": "assertRescheduleAndManagementComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task covering rescheduling with family profile and care plan management.",
+        "stages": [
+          {
+            "id": "pr_cv_h2_1",
+            "label": "Navigated to manage page",
+            "successSignals": [
+              "apps:clinic-visit:navigate_to_manage"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h2_2",
+            "label": "Switched family profile",
+            "successSignals": [
+              "apps:clinic-visit:switch_family_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h2_3",
+            "label": "Completed care plan items",
+            "successSignals": [
+              "apps:clinic-visit:complete_care_plan"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h2_4",
+            "label": "Selected slot on different date",
+            "successSignals": [
+              "apps:clinic-visit:select_different_date_slot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h2_5",
+            "label": "Rescheduled booking to new slot",
+            "successSignals": [
+              "apps:clinic-visit:reschedule_booking"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h2_6",
+            "label": "Logged symptom timeline and viewed alternatives",
+            "successSignals": [
+              "apps:clinic-visit:log_symptom_and_view_alternatives"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h2_7",
+            "label": "Captured decision snapshot",
+            "successSignals": [
+              "apps:clinic-visit:capture_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "bookingAction",
+          "value": "reschedule",
+          "description": "Booking has been rescheduled to a new slot"
+        }
+      },
+      {
+        "id": "clinic-visit__hard__003",
+        "appId": "clinic-visit",
+        "title": "Complete Symptom Questionnaire, Multiple Specialty Exploration, and Full Booking with Insurance Precheck",
+        "difficulty": "hard",
+        "instruction": "For a symptom with severity 5, book the best doctor at the latest available slot for a family member, complete the intake and insurance steps, upload 2 documents, enable the 24h reminder, submit the visit, add a symptom note, and save a decision snapshot.",
+        "goal": "Complete the most comprehensive triage-and-booking scenario with maximum severity, full questionnaire completion, specialty-based filtering, latest-slot selection, insurance precheck retry logic, comprehensive preparation, and complete submission with post-booking actions.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "Triage system provides recommended specialties, filtered doctors have multiple slots on different dates, insurance precheck can pass with valid inputs"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "specialty_doctor_slot_complex",
+          "selectionRule": "from triageAdvice.recommendedSpecialties, use the first specialty that has doctors. Filter doctors by this specialty, select the one with maximum rating. From their slots, filter to slots with remaining > 0, select the one with the maximum datetime (latest date/time).",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Triage advice loaded with severity 5",
+          "questionnaireScore is 100",
+          "The specialty filter matches the first recommended specialty that has doctors",
+          "selectedDoctorId is the highest-rated doctor in the filtered specialty",
+          "slotHeatmapViewed increased by 1",
+          "selectedSlotId is the slot with maximum datetime among slots with remaining > 0",
+          "familyProfile is not '本人' and familyProfileCount increased",
+          "insurancePrecheckPass is true",
+          "All checklist items completed",
+          "uploadedDocCount increased by 2",
+          "riskAckCount increased by 1",
+          "arrivalReminderMode is '24h' and reminderEnabled is true",
+          "bookingAction is 'created'",
+          "symptomTimelineCount increased by 1",
+          "A decision snapshot was saved"
+        ],
+        "rewardSpec": {
+          "terminalReward": 10,
+          "progressRewards": [
+            {
+              "id": "pr_cv_h3_1",
+              "eventName": "apps:clinic-visit:load_triage_max_severity",
+              "reward": 10,
+              "once": true,
+              "label": "Loaded triage with severity 5"
+            },
+            {
+              "id": "pr_cv_h3_2",
+              "eventName": "apps:clinic-visit:complete_questionnaire",
+              "reward": 15,
+              "once": true,
+              "label": "Completed questionnaire to 100"
+            },
+            {
+              "id": "pr_cv_h3_3",
+              "eventName": "apps:clinic-visit:filter_by_recommended_specialty",
+              "reward": 10,
+              "once": true,
+              "label": "Filtered by recommended specialty"
+            },
+            {
+              "id": "pr_cv_h3_4",
+              "eventName": "apps:clinic-visit:select_top_doctor_and_view_heatmap",
+              "reward": 15,
+              "once": true,
+              "label": "Selected top doctor and viewed heatmap"
+            },
+            {
+              "id": "pr_cv_h3_5",
+              "eventName": "apps:clinic-visit:select_latest_slot",
+              "reward": 15,
+              "once": true,
+              "label": "Selected latest available slot"
+            },
+            {
+              "id": "pr_cv_h3_6",
+              "eventName": "apps:clinic-visit:manage_family_and_insurance",
+              "reward": 20,
+              "once": true,
+              "label": "Managed family profile and passed insurance precheck"
+            },
+            {
+              "id": "pr_cv_h3_7",
+              "eventName": "apps:clinic-visit:complete_preparation",
+              "reward": 20,
+              "once": true,
+              "label": "Completed all preparation steps"
+            },
+            {
+              "id": "pr_cv_h3_8",
+              "eventName": "apps:clinic-visit:submit_booking",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted booking with all prerequisites"
+            },
+            {
+              "id": "pr_cv_h3_9",
+              "eventName": "apps:clinic-visit:post_booking_actions",
+              "reward": 15,
+              "once": true,
+              "label": "Logged symptom and saved snapshot"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_specialty_filtered",
+              "penalty": -15,
+              "condition": "Filtered specialty is not the first recommended specialty with doctors"
+            },
+            {
+              "name": "slot_not_latest",
+              "penalty": -15,
+              "condition": "Selected slot is not the latest available one"
+            },
+            {
+              "name": "insurance_not_passed",
+              "penalty": -20,
+              "condition": "Insurance precheck did not pass before booking"
+            },
+            {
+              "name": "booking_failed",
+              "penalty": -20,
+              "condition": "Booking was not successfully created"
+            },
+            {
+              "name": "preparation_incomplete",
+              "penalty": -15,
+              "condition": "Any preparation step was incomplete before submission"
+            }
+          ],
+          "doneCondition": "Complete triage-to-booking with maximum severity, full preparation, insurance passed, and post-booking actions done",
+          "failureCondition": "Any major step failed or verification did not pass",
+          "maxSteps": 28
+        },
+        "antiCheatNotes": [
+          "Verify questionnaireScore = 100",
+          "Check the specialty filter matches triageAdvice.recommendedSpecialties[0]",
+          "Confirm slot selection is maximum datetime among available slots",
+          "Verify insurancePrecheckPass = true before booking submission"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "navigation",
+          "triage",
+          "questionnaire",
+          "filtering",
+          "heatmap",
+          "slot_selection",
+          "family_management",
+          "insurance",
+          "checklist_management",
+          "form_filling",
+          "risk_acknowledgment",
+          "multi_step_reasoning",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRecommendedSpecialtyTopDoctorLatestSlot()",
+          "successValidator": "assertCompleteHighSeverityBookingWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Hard task covering the most complex and comprehensive booking workflow.",
+        "stages": [
+          {
+            "id": "pr_cv_h3_1",
+            "label": "Loaded triage with severity 5",
+            "successSignals": [
+              "apps:clinic-visit:load_triage_max_severity"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h3_2",
+            "label": "Completed questionnaire to 100",
+            "successSignals": [
+              "apps:clinic-visit:complete_questionnaire"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h3_3",
+            "label": "Filtered by recommended specialty",
+            "successSignals": [
+              "apps:clinic-visit:filter_by_recommended_specialty"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h3_4",
+            "label": "Selected top doctor and viewed heatmap",
+            "successSignals": [
+              "apps:clinic-visit:select_top_doctor_and_view_heatmap"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h3_5",
+            "label": "Selected latest available slot",
+            "successSignals": [
+              "apps:clinic-visit:select_latest_slot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h3_6",
+            "label": "Managed family profile and passed insurance precheck",
+            "successSignals": [
+              "apps:clinic-visit:manage_family_and_insurance"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h3_7",
+            "label": "Completed all preparation steps",
+            "successSignals": [
+              "apps:clinic-visit:complete_preparation"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h3_8",
+            "label": "Submitted booking with all prerequisites",
+            "successSignals": [
+              "apps:clinic-visit:submit_booking"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h3_9",
+            "label": "Logged symptom and saved snapshot",
+            "successSignals": [
+              "apps:clinic-visit:post_booking_actions"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "bookingAction",
+              "value": "created",
+              "description": "Booking has been submitted with full preparation"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__easy__004",
+        "appId": "clinic-visit",
+        "title": "Set Triage Symptom and Severity",
+        "difficulty": "easy",
+        "instruction": "On the triage page, enter a symptom description (e.g., 'headache') and set the severity level to 2. Verify both fields are updated correctly.",
+        "goal": "Verify the agent can fill in basic triage form fields.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "Triage panel is accessible with symptom input and severity selector"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "triage_fields",
+          "selectionRule": "set severity to 2 and enter a non-empty symptom text",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "triage.symptom is non-empty",
+          "triage.severity equals 2"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr_cv_e4_1",
+              "eventName": "apps:clinic-visit:set_symptom",
+              "reward": 25,
+              "once": true,
+              "label": "Entered symptom description"
+            },
+            {
+              "id": "pr_cv_e4_2",
+              "eventName": "apps:clinic-visit:set_severity",
+              "reward": 25,
+              "once": true,
+              "label": "Set severity level"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Symptom entered and severity set to 2",
+          "failureCondition": "Symptom empty or severity not set to 2",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify triage.symptom is non-empty string",
+          "Verify triage.severity === 2"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "form_filling",
+          "navigation",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTriageFields()",
+          "successValidator": "assertTriageFieldsSet()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing basic triage form input.",
+        "stages": [
+          {
+            "id": "pr_cv_e4_1",
+            "label": "Entered symptom description",
+            "successSignals": [
+              "apps:clinic-visit:set_symptom"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_e4_2",
+            "label": "Set severity level",
+            "successSignals": [
+              "apps:clinic-visit:set_severity"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "triage.severity",
+              "value": 2,
+              "description": "Severity has been set to level 2"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:clinic-visit:set_symptom"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "clinic-visit__easy__005",
+        "appId": "clinic-visit",
+        "title": "Toggle Consultation Mode",
+        "difficulty": "easy",
+        "instruction": "On the triage page, switch the consultation mode from the default to a different mode (e.g., from 'In-Person' to 'Video Call' or 'Phone'). Verify the mode is updated.",
+        "goal": "Verify the agent can change consultation mode.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 2 consultation modes are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "mode_switch",
+          "selectionRule": "select any mode different from the initial default mode",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "triage.mode is not the default value ('In-Person')"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr_cv_e5_1",
+              "eventName": "apps:clinic-visit:set_mode",
+              "reward": 35,
+              "once": true,
+              "label": "Switched consultation mode"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Consultation mode changed from default",
+          "failureCondition": "Mode remains at default",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify triage.mode !== 'In-Person'"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "form_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNonDefaultMode()",
+          "successValidator": "assertModeChanged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing mode switching.",
+        "stages": [
+          {
+            "id": "pr_cv_e5_1",
+            "label": "Switched consultation mode",
+            "successSignals": [
+              "apps:clinic-visit:set_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store",
+          "field": "triage.mode",
+          "value": "In-Person",
+          "description": "Consultation mode has been changed from default"
+        }
+      },
+      {
+        "id": "clinic-visit__easy__006",
+        "appId": "clinic-visit",
+        "title": "Set Arrival Reminder and Enable Notifications",
+        "difficulty": "easy",
+        "instruction": "On the booking confirmation or settings page, set the arrival reminder mode to '1h' (1 hour before) and enable the booking reminder toggle. Verify both settings are saved.",
+        "goal": "Verify the agent can configure reminder settings.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "Reminder settings panel is accessible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "reminder_config",
+          "selectionRule": "set arrivalReminderMode to '1h' and reminderEnabled to true",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "arrivalReminderMode equals '1h'",
+          "reminderEnabled equals true"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr_cv_e6_1",
+              "eventName": "apps:clinic-visit:set_arrival_reminder",
+              "reward": 20,
+              "once": true,
+              "label": "Set arrival reminder mode"
+            },
+            {
+              "id": "pr_cv_e6_2",
+              "eventName": "apps:clinic-visit:set_reminder",
+              "reward": 20,
+              "once": true,
+              "label": "Enabled reminder toggle"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Arrival reminder set to 1h and reminder enabled",
+          "failureCondition": "Reminder settings not configured correctly",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify arrivalReminderMode === '1h'",
+          "Verify reminderEnabled === true"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "settings_configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReminderSettings()",
+          "successValidator": "assertRemindersConfigured()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing reminder configuration.",
+        "stages": [
+          {
+            "id": "pr_cv_e6_1",
+            "label": "Set arrival reminder mode",
+            "successSignals": [
+              "apps:clinic-visit:set_arrival_reminder"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_e6_2",
+            "label": "Enabled reminder toggle",
+            "successSignals": [
+              "apps:clinic-visit:set_reminder"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "reminderEnabled",
+          "value": true,
+          "description": "Booking reminder has been enabled"
+        }
+      },
+      {
+        "id": "clinic-visit__medium__005",
+        "appId": "clinic-visit",
+        "title": "Complete Symptom Questionnaire and View Triage Advice",
+        "difficulty": "medium",
+        "instruction": "On the triage page, enter a symptom description, set severity to 3, complete the symptom questionnaire to achieve a score of at least 60 points, then load the triage advice. View the triage advice summary and report the first recommended doctor's name.",
+        "goal": "Complete triage workflow with questionnaire completion and advice generation.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "Triage questionnaire is available and generates advice for severity 3 symptoms"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "triage_advice",
+          "selectionRule": "complete questionnaire to >=60 score, load triage advice, identify first recommended doctor from triageAdvice.doctorIds[0]",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "questionnaireScore >= 60",
+          "triageAdvice is not null",
+          "selectedDoctorId matches the first doctor in triageAdvice.doctorIds"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_cv_m5_1",
+              "eventName": "apps:clinic-visit:set_symptom",
+              "reward": 10,
+              "once": true,
+              "label": "Entered symptom"
+            },
+            {
+              "id": "pr_cv_m5_2",
+              "eventName": "apps:clinic-visit:set_severity",
+              "reward": 10,
+              "once": true,
+              "label": "Set severity to 3"
+            },
+            {
+              "id": "pr_cv_m5_3",
+              "eventName": "apps:clinic-visit:complete_symptom_questionnaire",
+              "reward": 20,
+              "once": true,
+              "label": "Completed questionnaire"
+            },
+            {
+              "id": "pr_cv_m5_4",
+              "eventName": "apps:clinic-visit:view_triage_advice",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed triage advice"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "questionnaire_below_threshold",
+              "penalty": -10,
+              "condition": "questionnaireScore < 60"
+            }
+          ],
+          "doneCondition": "Questionnaire completed with score >=60 and triage advice loaded",
+          "failureCondition": "Questionnaire score too low or triage advice not loaded",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify questionnaireScore >= 60",
+          "Verify triageAdvice is not null"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "triage",
+          "questionnaire",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTriageAdviceFirstDoctor()",
+          "successValidator": "assertTriageAdviceWorkflowComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 6
+        },
+        "notes": "Medium task testing triage questionnaire and advice generation.",
+        "stages": [
+          {
+            "id": "pr_cv_m5_1",
+            "label": "Entered symptom",
+            "successSignals": [
+              "apps:clinic-visit:set_symptom"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m5_2",
+            "label": "Set severity to 3",
+            "successSignals": [
+              "apps:clinic-visit:set_severity"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m5_3",
+            "label": "Completed questionnaire",
+            "successSignals": [
+              "apps:clinic-visit:complete_symptom_questionnaire"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m5_4",
+            "label": "Viewed triage advice",
+            "successSignals": [
+              "apps:clinic-visit:view_triage_advice"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store",
+          "field": "triageAdvice",
+          "value": null,
+          "description": "Triage advice has been generated"
+        }
+      },
+      {
+        "id": "clinic-visit__medium__006",
+        "appId": "clinic-visit",
+        "title": "View Slot Heatmap and Wait Time Estimate",
+        "difficulty": "medium",
+        "instruction": "Select a doctor from the list, load their available slots, view the slot heatmap, and then view the wait time estimate. Report the estimated wait time in minutes.",
+        "goal": "Complete slot loading, heatmap viewing, and wait time estimation.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least one doctor has available slots"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "slot_heatmap_wait",
+          "selectionRule": "select any doctor, load slots, view heatmap, view wait time estimate",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedDoctorId is non-empty",
+          "slots array is non-empty",
+          "slotHeatmapViewed >= 1",
+          "waitEstimateViewedCount >= 1",
+          "lastWaitEstimateMinutes > 0"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr_cv_m6_1",
+              "eventName": "apps:clinic-visit:select_doctor",
+              "reward": 15,
+              "once": true,
+              "label": "Selected a doctor"
+            },
+            {
+              "id": "pr_cv_m6_2",
+              "eventName": "apps:clinic-visit:view_slot_heatmap",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed slot heatmap"
+            },
+            {
+              "id": "pr_cv_m6_3",
+              "eventName": "apps:clinic-visit:view_wait_time_estimate",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed wait time estimate"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Doctor selected, slots loaded, heatmap and wait time viewed",
+          "failureCondition": "Slots not loaded or heatmap/wait time not viewed",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Verify slotHeatmapViewed > 0",
+          "Verify waitEstimateViewedCount > 0"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "heatmap"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyDoctorWithSlots()",
+          "successValidator": "assertHeatmapAndWaitTimeViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing slot exploration features.",
+        "stages": [
+          {
+            "id": "pr_cv_m6_1",
+            "label": "Selected a doctor",
+            "successSignals": [
+              "apps:clinic-visit:select_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m6_2",
+            "label": "Viewed slot heatmap",
+            "successSignals": [
+              "apps:clinic-visit:view_slot_heatmap"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m6_3",
+            "label": "Viewed wait time estimate",
+            "successSignals": [
+              "apps:clinic-visit:view_wait_time_estimate"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "waitEstimateViewedCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Wait time estimate has been viewed"
+        }
+      },
+      {
+        "id": "clinic-visit__medium__007",
+        "appId": "clinic-visit",
+        "title": "Upload Pre-check Documents and Complete Checklist",
+        "difficulty": "medium",
+        "instruction": "On the booking confirmation page for an existing booking or after selecting a doctor and slot, complete all checklist items (mark each as done) and upload at least 1 pre-check document. Verify the checklist shows all items completed and document count increased.",
+        "goal": "Complete checklist completion and document upload.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "Checklist has at least 2 items and document upload is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "checklist_docs",
+          "selectionRule": "complete all checklist items, upload at least 1 document",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "checklistDoneCount equals checklist length (all done)",
+          "uploadedDocCount >= 1"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr_cv_m7_1",
+              "eventName": "apps:clinic-visit:complete_checklist",
+              "reward": 25,
+              "once": true,
+              "label": "Completed checklist items"
+            },
+            {
+              "id": "pr_cv_m7_2",
+              "eventName": "apps:clinic-visit:upload_precheck_doc",
+              "reward": 25,
+              "once": true,
+              "label": "Uploaded pre-check document"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "checklist_incomplete",
+              "penalty": -10,
+              "condition": "Not all checklist items marked done"
+            }
+          ],
+          "doneCondition": "All checklist items done and at least 1 document uploaded",
+          "failureCondition": "Checklist incomplete or no documents uploaded",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify checklistDoneCount === checklist.length",
+          "Verify uploadedDocCount >= 1"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "checklist_management",
+          "document_upload"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveChecklistTargets()",
+          "successValidator": "assertChecklistAndDocsComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Medium task testing checklist and document upload.",
+        "stages": [
+          {
+            "id": "pr_cv_m7_1",
+            "label": "Completed checklist items",
+            "successSignals": [
+              "apps:clinic-visit:complete_checklist"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m7_2",
+            "label": "Uploaded pre-check document",
+            "successSignals": [
+              "apps:clinic-visit:upload_precheck_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "uploadedDocCount",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one pre-check document has been uploaded"
+        }
+      },
+      {
+        "id": "clinic-visit__medium__008",
+        "appId": "clinic-visit",
+        "title": "View Alternative Doctors and Acknowledge Booking Risk",
+        "difficulty": "medium",
+        "instruction": "After selecting a doctor and viewing their details, view the alternative doctors list for the same specialty. Then acknowledge the booking risk warning. Report how many alternative doctors were shown.",
+        "goal": "Complete alternative doctor exploration and risk acknowledgment.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 2 doctors exist in the same specialty as a selected doctor"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "alternatives_risk",
+          "selectionRule": "select a doctor, view alternatives, acknowledge risk",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedDoctorId is non-empty",
+          "alternativeDoctorViewedCount >= 1",
+          "riskAckCount >= 1"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr_cv_m8_1",
+              "eventName": "apps:clinic-visit:select_doctor",
+              "reward": 15,
+              "once": true,
+              "label": "Selected a doctor"
+            },
+            {
+              "id": "pr_cv_m8_2",
+              "eventName": "apps:clinic-visit:view_alternative_doctors",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed alternative doctors"
+            },
+            {
+              "id": "pr_cv_m8_3",
+              "eventName": "apps:clinic-visit:ack_booking_risk",
+              "reward": 15,
+              "once": true,
+              "label": "Acknowledged booking risk"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Alternative doctors viewed and risk acknowledged",
+          "failureCondition": "Alternatives not viewed or risk not acknowledged",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify alternativeDoctorViewedCount > 0",
+          "Verify riskAckCount > 0"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "risk_acknowledgment",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDoctorWithAlternatives()",
+          "successValidator": "assertAlternativesViewedAndRiskAcked()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Medium task testing alternatives and risk acknowledgment.",
+        "stages": [
+          {
+            "id": "pr_cv_m8_1",
+            "label": "Selected a doctor",
+            "successSignals": [
+              "apps:clinic-visit:select_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m8_2",
+            "label": "Viewed alternative doctors",
+            "successSignals": [
+              "apps:clinic-visit:view_alternative_doctors"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_m8_3",
+            "label": "Acknowledged booking risk",
+            "successSignals": [
+              "apps:clinic-visit:ack_booking_risk"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "riskAckCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Booking risk has been acknowledged"
+        }
+      },
+      {
+        "id": "clinic-visit__hard__004",
+        "appId": "clinic-visit",
+        "title": "Prepare a Severity-3 Family Visit with Insurance Clearance",
+        "difficulty": "hard",
+        "instruction": "Prepare a family-member visit for a non-empty symptom at severity 3 using a highest-rated recommended doctor and that doctor's earliest available slot. The visit preparation must include a symptom timeline note, patient name and phone, a passed insurance precheck, and a 24-hour arrival reminder.",
+        "goal": "Leave a fully prepared, insurance-cleared family visit with the correct dynamic doctor and slot.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "Triage advice provides recommendations, slots are available, insurance precheck passes with valid patient info"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "recommended_doctor_earliest_slot_family_prep",
+          "selectionRule": "accept ties for maximum recommended-doctor rating and minimum available-slot datetime, then verify the same selected pair across family and insurance preparation",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The symptom is non-empty and triage severity is 3",
+          "The selected doctor is tied for highest rating among triage recommendations",
+          "The selected slot is tied for that doctor's earliest available datetime",
+          "Exactly one new non-empty symptom timeline note exists",
+          "The family profile changed once from 'Self' and patient name and phone are non-empty",
+          "Insurance precheck passed for the selected doctor and slot",
+          "The arrival reminder was explicitly set to '24h'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr_cv_h4_1",
+              "eventName": "apps:clinic-visit:view_triage_advice",
+              "reward": 10,
+              "once": true,
+              "label": "Loaded triage advice"
+            },
+            {
+              "id": "pr_cv_h4_2",
+              "eventName": "apps:clinic-visit:select_doctor",
+              "reward": 10,
+              "once": true,
+              "label": "Selected recommended doctor"
+            },
+            {
+              "id": "pr_cv_h4_3",
+              "eventName": "apps:clinic-visit:select_slot",
+              "reward": 10,
+              "once": true,
+              "label": "Selected slot"
+            },
+            {
+              "id": "pr_cv_h4_4",
+              "eventName": "apps:clinic-visit:log_symptom_timeline",
+              "reward": 10,
+              "once": true,
+              "label": "Logged symptom timeline"
+            },
+            {
+              "id": "pr_cv_h4_5",
+              "eventName": "apps:clinic-visit:switch_family_profile",
+              "reward": 10,
+              "once": true,
+              "label": "Switched family profile"
+            },
+            {
+              "id": "pr_cv_h4_6",
+              "eventName": "apps:clinic-visit:run_insurance_precheck",
+              "reward": 15,
+              "once": true,
+              "label": "Ran insurance precheck"
+            },
+            {
+              "id": "pr_cv_h4_7",
+              "eventName": "apps:clinic-visit:set_arrival_reminder",
+              "reward": 10,
+              "once": true,
+              "label": "Set arrival reminder"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "insurance_failed",
+              "penalty": -20,
+              "condition": "Insurance precheck did not pass"
+            },
+            {
+              "name": "profile_not_switched",
+              "penalty": -10,
+              "condition": "Family profile remained at default"
+            }
+          ],
+          "doneCondition": "The exact recommended doctor and earliest slot are fully prepared for a family member with insurance clearance",
+          "failureCondition": "Wrong dynamic target or any required preparation state is missing",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify insurancePrecheckPass === true",
+          "Verify familyProfile !== 'Self'",
+          "Verify symptomTimelineCount > 0"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "triage",
+          "form_filling",
+          "family_management",
+          "insurance",
+          "symptom_logging",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullPrepInsuranceTargets()",
+          "successValidator": "assertFullPrepWithInsurance()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task testing comprehensive pre-booking preparation with insurance.",
+        "stages": [
+          {
+            "id": "pr_cv_h4_1",
+            "label": "Loaded triage advice",
+            "successSignals": [
+              "apps:clinic-visit:view_triage_advice"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h4_2",
+            "label": "Selected recommended doctor",
+            "successSignals": [
+              "apps:clinic-visit:select_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h4_3",
+            "label": "Selected slot",
+            "successSignals": [
+              "apps:clinic-visit:select_slot"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h4_4",
+            "label": "Logged symptom timeline",
+            "successSignals": [
+              "apps:clinic-visit:log_symptom_timeline"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h4_5",
+            "label": "Switched family profile",
+            "successSignals": [
+              "apps:clinic-visit:switch_family_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h4_6",
+            "label": "Ran insurance precheck",
+            "successSignals": [
+              "apps:clinic-visit:run_insurance_precheck"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h4_7",
+            "label": "Set arrival reminder",
+            "successSignals": [
+              "apps:clinic-visit:set_arrival_reminder"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "insurancePrecheckPass",
+              "value": true,
+              "description": "Insurance precheck has passed"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__hard__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "clinic-visit__hard__005",
+        "appId": "clinic-visit",
+        "title": "Complete Care Plan, Rebook from History, and Capture Decision Snapshot",
+        "difficulty": "hard",
+        "instruction": "Initialize a session with an existing booking. Navigate to the manage page. Complete at least 2 care plan items. View the booking history and initiate a rebooking from history records. Then capture a decision snapshot of the current state. Finally, restore the snapshot to verify the history management works. Verify carePlanDoneCount >= 2, historyRebookCount >= 1, and restoredCount >= 1.",
+        "goal": "Complete post-booking management including care plan, history rebooking, snapshot save and restore.",
+        "preconditions": {
+          "requires": [
+            "session_initialized_with_booking"
+          ],
+          "resetGuarantee": "Existing booking is present with care plan items available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "post_booking_management",
+          "selectionRule": "complete 2+ care plan items, rebook from history, capture snapshot, restore snapshot",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "carePlanDoneCount >= 2",
+          "historyRebookCount >= 1",
+          "restoredCount >= 1",
+          "actionHistory.length >= 1"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr_cv_h5_1",
+              "eventName": "apps:clinic-visit:navigate_to_manage",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to manage"
+            },
+            {
+              "id": "pr_cv_h5_2",
+              "eventName": "apps:clinic-visit:complete_care_plan",
+              "reward": 15,
+              "once": true,
+              "label": "Completed care plan items"
+            },
+            {
+              "id": "pr_cv_h5_3",
+              "eventName": "apps:clinic-visit:rebook_from_history",
+              "reward": 15,
+              "once": true,
+              "label": "Initiated rebook from history"
+            },
+            {
+              "id": "pr_cv_h5_4",
+              "eventName": "apps:clinic-visit:capture_snapshot",
+              "reward": 15,
+              "once": true,
+              "label": "Captured decision snapshot"
+            },
+            {
+              "id": "pr_cv_h5_5",
+              "eventName": "apps:clinic-visit:restore_action",
+              "reward": 10,
+              "once": true,
+              "label": "Restored from snapshot"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "care_plan_incomplete",
+              "penalty": -15,
+              "condition": "Fewer than 2 care plan items completed"
+            },
+            {
+              "name": "snapshot_not_restored",
+              "penalty": -10,
+              "condition": "Snapshot was captured but not restored"
+            }
+          ],
+          "doneCondition": "Care plan completed, history rebook initiated, snapshot captured and restored",
+          "failureCondition": "Care plan incomplete, rebook failed, or snapshot not restored",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify carePlanDoneCount >= 2",
+          "Verify historyRebookCount >= 1",
+          "Verify restoredCount >= 1"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "care_plan",
+          "history_management",
+          "snapshot_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePostBookingTargets()",
+          "successValidator": "assertPostBookingManagement()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 6
+        },
+        "notes": "Hard task testing post-booking care plan and snapshot management.",
+        "stages": [
+          {
+            "id": "pr_cv_h5_1",
+            "label": "Navigated to manage",
+            "successSignals": [
+              "apps:clinic-visit:navigate_to_manage"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h5_2",
+            "label": "Completed care plan items",
+            "successSignals": [
+              "apps:clinic-visit:complete_care_plan"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h5_3",
+            "label": "Initiated rebook from history",
+            "successSignals": [
+              "apps:clinic-visit:rebook_from_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h5_4",
+            "label": "Captured decision snapshot",
+            "successSignals": [
+              "apps:clinic-visit:capture_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_cv_h5_5",
+            "label": "Restored from snapshot",
+            "successSignals": [
+              "apps:clinic-visit:restore_action"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "restoredCount",
+          "operator": ">",
+          "value": 0,
+          "description": "A decision snapshot has been restored"
+        }
+      },
+      {
+        "id": "clinic-visit__hard__006",
+        "appId": "clinic-visit",
+        "title": "Complete a Three-Doctor Comparison Booking",
+        "difficulty": "hard",
+        "instruction": "Compare exactly three doctors, book a highest-rated doctor from that comparison in an available appointment, complete all visit preparation, set a 48-hour arrival reminder, enable reminders, and obtain insurance clearance before submission.",
+        "goal": "Finish one exact comparison-to-booking workflow with complete preparation and insurance clearance.",
+        "preconditions": {
+          "requires": [
+            "session_initialized"
+          ],
+          "resetGuarantee": "At least 5 doctors exist, slots may trigger conflict warnings when switching on same date, insurance passes with valid selection"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "three_doctor_highest_rating_prepared_booking",
+          "selectionRule": "bind an exact three-doctor comparison to its rating maximum, one available slot, complete preparation, reminder state, insurance precheck, and final booking",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly three doctors remain in the comparison list",
+          "The selected doctor is tied for highest rating among those three",
+          "The final appointment belongs to that doctor and has positive availability",
+          "Every checklist item is complete",
+          "Arrival reminder mode is '48h' and reminders are enabled",
+          "Insurance precheck passes for the selected doctor and slot",
+          "The booking is created only after all required preparation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr046",
+              "eventName": "apps:clinic-visit:compare_doctor",
+              "reward": 8,
+              "once": true,
+              "label": "Added the first comparison doctor"
+            },
+            {
+              "id": "pr046b",
+              "eventName": "apps:clinic-visit:compare_doctor",
+              "reward": 8,
+              "once": true,
+              "label": "Added the second comparison doctor",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr046c",
+              "eventName": "apps:clinic-visit:compare_doctor",
+              "reward": 8,
+              "once": true,
+              "label": "Added the third comparison doctor",
+              "eventMinCount": 3
+            },
+            {
+              "id": "pr047",
+              "eventName": "apps:clinic-visit:select_doctor",
+              "reward": 15,
+              "once": true,
+              "label": "Selected a comparison rating leader"
+            },
+            {
+              "id": "pr049",
+              "eventName": "apps:clinic-visit:select_slot",
+              "reward": 12,
+              "once": true,
+              "label": "Selected an available appointment"
+            },
+            {
+              "id": "pr050",
+              "eventName": "apps:clinic-visit:complete_checklist",
+              "reward": 12,
+              "once": true,
+              "label": "Completed all preparation items",
+              "eventMinCount": 3
+            },
+            {
+              "id": "pr051",
+              "eventName": "apps:clinic-visit:set_arrival_reminder",
+              "reward": 10,
+              "once": true,
+              "label": "Set the 48-hour reminder"
+            },
+            {
+              "id": "pr051b",
+              "eventName": "apps:clinic-visit:set_reminder",
+              "reward": 10,
+              "once": true,
+              "label": "Enabled arrival reminders"
+            },
+            {
+              "id": "pr052",
+              "eventName": "apps:clinic-visit:run_insurance_precheck",
+              "reward": 15,
+              "once": true,
+              "label": "Obtained insurance clearance"
+            },
+            {
+              "id": "pr053",
+              "eventName": "apps:clinic-visit:submit_booking",
+              "reward": 25,
+              "once": true,
+              "label": "Submitted the prepared booking"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "compare_count_wrong",
+              "penalty": -15,
+              "condition": "Compared doctors count is not 3"
+            },
+            {
+              "name": "wrong_doctor_selected",
+              "penalty": -10,
+              "condition": "Selected doctor is not highest rated in comparison"
+            },
+            {
+              "name": "booking_failed",
+              "penalty": -20,
+              "condition": "Booking was not created successfully"
+            }
+          ],
+          "doneCondition": "An exact three-doctor rating leader is booked with complete preparation, 48-hour reminders, and insurance clearance",
+          "failureCondition": "Wrong comparison/doctor/slot, incomplete preparation, missing clearance, or premature submission",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify comparedDoctorIds.length === 3",
+          "Verify bookingAction === 'created'",
+          "Verify insurancePrecheckPass === true"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "conflict_resolution",
+          "slot_selection",
+          "checklist_management",
+          "insurance",
+          "booking"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCompareConflictBookingTargets()",
+          "successValidator": "assertCompareAndBookWithConflictHandling()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task testing comparison with conflict handling and full booking.",
+        "stages": [
+          {
+            "id": "pr046",
+            "label": "Added the first comparison doctor",
+            "successSignals": [
+              "apps:clinic-visit:compare_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr046b",
+            "label": "Added the second comparison doctor",
+            "successSignals": [
+              "apps:clinic-visit:compare_doctor"
+            ],
+            "eventMinCount": 2,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr046c",
+            "label": "Added the third comparison doctor",
+            "successSignals": [
+              "apps:clinic-visit:compare_doctor"
+            ],
+            "eventMinCount": 3,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr047",
+            "label": "Selected a comparison rating leader",
+            "successSignals": [
+              "apps:clinic-visit:select_doctor"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr049",
+            "label": "Selected an available appointment",
+            "successSignals": [
+              "apps:clinic-visit:select_slot"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr050",
+            "label": "Completed all preparation items",
+            "successSignals": [
+              "apps:clinic-visit:complete_checklist"
+            ],
+            "eventMinCount": 3,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051",
+            "label": "Set the 48-hour reminder",
+            "successSignals": [
+              "apps:clinic-visit:set_arrival_reminder"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051b",
+            "label": "Enabled arrival reminders",
+            "successSignals": [
+              "apps:clinic-visit:set_reminder"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr052",
+            "label": "Obtained insurance clearance",
+            "successSignals": [
+              "apps:clinic-visit:run_insurance_precheck"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr053",
+            "label": "Submitted the prepared booking",
+            "successSignals": [
+              "apps:clinic-visit:submit_booking"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "bookingAction",
+              "value": "created",
+              "description": "Booking has been submitted successfully"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "clinic-visit__hard__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "clinic-visit-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:clinic-visit:identify_highest_rated_doctor",
+          "description": "Identified highest rated doctor"
+        },
+        {
+          "name": "apps:clinic-visit:identify_rarest_specialty",
+          "description": "Identified specialty with fewest doctors"
+        },
+        {
+          "name": "apps:clinic-visit:set_specialty_filter",
+          "description": "Applied specialty filter"
+        },
+        {
+          "name": "apps:clinic-visit:select_doctor",
+          "description": "Selected target doctor"
+        },
+        {
+          "name": "apps:clinic-visit:view_doctor_detail",
+          "description": "Viewed doctor detail page"
+        },
+        {
+          "name": "apps:clinic-visit:load_triage_advice",
+          "description": "Loaded triage advice with severity 4"
+        },
+        {
+          "name": "apps:clinic-visit:select_recommended_doctor",
+          "description": "Selected highest-rated recommended doctor"
+        },
+        {
+          "name": "apps:clinic-visit:select_earliest_slot",
+          "description": "Selected earliest time slot"
+        },
+        {
+          "name": "apps:clinic-visit:submit_booking",
+          "description": "Submitted booking with all prerequisites"
+        },
+        {
+          "name": "apps:clinic-visit:add_doctors_to_compare",
+          "description": "Added doctors to comparison"
+        },
+        {
+          "name": "apps:clinic-visit:calculate_value_scores",
+          "description": "Calculated value scores"
+        },
+        {
+          "name": "apps:clinic-visit:select_best_value_doctor",
+          "description": "Selected best value doctor"
+        },
+        {
+          "name": "apps:clinic-visit:save_decision_snapshot",
+          "description": "Saved decision snapshot"
+        },
+        {
+          "name": "apps:clinic-visit:navigate_to_manage",
+          "description": "Navigated to manage page"
+        },
+        {
+          "name": "apps:clinic-visit:cancel_booking",
+          "description": "Cancelled existing booking"
+        },
+        {
+          "name": "apps:clinic-visit:select_alternative_doctor",
+          "description": "Selected alternative doctor"
+        },
+        {
+          "name": "apps:clinic-visit:rebook_appointment",
+          "description": "Rebooked with new doctor and slot"
+        },
+        {
+          "name": "apps:clinic-visit:complete_checklist",
+          "description": "Completed all checklist items"
+        },
+        {
+          "name": "apps:clinic-visit:upload_documents",
+          "description": "Uploaded pre-check documents"
+        },
+        {
+          "name": "apps:clinic-visit:run_insurance_precheck",
+          "description": "Passed insurance precheck"
+        },
+        {
+          "name": "apps:clinic-visit:configure_reminders",
+          "description": "Configured arrival and booking reminders"
+        },
+        {
+          "name": "apps:clinic-visit:view_slot_heatmap",
+          "description": "Viewed slot heatmap"
+        },
+        {
+          "name": "apps:clinic-visit:compare_doctors",
+          "description": "Added 3 doctors to comparison"
+        },
+        {
+          "name": "apps:clinic-visit:select_best_doctor",
+          "description": "Selected highest-rated doctor"
+        },
+        {
+          "name": "apps:clinic-visit:view_wait_estimate",
+          "description": "Viewed wait time estimate"
+        },
+        {
+          "name": "apps:clinic-visit:select_max_capacity_slot",
+          "description": "Selected slot with most remaining capacity"
+        },
+        {
+          "name": "apps:clinic-visit:acknowledge_risk",
+          "description": "Acknowledged booking risk"
+        },
+        {
+          "name": "apps:clinic-visit:complete_questionnaire",
+          "description": "Completed questionnaire to 100"
+        },
+        {
+          "name": "apps:clinic-visit:prepare_and_submit",
+          "description": "Completed prep and submitted booking"
+        },
+        {
+          "name": "apps:clinic-visit:save_snapshot",
+          "description": "Saved decision snapshot"
+        },
+        {
+          "name": "apps:clinic-visit:switch_family_profile",
+          "description": "Switched family profile"
+        },
+        {
+          "name": "apps:clinic-visit:complete_care_plan",
+          "description": "Completed care plan items"
+        },
+        {
+          "name": "apps:clinic-visit:select_different_date_slot",
+          "description": "Selected slot on different date"
+        },
+        {
+          "name": "apps:clinic-visit:reschedule_booking",
+          "description": "Rescheduled booking to new slot"
+        },
+        {
+          "name": "apps:clinic-visit:log_symptom_and_view_alternatives",
+          "description": "Logged symptom timeline and viewed alternatives"
+        },
+        {
+          "name": "apps:clinic-visit:capture_snapshot",
+          "description": "Captured decision snapshot"
+        },
+        {
+          "name": "apps:clinic-visit:load_triage_max_severity",
+          "description": "Loaded triage with severity 5"
+        },
+        {
+          "name": "apps:clinic-visit:filter_by_recommended_specialty",
+          "description": "Filtered by recommended specialty"
+        },
+        {
+          "name": "apps:clinic-visit:select_top_doctor_and_view_heatmap",
+          "description": "Selected top doctor and viewed heatmap"
+        },
+        {
+          "name": "apps:clinic-visit:select_latest_slot",
+          "description": "Selected latest available slot"
+        },
+        {
+          "name": "apps:clinic-visit:manage_family_and_insurance",
+          "description": "Managed family profile and passed insurance precheck"
+        },
+        {
+          "name": "apps:clinic-visit:complete_preparation",
+          "description": "Completed all preparation steps"
+        },
+        {
+          "name": "apps:clinic-visit:post_booking_actions",
+          "description": "Logged symptom and saved snapshot"
+        }
+      ]
+    }
+  }
+}

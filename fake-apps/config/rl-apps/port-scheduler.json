@@ -1,0 +1,2534 @@
+{
+  "appId": "port-scheduler",
+  "appName": "Port Scheduler",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "port-scheduler__easy__001",
+        "appId": "port-scheduler",
+        "title": "View Assignment with Longest Duration",
+        "difficulty": "easy",
+        "instruction": "Navigate to the scheduling view and select the berth assignment that has the longest time span (difference between endMs and startMs).",
+        "goal": "Verify the agent can compute assignment durations and identify the longest one.",
+        "preconditions": {
+          "requires": [
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least 5 assignments exist with varying durations"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "assignment",
+          "selectionRule": "compute endMs - startMs for each assignment and select the one with the maximum duration",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedAssignmentId matches the assignment with the longest duration",
+          "The assignment detail view is displayed",
+          "selectedBerthId matches the berth of the longest assignment"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 15,
+              "once": true,
+              "label": "Selected an assignment"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_assignment",
+              "penalty": -10,
+              "condition": "The selected assignment does not have the longest duration"
+            }
+          ],
+          "doneCondition": "The longest duration assignment is selected",
+          "failureCondition": "Wrong assignment selected or never reached assignment view",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify duration is computed as endMs minus startMs at runtime",
+          "Do not accept hardcoded assignment IDs"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLongestDurationAssignment()",
+          "successValidator": "assertLongestAssignmentSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing assignment duration comparison.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Selected an assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "lastAssignmentMoveAt"
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "assignmentMoveCount",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Assignment moved and count incremented"
+        }
+      },
+      {
+        "id": "port-scheduler__easy__002",
+        "appId": "port-scheduler",
+        "title": "View Conflict Hotspot Heat Matrix",
+        "difficulty": "easy",
+        "instruction": "Navigate to the conflict analysis page and view the heat matrix showing conflict hotspots across berths and time slots.",
+        "goal": "Verify the agent can access the conflict hotspot visualization.",
+        "preconditions": {
+          "requires": [
+            "berths_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least 2 deliberate overlap conflicts exist in assignments"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "heat_matrix_view",
+          "selectionRule": "navigate to the conflict/heat matrix view and ensure the computed heat matrix has at least one cell with score > 0",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The heat matrix view is displayed showing berth vs time slots",
+          "The heat matrix has at least one non-zero conflict cell",
+          "The view includes conflict severity information"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:port-scheduler:view_conflicts",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed conflict heat matrix"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Heat matrix with conflict hotspots is visible",
+          "failureCondition": "Never reached conflict view or matrix shows no conflicts",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the conflict heat matrix is actually displayed, not just navigation",
+          "Check that conflicts are computed from current assignment data"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_visualization"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHeatMatrixVisibility()",
+          "successValidator": "assertHeatMatrixDisplayedWithConflicts()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing conflict visualization access.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Viewed conflict heat matrix",
+            "successSignals": [
+              "apps:port-scheduler:view_conflicts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "viewedConflicts",
+          "operator": "==",
+          "value": true,
+          "description": "Conflicts have been viewed"
+        }
+      },
+      {
+        "id": "port-scheduler__easy__003",
+        "appId": "port-scheduler",
+        "title": "Select the Highest-Load Equipment Unit",
+        "difficulty": "easy",
+        "instruction": "In the equipment-load view, leave selected a unit tied for the highest displayed load.",
+        "goal": "Resolve a maximum-load equipment target from the current schedule.",
+        "preconditions": {
+          "requires": [
+            "equipment_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least 8 equipment units exist with varying utilization rates"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "equipment",
+          "selectionRule": "accept all reset equipment tied for maximum load and bind the visible selection event to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The equipment page is viewed during the rollout",
+          "The selected equipment ID is tied for maximum reset load",
+          "The selection event carries the same ID and load value"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:port-scheduler:view_equipment",
+              "reward": 15,
+              "once": true,
+              "label": "Opened equipment load"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:port-scheduler:select_equipment",
+              "reward": 30,
+              "once": true,
+              "label": "Selected a highest-load unit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_equipment",
+              "penalty": -10,
+              "condition": "The identified equipment does not have the highest utilization"
+            }
+          ],
+          "doneCondition": "A reset-maximum-load equipment unit is explicitly selected from the equipment view",
+          "failureCondition": "Wrong equipment ID/load or missing view/selection event order",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify utilization is computed from actual assignment-to-equipment mappings",
+          "Do not accept hardcoded equipment IDs or labels"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestUtilizationEquipment()",
+          "successValidator": "assertMostOverloadedEquipmentIdentified()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Easy task testing equipment utilization analysis.",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened equipment load",
+            "successSignals": [
+              "apps:port-scheduler:view_equipment"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Selected a highest-load unit",
+            "successSignals": [
+              "apps:port-scheduler:select_equipment"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selected.equipmentId",
+              "description": "An equipment unit is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "port-scheduler__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "port-scheduler__medium__001",
+        "appId": "port-scheduler",
+        "title": "Reschedule a Delayed Vessel and Commit Changes",
+        "difficulty": "medium",
+        "instruction": "Find the vessel call with 'late' status, generate a rescheduling proposal with a delay of 60 minutes, apply the proposal, and then commit the updated assignments.",
+        "goal": "Verify the agent can handle a delayed vessel rescheduling workflow end-to-end.",
+        "preconditions": {
+          "requires": [
+            "calls_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least one call has status 'late' with a corresponding assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "late_vessel_reschedule",
+          "selectionRule": "select the call with status 'late', find its corresponding assignment, generate proposal with delayMinutes=60, apply and commit",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A rescheduling proposal was generated for the late vessel's assignment",
+          "The proposal was applied (assignments in state were updated to proposal values)",
+          "The assignments were committed and saved",
+          "The focus assignment startMs is shifted by approximately 60 minutes from its original",
+          "Downstream assignments on the same berth were pushed forward to resolve overlaps"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 10,
+              "once": true,
+              "label": "Selected late vessel assignment"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:port-scheduler:generate_proposal",
+              "reward": 15,
+              "once": true,
+              "label": "Generated reschedule proposal"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:port-scheduler:apply_proposal",
+              "reward": 15,
+              "once": true,
+              "label": "Applied reschedule proposal"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:port-scheduler:commit_assignments",
+              "reward": 15,
+              "once": true,
+              "label": "Committed updated assignments"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_vessel_rescheduled",
+              "penalty": -15,
+              "condition": "The rescheduled assignment does not belong to the late vessel"
+            },
+            {
+              "name": "not_committed",
+              "penalty": -10,
+              "condition": "Proposed changes were applied but never committed"
+            }
+          ],
+          "doneCondition": "Late vessel rescheduled with 60min delay, applied and committed",
+          "failureCondition": "Wrong vessel rescheduled, proposal not applied, or changes not committed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the selected assignment corresponds to the call with status 'late'",
+          "Check that downstream assignments on the same berth were also pushed",
+          "Confirm the commit was actually called after applying the proposal"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "state_modification",
+          "commit_workflow",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLateVesselAssignment()",
+          "successValidator": "assertLateVesselRescheduledAndCommitted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing delayed vessel rescheduling workflow.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Selected late vessel assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Generated reschedule proposal",
+            "successSignals": [
+              "apps:port-scheduler:generate_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Applied reschedule proposal",
+            "successSignals": [
+              "apps:port-scheduler:apply_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Committed updated assignments",
+            "successSignals": [
+              "apps:port-scheduler:commit_assignments"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "lastAssignmentMoveAt"
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "assignmentMoveCount",
+              "operator": ">=",
+              "value": 2
+            }
+          ],
+          "description": "At least 2 assignments moved"
+        }
+      },
+      {
+        "id": "port-scheduler__medium__002",
+        "appId": "port-scheduler",
+        "title": "Move Assignment to Resolve a High-Severity Conflict",
+        "difficulty": "medium",
+        "instruction": "Identify a berth tied for the largest number of high-severity conflicts. Move an assignment involved in one of that berth's conflicts to a start time that removes its overlap, then commit the revised schedule.",
+        "goal": "Verify the agent can identify conflict berths, resolve a high-severity conflict by moving an assignment, and commit the change.",
+        "preconditions": {
+          "requires": [
+            "assignments_initialized",
+            "berths_initialized"
+          ],
+          "resetGuarantee": "At least 2 high-severity conflicts exist across different berths"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "conflict_resolution",
+          "selectionRule": "accept any berth tied for the maximum high-severity conflict count, move one involved assignment until its overlap is removed, then commit",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected berth is tied for the largest number of current high-severity conflicts",
+          "An assignment involved in a conflict on that berth was moved",
+          "The conflict count for that berth decreased after the move",
+          "The change was committed",
+          "The moved assignment's startMs differs from its original value"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:port-scheduler:view_conflicts",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed conflict list"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:port-scheduler:move_assignment_commit",
+              "reward": 20,
+              "once": true,
+              "label": "Moved assignment and committed"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_berth_targeted",
+              "penalty": -15,
+              "condition": "The berth targeted was not the one with most high-severity conflicts"
+            },
+            {
+              "name": "conflict_not_resolved",
+              "penalty": -10,
+              "condition": "The conflict count did not decrease after the move"
+            }
+          ],
+          "doneCondition": "High-severity conflict on busiest conflict berth was resolved and committed",
+          "failureCondition": "Wrong berth targeted, conflict not resolved, or change not committed",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the targeted berth truly has the most high-severity conflicts",
+          "Check the conflict count actually decreased after the move",
+          "Ensure the assignment was moved to a non-overlapping time slot"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "conflict_analysis",
+          "state_modification",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBerthWithMostHighConflicts()",
+          "successValidator": "assertHighConflictResolved()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing conflict analysis and resolution by moving assignments.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Viewed conflict list",
+            "successSignals": [
+              "apps:port-scheduler:view_conflicts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Moved assignment and committed",
+            "successSignals": [
+              "apps:port-scheduler:move_assignment_commit"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "viewedConflicts",
+              "operator": "==",
+              "value": true,
+              "description": "Conflicts have been viewed"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "port-scheduler__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "port-scheduler__medium__003",
+        "appId": "port-scheduler",
+        "title": "Balance Equipment Load Across Overloaded Units",
+        "difficulty": "medium",
+        "instruction": "Navigate to the equipment load view, identify any equipment with utilization risk 'over' or 'hot', and run the automatic equipment balancing feature to redistribute assignments. Verify that at least one rebalancing move was made.",
+        "goal": "Verify the agent can identify overloaded equipment and trigger automatic rebalancing.",
+        "preconditions": {
+          "requires": [
+            "equipment_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least one equipment unit has utilization risk 'over' or 'hot'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "equipment_balance",
+          "selectionRule": "find equipment with risk 'over' or 'hot', run auto balance, verify at least one move was made",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The auto balance equipment function was invoked",
+          "At least one equipment reassignment move was recorded",
+          "The previously overloaded equipment's utilization decreased or its risk level improved",
+          "The changes were committed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:port-scheduler:view_equipment",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed equipment load"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:port-scheduler:auto_balance_equipment",
+              "reward": 20,
+              "once": true,
+              "label": "Ran equipment auto-balance"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "no_balancing_moves",
+              "penalty": -10,
+              "condition": "Auto balance ran but made zero moves"
+            }
+          ],
+          "doneCondition": "Equipment load balanced with at least one rebalancing move committed",
+          "failureCondition": "No moves made or balance not committed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the auto balance function was actually called, not just viewed",
+          "Check that at least one assignment was reassigned to different equipment",
+          "Ensure changes were committed after balancing"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "automated_rebalancing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOverloadedEquipment()",
+          "successValidator": "assertEquipmentBalancedWithMoves()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing equipment load balancing.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Viewed equipment load",
+            "successSignals": [
+              "apps:port-scheduler:view_equipment"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Ran equipment auto-balance",
+            "successSignals": [
+              "apps:port-scheduler:auto_balance_equipment"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "viewedConflicts",
+          "operator": "==",
+          "value": true,
+          "description": "Equipment view and balance actions performed"
+        }
+      },
+      {
+        "id": "port-scheduler__medium__004",
+        "appId": "port-scheduler",
+        "title": "Validate Depth Constraint for Deep-Draft Vessel",
+        "difficulty": "medium",
+        "instruction": "Find the vessel call with the deepest draft. Check its assigned berth's depth schedule to verify the depth constraint (draft + safety margin) is met throughout the assignment time window. Report any critical warnings where depth is insufficient.",
+        "goal": "Verify the agent can perform depth constraint validation combining vessel draft, berth depth schedule, and assignment time window.",
+        "preconditions": {
+          "requires": [
+            "calls_initialized",
+            "berths_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least one vessel has a draft that approaches berth depth limits"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "vessel_depth_check",
+          "selectionRule": "select the call with the maximum draft value, find its assignment and berth, validate depth constraint (draft + 0.5m safety margin) against berth's depthSchedule for the assignment time window",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The vessel with the deepest draft is correctly identified",
+          "The assignment's berth depth schedule was checked for the assignment time window",
+          "Critical warnings (depth < draft + 0.5m) are identified and reported",
+          "If critical warnings exist, the validation result reflects the constraint violation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr012",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 10,
+              "once": true,
+              "label": "Selected deep-draft vessel assignment"
+            },
+            {
+              "id": "pr013",
+              "eventName": "apps:port-scheduler:validate_depth",
+              "reward": 15,
+              "once": true,
+              "label": "Validated depth constraint"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_vessel",
+              "penalty": -10,
+              "condition": "The vessel selected does not have the maximum draft"
+            }
+          ],
+          "doneCondition": "Depth constraint validated for the deepest-draft vessel throughout its assignment window",
+          "failureCondition": "Wrong vessel selected or depth check not performed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the selected vessel truly has the maximum draft among all calls",
+          "Check the depth validation considers the full assignment time window",
+          "Critical warnings should use the draft + 0.5m threshold"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "constraint_validation",
+          "data_analysis"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDeepestDraftVessel()",
+          "successValidator": "assertDepthConstraintValidated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing tidal depth constraint validation.",
+        "stages": [
+          {
+            "id": "pr012",
+            "label": "Selected deep-draft vessel assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013",
+            "label": "Validated depth constraint",
+            "successSignals": [
+              "apps:port-scheduler:validate_depth"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "viewedConflicts",
+          "operator": "==",
+          "value": true,
+          "description": "Scheduling conflicts have been viewed"
+        }
+      },
+      {
+        "id": "port-scheduler__hard__001",
+        "appId": "port-scheduler",
+        "title": "Full Conflict Resolution Cycle with Preemption",
+        "difficulty": "hard",
+        "instruction": "Identify the vessel call with 'urgent' priority that is not yet assigned to a berth. Generate a preemption proposal that assigns this urgent vessel to the berth with the fewest current assignments, displacing any lower-priority non-preemptible assignments. Apply the preemption changes, generate a reschedule proposal with a 30-minute delay for the displaced assignments' downstream impact, apply that proposal, and commit all changes.",
+        "goal": "Complete the complete conflict resolution cycle involving priority preemption, displacement handling, downstream rescheduling, and final commit.",
+        "preconditions": {
+          "requires": [
+            "calls_initialized",
+            "berths_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least one urgent call exists without a current assignment, and berth assignment counts vary"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "preemption_cycle",
+          "selectionRule": "find urgent-priority call without assignment, find berth with minimum assignment count, generate preemption, then generate reschedule with 30min delay for displaced, apply all, commit",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The urgent vessel call was identified (priority = 'urgent')",
+          "The berth with the fewest assignments was identified",
+          "A preemption proposal was generated placing the urgent vessel",
+          "The preemption was applied to the assignments",
+          "A reschedule proposal was generated for downstream impact",
+          "The reschedule proposal was applied",
+          "All changes were committed",
+          "The urgent vessel now has an assignment on the target berth"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr014",
+              "eventName": "apps:port-scheduler:generate_preemption",
+              "reward": 20,
+              "once": true,
+              "label": "Generated preemption proposal"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:port-scheduler:apply_preemption",
+              "reward": 15,
+              "once": true,
+              "label": "Applied preemption"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:port-scheduler:generate_proposal",
+              "reward": 15,
+              "once": true,
+              "label": "Generated reschedule proposal for downstream"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:port-scheduler:apply_proposal",
+              "reward": 15,
+              "once": true,
+              "label": "Applied reschedule proposal"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:port-scheduler:commit_assignments",
+              "reward": 15,
+              "once": true,
+              "label": "Committed all changes"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_berth_selected",
+              "penalty": -20,
+              "condition": "The berth selected for preemption was not the one with fewest assignments"
+            },
+            {
+              "name": "downstream_not_rescheduled",
+              "penalty": -15,
+              "condition": "Downstream impact was not rescheduled after preemption"
+            },
+            {
+              "name": "changes_not_committed",
+              "penalty": -10,
+              "condition": "Proposals applied but never committed"
+            }
+          ],
+          "doneCondition": "Urgent vessel preempted into least-loaded berth, downstream rescheduled, all committed",
+          "failureCondition": "Preemption failed, downstream not handled, or changes not committed",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the urgent vessel was correctly identified by priority",
+          "Check the target berth truly has the minimum assignment count",
+          "Ensure both preemption and downstream reschedule were applied",
+          "Confirm all changes were committed in sequence"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "preemption_logic",
+          "rescheduling",
+          "commit_workflow",
+          "multi_step_reasoning",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePreemptionTargetBerth()",
+          "successValidator": "assertFullPreemptionCycleComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing priority preemption with full resolution cycle.",
+        "stages": [
+          {
+            "id": "pr014",
+            "label": "Generated preemption proposal",
+            "successSignals": [
+              "apps:port-scheduler:generate_preemption"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Applied preemption",
+            "successSignals": [
+              "apps:port-scheduler:apply_preemption"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Generated reschedule proposal for downstream",
+            "successSignals": [
+              "apps:port-scheduler:generate_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Applied reschedule proposal",
+            "successSignals": [
+              "apps:port-scheduler:apply_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Committed all changes",
+            "successSignals": [
+              "apps:port-scheduler:commit_assignments"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "lastAssignmentMoveAt",
+          "description": "An assignment has been moved/rescheduled"
+        }
+      },
+      {
+        "id": "port-scheduler__hard__002",
+        "appId": "port-scheduler",
+        "title": "Multi-Berth Optimization with Crane Conflict Resolution",
+        "difficulty": "hard",
+        "instruction": "Analyze all assignments to find pairs that share the same crane (QC) at overlapping times. For each crane conflict found, resolve it by reassigning one of the conflicting assignments to a different crane of the same type (QC) that is not in use during the conflicting time window. After resolving all crane conflicts, run equipment auto-balance to ensure no single crane is over-utilized. Generate and apply a reschedule proposal with 15 minutes delay to verify the solution is stable, then commit everything.",
+        "goal": "Complete a complex multi-resource conflict resolution across cranes, followed by load balancing and stability verification.",
+        "preconditions": {
+          "requires": [
+            "assignments_initialized",
+            "equipment_initialized"
+          ],
+          "resetGuarantee": "At least 2 crane conflicts exist (same QC assigned to overlapping assignments)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "crane_conflict_resolution",
+          "selectionRule": "find all pairs of assignments sharing the same QC with overlapping times, for each pair reassign one assignment to a free QC, then run auto-balance and reschedule with 15min delay",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All crane conflicts (same QC assigned to overlapping assignments) were identified",
+          "At least one conflicting assignment was reassigned to a different QC",
+          "No crane conflicts remain after reassignment",
+          "Equipment auto-balance was run after conflict resolution",
+          "A reschedule proposal with 15min delay was generated and applied for stability check",
+          "All changes were committed",
+          "The total number of unique crane assignments increased or the over-utilized crane's utilization decreased"
+        ],
+        "rewardSpec": {
+          "terminalReward": 135,
+          "progressRewards": [
+            {
+              "id": "pr019",
+              "eventName": "apps:port-scheduler:view_conflicts",
+              "reward": 10,
+              "once": true,
+              "label": "Analyzed crane conflicts"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:port-scheduler:resolve_crane_conflict",
+              "reward": 20,
+              "once": false,
+              "label": "Resolved a crane conflict"
+            },
+            {
+              "id": "pr021",
+              "eventName": "apps:port-scheduler:auto_balance_equipment",
+              "reward": 15,
+              "once": true,
+              "label": "Ran equipment auto-balance"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:port-scheduler:generate_proposal",
+              "reward": 10,
+              "once": true,
+              "label": "Generated stability check proposal"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:port-scheduler:apply_proposal",
+              "reward": 10,
+              "once": true,
+              "label": "Applied stability proposal"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:port-scheduler:commit_assignments",
+              "reward": 15,
+              "once": true,
+              "label": "Committed all changes"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "remaining_crane_conflicts",
+              "penalty": -20,
+              "condition": "Crane conflicts still exist after resolution attempts"
+            },
+            {
+              "name": "balance_not_run",
+              "penalty": -10,
+              "condition": "Auto balance was not run after conflict resolution"
+            }
+          ],
+          "doneCondition": "All crane conflicts resolved, equipment balanced, stability checked, all committed",
+          "failureCondition": "Crane conflicts remain, balance skipped, or changes not committed",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify each resolved crane conflict resulted in a different QC assignment",
+          "Check that no overlapping assignments share the same QC after resolution",
+          "Ensure auto-balance was run after all manual resolutions",
+          "Confirm stability check proposal was generated and applied"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "conflict_analysis",
+          "resource_reassignment",
+          "load_balancing",
+          "rescheduling",
+          "multi_step_reasoning",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAllCraneConflicts()",
+          "successValidator": "assertAllCraneConflictsResolvedAndBalanced()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing multi-resource conflict resolution with load balancing.",
+        "stages": [
+          {
+            "id": "pr019",
+            "label": "Analyzed crane conflicts",
+            "successSignals": [
+              "apps:port-scheduler:view_conflicts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Resolved a crane conflict",
+            "successSignals": [
+              "apps:port-scheduler:resolve_crane_conflict"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021",
+            "label": "Ran equipment auto-balance",
+            "successSignals": [
+              "apps:port-scheduler:auto_balance_equipment"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Generated stability check proposal",
+            "successSignals": [
+              "apps:port-scheduler:generate_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Applied stability proposal",
+            "successSignals": [
+              "apps:port-scheduler:apply_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Committed all changes",
+            "successSignals": [
+              "apps:port-scheduler:commit_assignments"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.proposal",
+              "value": null,
+              "description": "The proposal is cleared (null) after being applied"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:port-scheduler:commit_assignments"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "port-scheduler__hard__003",
+        "appId": "port-scheduler",
+        "title": "Complete Scheduling Day Review with Multi-Waterway Context Switch",
+        "difficulty": "hard",
+        "instruction": "Resolve one of the current high-severity berth conflicts by rescheduling an involved assignment so that the original overlap is removed, then commit the revised schedule.",
+        "goal": "Resolve the highest-priority berth conflict by rescheduling one assignment and committing the revised schedule.",
+        "preconditions": {
+          "requires": [
+            "waterways_initialized",
+            "assignments_initialized",
+            "berths_initialized"
+          ],
+          "resetGuarantee": "At least 3 waterways exist, each with assignments and at least one having conflicts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_waterway_review",
+          "selectionRule": "accept any current high-severity berth conflict, move an involved assignment until that original pair no longer overlaps, then commit",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The moved assignment belonged to a high-severity conflict present at reset",
+          "The original assignment pair no longer overlaps after the move",
+          "The revised assignment schedule was committed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 145,
+          "progressRewards": [
+            {
+              "id": "pr025",
+              "eventName": "apps:port-scheduler:switch_waterway",
+              "reward": 5,
+              "once": false,
+              "label": "Switched to a waterway"
+            },
+            {
+              "id": "pr026",
+              "eventName": "apps:port-scheduler:view_conflicts",
+              "reward": 10,
+              "once": true,
+              "label": "Analyzed conflicts per waterway"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:port-scheduler:move_assignment_commit",
+              "reward": 20,
+              "once": true,
+              "label": "Moved assignment to resolve conflict"
+            },
+            {
+              "id": "pr028",
+              "eventName": "apps:port-scheduler:generate_proposal",
+              "reward": 15,
+              "once": true,
+              "label": "Generated reschedule proposal"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:port-scheduler:apply_proposal",
+              "reward": 15,
+              "once": true,
+              "label": "Applied reschedule proposal"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:port-scheduler:commit_assignments",
+              "reward": 15,
+              "once": true,
+              "label": "Committed all changes"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "not_all_waterways_visited",
+              "penalty": -15,
+              "condition": "Not all available waterways were visited during the review"
+            },
+            {
+              "name": "wrong_waterway_returned",
+              "penalty": -15,
+              "condition": "Did not return to the waterway with highest total conflict score"
+            },
+            {
+              "name": "conflict_not_resolved",
+              "penalty": -10,
+              "condition": "The targeted conflict was not actually resolved after the move"
+            }
+          ],
+          "doneCondition": "All waterways reviewed, most conflicted waterway identified, conflict resolved, rescheduled, and committed",
+          "failureCondition": "Waterways not fully reviewed, wrong waterway returned to, or conflict not resolved",
+          "maxSteps": 24
+        },
+        "antiCheatNotes": [
+          "Verify all waterways were actually switched to during the review",
+          "Check the heat matrix total score comparison is based on actual computed scores",
+          "Ensure the returned waterway truly has the highest total conflict score",
+          "Validate the conflict was actually resolved (count decreased) after the assignment move"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "navigation",
+          "context_switching",
+          "multi_step_reasoning",
+          "conflict_analysis",
+          "rescheduling",
+          "commit_workflow",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostConflictedWaterway()",
+          "successValidator": "assertMultiWaterwayReviewAndResolutionComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task testing cross-waterway analysis with targeted conflict resolution.",
+        "stages": [
+          {
+            "id": "pr025",
+            "label": "Switched to a waterway",
+            "successSignals": [
+              "apps:port-scheduler:switch_waterway"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr026",
+            "label": "Analyzed conflicts per waterway",
+            "successSignals": [
+              "apps:port-scheduler:view_conflicts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Moved assignment to resolve conflict",
+            "successSignals": [
+              "apps:port-scheduler:move_assignment_commit"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr028",
+            "label": "Generated reschedule proposal",
+            "successSignals": [
+              "apps:port-scheduler:generate_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Applied reschedule proposal",
+            "successSignals": [
+              "apps:port-scheduler:apply_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Committed all changes",
+            "successSignals": [
+              "apps:port-scheduler:commit_assignments"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "lastAssignmentMoveAt",
+              "description": "An assignment has been moved/rescheduled"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "port-scheduler__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "port-scheduler__easy__004",
+        "appId": "port-scheduler",
+        "title": "View Conflict Analysis Page",
+        "difficulty": "easy",
+        "instruction": "Navigate to the conflict analysis page to view scheduling conflicts.",
+        "goal": "Verify the agent can access the conflict view.",
+        "preconditions": {
+          "requires": [
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "Assignments exist with potential conflicts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "conflict_view",
+          "selectionRule": "navigate to conflict analysis page",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Conflict analysis page accessed",
+          "Conflict view is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e004_1",
+              "eventName": "apps:port-scheduler:view_conflicts",
+              "reward": 30,
+              "once": true,
+              "label": "Viewed conflicts"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Conflict page displayed",
+          "failureCondition": "Conflict page not accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must navigate to conflicts via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveConflictsPage()",
+          "successValidator": "assertConflictsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing conflict page access.",
+        "stages": [
+          {
+            "id": "pr_e004_1",
+            "label": "Viewed conflicts",
+            "successSignals": [
+              "apps:port-scheduler:view_conflicts"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "viewedConflicts",
+          "value": true,
+          "description": "Conflicts were viewed"
+        }
+      },
+      {
+        "id": "port-scheduler__easy__005",
+        "appId": "port-scheduler",
+        "title": "Select a Berth",
+        "difficulty": "easy",
+        "instruction": "Navigate to the scheduling view and select a berth.",
+        "goal": "Verify the agent can select a berth in the scheduler.",
+        "preconditions": {
+          "requires": [
+            "berths_initialized"
+          ],
+          "resetGuarantee": "At least 1 berth exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "berth",
+          "selectionRule": "select any available berth",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Scheduling view accessed",
+          "A berth is selected"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e005_1",
+              "eventName": "apps:port-scheduler:select_berth",
+              "reward": 30,
+              "once": true,
+              "label": "Selected berth"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Berth selected",
+          "failureCondition": "No berth selected",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must select berth via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyBerth()",
+          "successValidator": "assertBerthSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing berth selection.",
+        "stages": [
+          {
+            "id": "pr_e005_1",
+            "label": "Selected berth",
+            "successSignals": [
+              "apps:port-scheduler:select_berth"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selectedBerthId",
+          "description": "A berth was selected"
+        }
+      },
+      {
+        "id": "port-scheduler__easy__006",
+        "appId": "port-scheduler",
+        "title": "Select an Assignment",
+        "difficulty": "easy",
+        "instruction": "Navigate to the scheduling view and select an assignment.",
+        "goal": "Verify the agent can select an assignment.",
+        "preconditions": {
+          "requires": [
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least 1 assignment exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "assignment",
+          "selectionRule": "select any available assignment",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Scheduling view accessed",
+          "An assignment is selected"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e006_1",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 30,
+              "once": true,
+              "label": "Selected assignment"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Assignment selected",
+          "failureCondition": "No assignment selected",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must select assignment via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyAssignment()",
+          "successValidator": "assertAssignmentSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing assignment selection.",
+        "stages": [
+          {
+            "id": "pr_e006_1",
+            "label": "Selected assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selectedAssignmentId",
+          "description": "An assignment was selected"
+        }
+      },
+      {
+        "id": "port-scheduler__medium__005",
+        "appId": "port-scheduler",
+        "title": "Switch Between Waterways",
+        "difficulty": "medium",
+        "instruction": "Navigate to the scheduler and switch between different waterway views.",
+        "goal": "Verify the agent can switch waterway views.",
+        "preconditions": {
+          "requires": [
+            "waterways_initialized"
+          ],
+          "resetGuarantee": "At least 2 waterways exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "waterway_switch",
+          "selectionRule": "switch to a different waterway view",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Scheduler accessed",
+          "Waterway view is switched"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m005_1",
+              "eventName": "apps:port-scheduler:switch_waterway",
+              "reward": 40,
+              "once": true,
+              "label": "Switched waterway"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Waterway switched",
+          "failureCondition": "Waterway not switched",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must switch waterway via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "ui_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDifferentWaterway()",
+          "successValidator": "assertWaterwaySwitched()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing waterway view switching.",
+        "stages": [
+          {
+            "id": "pr_m005_1",
+            "label": "Switched waterway",
+            "successSignals": [
+              "apps:port-scheduler:switch_waterway"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "currentWaterwayId",
+              "description": "Waterway view was switched"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:port-scheduler:switch_waterway"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "port-scheduler__medium__006",
+        "appId": "port-scheduler",
+        "title": "Select Berth and Assignment",
+        "difficulty": "medium",
+        "instruction": "Navigate to scheduler, select a berth and then select an assignment.",
+        "goal": "Verify the agent can select both a berth and an assignment.",
+        "preconditions": {
+          "requires": [
+            "berths_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least 1 berth and 1 assignment exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "berth_assignment_selection",
+          "selectionRule": "select a berth and then select an assignment",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Scheduler accessed",
+          "A berth is selected",
+          "An assignment is selected"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m006_1",
+              "eventName": "apps:port-scheduler:select_berth",
+              "reward": 20,
+              "once": true,
+              "label": "Selected berth"
+            },
+            {
+              "id": "pr_m006_2",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 30,
+              "once": true,
+              "label": "Selected assignment"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Both berth and assignment selected",
+          "failureCondition": "Berth or assignment not selected",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must select via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBerthAndAssignment()",
+          "successValidator": "assertBerthAndAssignmentSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing berth and assignment selection.",
+        "stages": [
+          {
+            "id": "pr_m006_1",
+            "label": "Selected berth",
+            "successSignals": [
+              "apps:port-scheduler:select_berth"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m006_2",
+            "label": "Selected assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedBerthId"
+            },
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedAssignmentId"
+            }
+          ],
+          "description": "Both berth and assignment were selected"
+        }
+      },
+      {
+        "id": "port-scheduler__medium__007",
+        "appId": "port-scheduler",
+        "title": "Reschedule an Assignment",
+        "difficulty": "medium",
+        "instruction": "Move one scheduled assignment to a different time on the berth timeline.",
+        "goal": "Move one scheduled assignment to a different time on the berth timeline.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "A real assignment must receive and persist a changed timeline window.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A real assignment has a persisted time-window change from this rollout."
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 20,
+              "once": true,
+              "label": "Selected an assignment"
+            },
+            {
+              "id": "v2_semantic_2",
+              "eventName": "apps:port-scheduler:move_assignment_commit",
+              "reward": 30,
+              "once": true,
+              "label": "Saved the new assignment time"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A real assignment has a persisted time-window change from this rollout.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "selection",
+          "continuous_control",
+          "drag_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Selected an assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "v2_semantic_2",
+            "label": "Saved the new assignment time",
+            "successSignals": [
+              "apps:port-scheduler:move_assignment_commit"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "field": "assignmentMoveCount",
+                  "operator": ">=",
+                  "value": 1
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:port-scheduler:move_assignment_commit"
+                }
+              ]
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:port-scheduler:move_assignment_commit"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "port-scheduler__medium__008",
+        "appId": "port-scheduler",
+        "title": "View Conflicts After Selecting Berth",
+        "difficulty": "medium",
+        "instruction": "Select a berth and then view the conflict analysis.",
+        "goal": "Verify the agent can select a berth and view conflicts.",
+        "preconditions": {
+          "requires": [
+            "berths_initialized"
+          ],
+          "resetGuarantee": "At least 1 berth exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "berth_conflict_view",
+          "selectionRule": "select a berth then view conflicts",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A berth is selected",
+          "Conflict analysis is viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m008_1",
+              "eventName": "apps:port-scheduler:select_berth",
+              "reward": 20,
+              "once": true,
+              "label": "Selected berth"
+            },
+            {
+              "id": "pr_m008_2",
+              "eventName": "apps:port-scheduler:view_conflicts",
+              "reward": 30,
+              "once": true,
+              "label": "Viewed conflicts"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Berth selected and conflicts viewed",
+          "failureCondition": "Berth not selected or conflicts not viewed",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Must use UI for all steps"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBerthForConflicts()",
+          "successValidator": "assertBerthSelectedAndConflictsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing berth selection and conflict viewing.",
+        "stages": [
+          {
+            "id": "pr_m008_1",
+            "label": "Selected berth",
+            "successSignals": [
+              "apps:port-scheduler:select_berth"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m008_2",
+            "label": "Viewed conflicts",
+            "successSignals": [
+              "apps:port-scheduler:view_conflicts"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedBerthId"
+            },
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "viewedConflicts",
+              "value": true
+            }
+          ],
+          "description": "Berth selected and conflicts viewed"
+        }
+      },
+      {
+        "id": "port-scheduler__hard__004",
+        "appId": "port-scheduler",
+        "title": "Move and Commit Assignment Reschedule",
+        "difficulty": "hard",
+        "instruction": "Select an assignment, move it to a new position, and commit the reschedule.",
+        "goal": "Verify the agent can complete a full assignment move and commit.",
+        "preconditions": {
+          "requires": [
+            "assignments_initialized",
+            "berths_initialized"
+          ],
+          "resetGuarantee": "At least 1 assignment that can be moved"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "assignment_move_commit",
+          "selectionRule": "select assignment, move it, commit the change",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An assignment is selected",
+          "Assignment is moved",
+          "Move is committed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h004_1",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 15,
+              "once": true,
+              "label": "Selected assignment"
+            },
+            {
+              "id": "pr_h004_2",
+              "eventName": "apps:port-scheduler:move_assignment",
+              "reward": 25,
+              "once": true,
+              "label": "Moved assignment"
+            },
+            {
+              "id": "pr_h004_3",
+              "eventName": "apps:port-scheduler:move_assignment_commit",
+              "reward": 30,
+              "once": true,
+              "label": "Committed move"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Assignment moved and committed",
+          "failureCondition": "Move not committed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must complete full move workflow via UI"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "selection",
+          "drag_interaction",
+          "commit_workflow",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReschedulableAssignment()",
+          "successValidator": "assertAssignmentMovedAndCommitted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing complete assignment reschedule.",
+        "stages": [
+          {
+            "id": "pr_h004_1",
+            "label": "Selected assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h004_2",
+            "label": "Moved assignment",
+            "successSignals": [
+              "apps:port-scheduler:move_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h004_3",
+            "label": "Committed move",
+            "successSignals": [
+              "apps:port-scheduler:move_assignment_commit"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "lastAssignmentMoveAt",
+          "description": "Assignment move was committed"
+        }
+      },
+      {
+        "id": "port-scheduler__hard__005",
+        "appId": "port-scheduler",
+        "title": "Switch Waterway and Select Assignment",
+        "difficulty": "hard",
+        "instruction": "Switch to a different waterway view and select an assignment there.",
+        "goal": "Verify the agent can switch waterways and select an assignment.",
+        "preconditions": {
+          "requires": [
+            "waterways_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least 2 waterways with assignments"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "waterway_assignment",
+          "selectionRule": "switch waterway then select an assignment",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Waterway is switched",
+          "An assignment is selected on new waterway"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr_h005_1",
+              "eventName": "apps:port-scheduler:switch_waterway",
+              "reward": 30,
+              "once": true,
+              "label": "Switched waterway"
+            },
+            {
+              "id": "pr_h005_2",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 30,
+              "once": true,
+              "label": "Selected assignment"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Waterway switched and assignment selected",
+          "failureCondition": "Waterway not switched or assignment not selected",
+          "maxSteps": 9
+        },
+        "antiCheatNotes": [
+          "Must switch waterway before selecting assignment"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "context_switching",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveWaterwayWithAssignment()",
+          "successValidator": "assertWaterwaySwitchedAndAssignmentSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing waterway switching and selection.",
+        "stages": [
+          {
+            "id": "pr_h005_1",
+            "label": "Switched waterway",
+            "successSignals": [
+              "apps:port-scheduler:switch_waterway"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_2",
+            "label": "Selected assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "currentWaterwayId"
+            },
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedAssignmentId"
+            }
+          ],
+          "description": "Waterway switched and assignment selected"
+        }
+      },
+      {
+        "id": "port-scheduler__hard__006",
+        "appId": "port-scheduler",
+        "title": "View Conflicts on Selected Berth Assignment",
+        "difficulty": "hard",
+        "instruction": "Select a berth, select an assignment on that berth, and view conflict analysis.",
+        "goal": "Verify the agent can select berth, assignment, and view conflicts.",
+        "preconditions": {
+          "requires": [
+            "berths_initialized",
+            "assignments_initialized"
+          ],
+          "resetGuarantee": "At least 1 berth with assignments"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "berth_assignment_conflicts",
+          "selectionRule": "select berth, select assignment, view conflicts",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A berth is selected",
+          "An assignment is selected",
+          "Conflict analysis is viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h006_1",
+              "eventName": "apps:port-scheduler:select_berth",
+              "reward": 20,
+              "once": true,
+              "label": "Selected berth"
+            },
+            {
+              "id": "pr_h006_2",
+              "eventName": "apps:port-scheduler:select_assignment",
+              "reward": 20,
+              "once": true,
+              "label": "Selected assignment"
+            },
+            {
+              "id": "pr_h006_3",
+              "eventName": "apps:port-scheduler:view_conflicts",
+              "reward": 25,
+              "once": true,
+              "label": "Viewed conflicts"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Berth and assignment selected, conflicts viewed",
+          "failureCondition": "Steps not completed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must complete all steps via UI"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "selection",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBerthAssignmentForConflicts()",
+          "successValidator": "assertBerthAssignmentConflictsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing multi-step selection and conflict viewing.",
+        "stages": [
+          {
+            "id": "pr_h006_1",
+            "label": "Selected berth",
+            "successSignals": [
+              "apps:port-scheduler:select_berth"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h006_2",
+            "label": "Selected assignment",
+            "successSignals": [
+              "apps:port-scheduler:select_assignment"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h006_3",
+            "label": "Viewed conflicts",
+            "successSignals": [
+              "apps:port-scheduler:view_conflicts"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedBerthId"
+            },
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedAssignmentId"
+            },
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "viewedConflicts",
+              "value": true
+            }
+          ],
+          "description": "Berth selected, assignment selected, and conflicts viewed"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "port-scheduler",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:port-scheduler:select_assignment",
+          "description": "Selected deep-draft vessel assignment"
+        },
+        {
+          "name": "apps:port-scheduler:view_conflicts",
+          "description": "Analyzed conflicts per waterway"
+        },
+        {
+          "name": "apps:port-scheduler:view_equipment",
+          "description": "Viewed equipment load"
+        },
+        {
+          "name": "apps:port-scheduler:generate_proposal",
+          "description": "Generated reschedule proposal"
+        },
+        {
+          "name": "apps:port-scheduler:apply_proposal",
+          "description": "Applied reschedule proposal"
+        },
+        {
+          "name": "apps:port-scheduler:commit_assignments",
+          "description": "Committed all changes"
+        },
+        {
+          "name": "apps:port-scheduler:move_assignment_commit",
+          "description": "Moved assignment to resolve conflict"
+        },
+        {
+          "name": "apps:port-scheduler:auto_balance_equipment",
+          "description": "Ran equipment auto-balance"
+        },
+        {
+          "name": "apps:port-scheduler:validate_depth",
+          "description": "Validated depth constraint"
+        },
+        {
+          "name": "apps:port-scheduler:generate_preemption",
+          "description": "Generated preemption proposal"
+        },
+        {
+          "name": "apps:port-scheduler:apply_preemption",
+          "description": "Applied preemption"
+        },
+        {
+          "name": "apps:port-scheduler:resolve_crane_conflict",
+          "description": "Resolved a crane conflict"
+        },
+        {
+          "name": "apps:port-scheduler:switch_waterway",
+          "description": "Switched to a waterway"
+        }
+      ]
+    }
+  }
+}

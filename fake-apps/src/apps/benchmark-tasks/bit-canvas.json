@@ -1,0 +1,970 @@
+{
+  "appId": "bit-canvas",
+  "appName": "BitCanvas",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "bit-canvas__easy__001",
+      "appId": "bit-canvas",
+      "title": "Create a New Canvas",
+      "difficulty": "easy",
+      "instruction": "Create a new canvas using a template from the available templates list. Select the template whose name comes first alphabetically among all available templates.",
+      "goal": "Verify the agent can create a canvas using a dynamically selected template.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 3 templates are available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "template",
+        "selectionRule": "select the template whose name string is first in alphabetical (lexicographic ascending) order",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "currentCanvas is not null after creation",
+        "The canvas was created using the alphabetically first template",
+        "currentTab is set to the newly created canvas id",
+        "canvasCreatedCount increased"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:bit-canvas:create_canvas",
+            "reward": 15,
+            "once": true,
+            "label": "Created canvas from template"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Canvas created using the alphabetically first template",
+        "failureCondition": "Canvas not created or wrong template used",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Verify the selected template truly comes first alphabetically at runtime",
+        "Check currentCanvas was set to a valid canvas object after creation"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "template_selection",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveAlphabeticallyFirstTemplate()",
+        "successValidator": "assertCanvasCreatedFromTemplate()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing canvas creation with dynamic template selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.currentSnapshot",
+        "path": "id",
+        "comparison": "!==",
+        "value": "",
+        "operator": "and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "paintedPixelCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Snapshot exists and pixels were painted"
+      }
+    },
+    {
+      "id": "bit-canvas__easy__002",
+      "appId": "bit-canvas",
+      "title": "Toggle Fullscreen Mode",
+      "difficulty": "easy",
+      "instruction": "Open the workspace and toggle the fullscreen mode on. After it is on, toggle it off again.",
+      "goal": "Verify the agent can toggle the fullscreen mode.",
+      "preconditions": {
+        "requires": [
+          "canvas_opened"
+        ],
+        "resetGuarantee": "A canvas is available to work with"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "fullscreen_toggle",
+        "selectionRule": "toggle fullscreen from its current state to the opposite state, then toggle back",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "fullscreen mode was toggled on at least once",
+        "fullscreen mode was toggled off after being on",
+        "The final fullscreen state matches the initial state"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:bit-canvas:toggle_fullscreen",
+            "reward": 10,
+            "once": true,
+            "label": "Toggled fullscreen mode"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Fullscreen toggled on and then off",
+        "failureCondition": "Fullscreen state did not change or was not toggled twice",
+        "maxSteps": 3
+      },
+      "antiCheatNotes": [
+        "Verify fullscreen was toggled at least twice (on and off)",
+        "Check the fullscreen state matches the expected toggle sequence"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "workspace_controls"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFullscreenState()",
+        "successValidator": "assertFullscreenToggled()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing fullscreen toggle.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Pixels were painted on the canvas",
+        "check": "() => store.paintedPixelCount > 0"
+      }
+    },
+    {
+      "id": "bit-canvas__easy__003",
+      "appId": "bit-canvas",
+      "title": "Open the Export Dialog",
+      "difficulty": "easy",
+      "instruction": "Navigate to the export functionality and open the export dialog for the current canvas.",
+      "goal": "Verify the agent can open the export dialog.",
+      "preconditions": {
+        "requires": [
+          "canvas_opened"
+        ],
+        "resetGuarantee": "A canvas with at least one frame is available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "export_dialog",
+        "selectionRule": "open the export dialog for the current canvas (use the currently active canvas)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "exportModalOpen state is true",
+        "The export dialog shows the current canvas dimensions"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:bit-canvas:open_export_dialog",
+            "reward": 15,
+            "once": true,
+            "label": "Opened export dialog"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Export dialog is open",
+        "failureCondition": "Export dialog was not opened",
+        "maxSteps": 3
+      },
+      "antiCheatNotes": [
+        "Verify exportModalOpen is actually true",
+        "Check no actual export was performed (dialog should only be opened)"
+      ],
+      "estimatedSteps": 2,
+      "requiredCapabilities": [
+        "navigation",
+        "export_interface"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCurrentCanvas()",
+        "successValidator": "assertExportDialogOpen()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing export dialog opening.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.frames",
+        "path": "length",
+        "comparison": ">",
+        "value": 2,
+        "description": "At least 3 frames exist (after adding)"
+      }
+    },
+    {
+      "id": "bit-canvas__medium__001",
+      "appId": "bit-canvas",
+      "title": "Draw Pixels and Undo the Action",
+      "difficulty": "medium",
+      "instruction": "Create a new canvas using any available template. Select the first frame, use the pen tool to draw on at least 3 different pixels at different coordinates. After drawing, use the undo operation to revert the most recent drawing action.",
+      "goal": "Test canvas creation, drawing, and undo functionality.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "Templates available, tool panel has pen tool"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "canvas_and_drawing",
+        "selectionRule": "create a canvas from the first available template, draw on pixels at coordinates (0,0), (1,0), and (2,0), then undo the last action",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Canvas was created successfully",
+        "At least 3 pixels were drawn (undoStack has at least 3 entries)",
+        "The last drawn pixel was undone (undoStack decreased by 1)",
+        "redoStack has at least 1 entry after undo"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:bit-canvas:create_canvas",
+            "reward": 10,
+            "once": true,
+            "label": "Created canvas"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:bit-canvas:pixel_action",
+            "reward": 10,
+            "once": true,
+            "label": "Drew on multiple pixels"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:bit-canvas:undo_action",
+            "reward": 20,
+            "once": true,
+            "label": "Undid drawing action"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "too_few_pixels",
+            "penalty": -10,
+            "condition": "Less than 3 pixels were drawn"
+          },
+          {
+            "name": "undo_not_executed",
+            "penalty": -10,
+            "condition": "Undo was not performed after drawing"
+          }
+        ],
+        "doneCondition": "Canvas created, 3+ pixels drawn, and last action undone",
+        "failureCondition": "Too few pixels drawn or undo not executed",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Verify at least 3 distinct pixels were drawn",
+        "Check undoStack decreased and redoStack increased after undo",
+        "Confirm the canvas was created before drawing"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "canvas_creation",
+        "pixel_drawing",
+        "undo_operations"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewCanvasForDrawing()",
+        "successValidator": "assertDrawingAndUndo()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing drawing and undo operations.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Snapshot exists with actual edits",
+        "check": "() => store.currentSnapshot && store.currentSnapshot.id !== '' && store.paintedPixelCount > 0"
+      }
+    },
+    {
+      "id": "bit-canvas__medium__002",
+      "appId": "bit-canvas",
+      "title": "Create a Multi-Frame Animation",
+      "difficulty": "medium",
+      "instruction": "Create a new canvas. Add at least 3 frames to the current animation. For each new frame, add at least 1 pixel. Then use the animation playback controls to play the animation and stop it.",
+      "goal": "Test frame management, animation creation, and playback controls.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "Templates available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "frame_animation",
+        "selectionRule": "create a canvas, add 3 new frames (total 4 frames including the initial one), add pixels to each new frame, then play and stop",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Canvas was created",
+        "At least 3 new frames were added",
+        "The active frame's total pixel count matches the sum of all frame pixel counts",
+        "Animation was played (isPlaying was true at some point)",
+        "Animation was stopped (isPlaying is false at the end)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:bit-canvas:create_canvas",
+            "reward": 10,
+            "once": true,
+            "label": "Created canvas"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:bit-canvas:frame_action",
+            "reward": 15,
+            "once": true,
+            "label": "Added multiple frames"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:bit-canvas:playback_control",
+            "reward": 15,
+            "once": true,
+            "label": "Controlled animation playback"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "too_few_frames",
+            "penalty": -10,
+            "condition": "Less than 3 new frames were added"
+          },
+          {
+            "name": "animation_not_played",
+            "penalty": -10,
+            "condition": "Animation was never played"
+          }
+        ],
+        "doneCondition": "Canvas created, 3+ frames added with pixels, animation played and stopped",
+        "failureCondition": "Too few frames, no pixels added, or playback not controlled",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify at least 3 new frames were added beyond the initial frame",
+        "Check each new frame has at least 1 pixel",
+        "Confirm isPlaying was true (played) and then false (stopped)",
+        "Validate total pixel count is correct"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "canvas_creation",
+        "frame_management",
+        "pixel_drawing",
+        "animation_playback"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewCanvasForAnimation()",
+        "successValidator": "assertMultiFrameAnimation()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing multi-frame animation and playback.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Snapshot exists with actual edits",
+        "check": "() => store.currentSnapshot && store.currentSnapshot.id !== '' && store.paintedPixelCount > 0"
+      }
+    },
+    {
+      "id": "bit-canvas__medium__003",
+      "appId": "bit-canvas",
+      "title": "Export Canvas as PNG and Manage Export History",
+      "difficulty": "medium",
+      "instruction": "Create a new canvas using any template. Export it as a PNG file. Then open the export management panel and note the export entry. After that, delete the most recent export entry from the history (the one with the latest timestamp).",
+      "goal": "Test canvas creation, PNG export, and export history management.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "Templates available, export module has PNG format support"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "canvas_and_export",
+        "selectionRule": "create a canvas, export as PNG (format index 0 in PNG formats array), then find the export entry with the maximum timestamp in export history and delete it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Canvas was created",
+        "Export was completed as PNG format",
+        "exportCount increased",
+        "Export management panel was opened (showing export history)",
+        "The most recent export entry was deleted (exportHistory length decreased by 1)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:bit-canvas:create_canvas",
+            "reward": 10,
+            "once": true,
+            "label": "Created canvas"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:bit-canvas:export_completed",
+            "reward": 20,
+            "once": true,
+            "label": "Exported canvas as PNG"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:bit-canvas:export_deleted",
+            "reward": 10,
+            "once": true,
+            "label": "Deleted export entry"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_format_exported",
+            "penalty": -10,
+            "condition": "Exported format is not PNG"
+          },
+          {
+            "name": "wrong_entry_deleted",
+            "penalty": -10,
+            "condition": "Deleted export entry was not the most recent one"
+          }
+        ],
+        "doneCondition": "Canvas created, exported as PNG, most recent export entry deleted",
+        "failureCondition": "Wrong export format or wrong entry deleted",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Verify the exported format was PNG, not GIF or other format",
+        "Check the deleted export entry truly had the latest timestamp",
+        "Confirm exportCount increased and exportHistory length decreased"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "canvas_creation",
+        "export_operations",
+        "history_management",
+        "temporal_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewCanvasAndMostRecentExport()",
+        "successValidator": "assertExportAndHistoryManagement()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing PNG export and export history management.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Snapshot exists with actual edits",
+        "check": "() => store.currentSnapshot && store.currentSnapshot.id !== '' && store.paintedPixelCount > 0"
+      }
+    },
+    {
+      "id": "bit-canvas__medium__004",
+      "appId": "bit-canvas",
+      "title": "Rename Canvas and Resize It",
+      "difficulty": "medium",
+      "instruction": "Create a new canvas. Rename the canvas to have a new title. Then resize the canvas to a width that is 50% larger than the current width and a height that is 50% larger than the current height.",
+      "goal": "Test canvas creation, renaming, and resizing operations.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "Templates available with default dimensions"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "canvas_resize",
+        "selectionRule": "create a canvas, then compute new dimensions as (currentWidth * 1.5, currentHeight * 1.5) and resize to those dimensions",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Canvas was created with initial dimensions",
+        "Canvas title was changed from its default name",
+        "Canvas was resized (width increased by 50%, height increased by 50%)",
+        "The resize operation was recorded in undoStack"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr013",
+            "eventName": "apps:bit-canvas:create_canvas",
+            "reward": 10,
+            "once": true,
+            "label": "Created canvas"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:bit-canvas:rename_canvas",
+            "reward": 15,
+            "once": true,
+            "label": "Renamed canvas"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:bit-canvas:resize_canvas",
+            "reward": 15,
+            "once": true,
+            "label": "Resized canvas by 50%"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_resize_amount",
+            "penalty": -15,
+            "condition": "Canvas was not resized to exactly 150% of original dimensions"
+          },
+          {
+            "name": "title_not_changed",
+            "penalty": -10,
+            "condition": "Canvas title was not changed from default"
+          }
+        ],
+        "doneCondition": "Canvas created, renamed, and resized to 150% of original dimensions",
+        "failureCondition": "Title not changed or resize dimensions incorrect",
+        "maxSteps": 6
+      },
+      "antiCheatNotes": [
+        "Verify the canvas title was actually changed from the default",
+        "Check new dimensions are exactly 150% of original (width*1.5, height*1.5)",
+        "Confirm resize was recorded in undoStack"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "canvas_creation",
+        "renaming",
+        "resizing",
+        "math_operations"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewCanvasForResize()",
+        "successValidator": "assertRenameAndResize()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing canvas renaming and resizing.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Snapshot exists with actual edits",
+        "check": "() => store.currentSnapshot && store.currentSnapshot.id !== '' && store.paintedPixelCount > 0"
+      }
+    },
+    {
+      "id": "bit-canvas__hard__001",
+      "appId": "bit-canvas",
+      "title": "Create Animation, Export as GIF, and Verify Frame Count",
+      "difficulty": "hard",
+      "instruction": "Create a new canvas. Add exactly 5 frames to the animation. For each frame, draw pixels in a different quadrant of the canvas (top-left for frame 0, top-right for frame 1, bottom-left for frame 2, bottom-right for frame 3, center for frame 4). After all frames have content, set the animation frame duration to 200ms. Export the animation as a GIF. Then verify that the exported GIF contains all 5 frames by checking the export result.",
+      "goal": "Test comprehensive animation creation with spatial frame content distribution, duration setting, and GIF export verification.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "Templates available with canvas dimensions large enough for quadrant division"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "animation_frames",
+        "selectionRule": "create canvas, add 5 frames, draw in different quadrants based on frame index, set duration to 200ms, export as GIF",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Canvas was created",
+        "5 new frames were added (total 6 frames including initial)",
+        "Each frame has pixels in a different spatial region",
+        "Frame duration was set to 200ms",
+        "Animation was exported as GIF format",
+        "exportCount increased and export succeeded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:bit-canvas:create_canvas",
+            "reward": 10,
+            "once": true,
+            "label": "Created canvas"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:bit-canvas:frame_action",
+            "reward": 15,
+            "once": true,
+            "label": "Added 5 frames"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:bit-canvas:pixel_action",
+            "reward": 10,
+            "once": true,
+            "label": "Drew in different quadrants"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:bit-canvas:set_frame_duration",
+            "reward": 10,
+            "once": true,
+            "label": "Set frame duration to 200ms"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:bit-canvas:export_completed",
+            "reward": 20,
+            "once": true,
+            "label": "Exported animation as GIF"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "too_few_frames",
+            "penalty": -15,
+            "condition": "Less than 5 new frames were added"
+          },
+          {
+            "name": "wrong_export_format",
+            "penalty": -15,
+            "condition": "Export was not in GIF format"
+          },
+          {
+            "name": "duration_not_set",
+            "penalty": -10,
+            "condition": "Frame duration was not set to 200ms"
+          }
+        ],
+        "doneCondition": "Animation created with 5 frames, quadrant-based drawing, 200ms duration, exported as GIF",
+        "failureCondition": "Frame count, drawing, duration, or export format incorrect",
+        "maxSteps": 18
+      },
+      "antiCheatNotes": [
+        "Verify exactly 5 new frames were added",
+        "Check each frame has pixels in a distinct quadrant/region",
+        "Confirm frame duration is exactly 200ms",
+        "Validate export was GIF format"
+      ],
+      "estimatedSteps": 15,
+      "requiredCapabilities": [
+        "navigation",
+        "canvas_creation",
+        "frame_management",
+        "pixel_drawing",
+        "spatial_reasoning",
+        "duration_setting",
+        "export_operations"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewCanvasForAnimation()",
+        "successValidator": "assertAnimationExportWithFrameVerification()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Hard task covering animation creation with spatial frame content and GIF export.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.layers",
+        "path": "length",
+        "comparison": ">",
+        "value": 2,
+        "description": "At least 3 layers exist"
+      }
+    },
+    {
+      "id": "bit-canvas__hard__002",
+      "appId": "bit-canvas",
+      "title": "Multi-Canvas Editing with Undo/Redo Chain and Comparison",
+      "difficulty": "hard",
+      "instruction": "Create two separate canvases using different templates. On the first canvas, draw at least 4 pixels, then undo 2 of those actions. Switch to the second canvas and draw at least 3 pixels. Return to the first canvas and redo 1 of the previously undone actions. Compare the two canvases by checking their total pixel counts. The canvas with more total pixels should have its title updated to include 'primary' in the name.",
+      "goal": "Test complex multi-canvas workflow with separate undo/redo chains, canvas switching, pixel counting comparison, and conditional title update.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 2 different templates available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "multi_canvas_workflow",
+        "selectionRule": "create 2 canvases from different templates, perform draw/undo/redo operations, compare total pixel counts, update title of canvas with more pixels",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Two canvases created from different templates",
+        "Canvas 1: 4+ pixels drawn, 2 undone, 1 redone (net: 3+ pixels with undo/redo activity)",
+        "Canvas 2: 3+ pixels drawn (no undo/redo)",
+        "Total pixel counts compared correctly between canvases",
+        "The canvas with more total pixels has 'primary' in its title"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr021",
+            "eventName": "apps:bit-canvas:create_canvas",
+            "reward": 10,
+            "once": true,
+            "label": "Created two canvases"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:bit-canvas:pixel_action",
+            "reward": 10,
+            "once": true,
+            "label": "Drew on both canvases"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:bit-canvas:undo_action",
+            "reward": 10,
+            "once": true,
+            "label": "Undid actions on first canvas"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:bit-canvas:redo_action",
+            "reward": 10,
+            "once": true,
+            "label": "Redid action on first canvas"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:bit-canvas:rename_canvas",
+            "reward": 15,
+            "once": true,
+            "label": "Renamed canvas with more pixels"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "same_template_used",
+            "penalty": -10,
+            "condition": "Both canvases created from the same template"
+          },
+          {
+            "name": "wrong_canvas_renamed",
+            "penalty": -15,
+            "condition": "Canvas without more total pixels was renamed to 'primary'"
+          },
+          {
+            "name": "insufficient_drawing",
+            "penalty": -10,
+            "condition": "First canvas had less than 4 pixels drawn or second canvas had less than 3"
+          }
+        ],
+        "doneCondition": "Two canvases created, edited with undo/redo, pixel counts compared, primary canvas renamed",
+        "failureCondition": "Same template used, wrong canvas renamed, or insufficient drawing",
+        "maxSteps": 20
+      },
+      "antiCheatNotes": [
+        "Verify canvases were created from different templates",
+        "Check undoStack and redoStack reflect correct undo/redo operations",
+        "Confirm total pixel counts were correctly compared",
+        "Validate only the canvas with MORE pixels was renamed to contain 'primary'"
+      ],
+      "estimatedSteps": 16,
+      "requiredCapabilities": [
+        "navigation",
+        "canvas_creation",
+        "pixel_drawing",
+        "undo_operations",
+        "redo_operations",
+        "canvas_switching",
+        "comparison",
+        "renaming"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTwoCanvasesForComparison()",
+        "successValidator": "assertMultiCanvasUndoRedoAndComparison()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Hard task covering multi-canvas workflow with undo/redo and comparison.",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Project has multiple frames and layers",
+        "check": "() => store.frames.length >= 5 && store.layers.length >= 3"
+      }
+    },
+    {
+      "id": "bit-canvas__hard__003",
+      "appId": "bit-canvas",
+      "title": "Full Canvas Lifecycle with Export Management and Cleanup",
+      "difficulty": "hard",
+      "instruction": "Create a new canvas from the template with the most default pixels already filled. Draw at least 5 additional pixels. Duplicate the canvas. On the duplicated canvas, add 2 frames and fill pixels in each frame. Export the original canvas as PNG. Export the duplicated canvas as GIF animation. After all exports are complete, delete the most recent export entry (by timestamp). Then delete the duplicated canvas entirely. Finally, verify the original canvas still exists with its PNG export in history.",
+      "goal": "Test the full canvas lifecycle including creation, drawing, duplication, animation, multiple exports, export cleanup, and canvas deletion.",
+      "preconditions": {
+        "requires": [
+          "session_started"
+        ],
+        "resetGuarantee": "At least 2 templates available with varying default pixel counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "canvas_lifecycle",
+        "selectionRule": "create canvas from template with most default pixels, duplicate it, export original as PNG, duplicate as GIF, delete most recent export, delete duplicate canvas",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Original canvas created from template with most default pixels",
+        "At least 5 additional pixels drawn on original canvas",
+        "Canvas was duplicated (duplicate exists)",
+        "Duplicated canvas has 2+ frames with pixels in each",
+        "Original canvas exported as PNG",
+        "Duplicated canvas exported as GIF",
+        "Most recent export entry was deleted",
+        "Duplicated canvas was deleted (no longer in canvases map)",
+        "Original canvas still exists with its export in history"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr026",
+            "eventName": "apps:bit-canvas:create_canvas",
+            "reward": 10,
+            "once": true,
+            "label": "Created canvas from richest template"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:bit-canvas:pixel_action",
+            "reward": 10,
+            "once": true,
+            "label": "Drew additional pixels"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:bit-canvas:duplicate_canvas",
+            "reward": 15,
+            "once": true,
+            "label": "Duplicated canvas"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:bit-canvas:frame_action",
+            "reward": 10,
+            "once": true,
+            "label": "Added frames to duplicate"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:bit-canvas:export_completed",
+            "reward": 15,
+            "once": true,
+            "label": "Exported both canvases"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:bit-canvas:export_deleted",
+            "reward": 10,
+            "once": true,
+            "label": "Deleted most recent export"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:bit-canvas:delete_canvas",
+            "reward": 20,
+            "once": true,
+            "label": "Deleted duplicated canvas"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_template_used",
+            "penalty": -15,
+            "condition": "Canvas not created from template with most default pixels"
+          },
+          {
+            "name": "original_canvas_deleted",
+            "penalty": -25,
+            "condition": "Original canvas was deleted instead of the duplicate"
+          },
+          {
+            "name": "wrong_export_deleted",
+            "penalty": -10,
+            "condition": "Most recent export entry was not deleted"
+          },
+          {
+            "name": "export_format_mismatch",
+            "penalty": -15,
+            "condition": "Original not exported as PNG or duplicate not exported as GIF"
+          }
+        ],
+        "doneCondition": "Full lifecycle complete: creation, drawing, duplication, animation, dual export, export cleanup, duplicate deletion, original preserved",
+        "failureCondition": "Any lifecycle step fails or original canvas is not preserved",
+        "maxSteps": 25
+      },
+      "antiCheatNotes": [
+        "Verify the template selected has the most default pixels at runtime",
+        "Check duplicated canvas has 2+ frames with pixels in each",
+        "Confirm original was exported as PNG and duplicate as GIF",
+        "Validate most recent export (by timestamp) was deleted",
+        "Confirm duplicate canvas was deleted but original still exists"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "canvas_creation",
+        "template_selection",
+        "pixel_drawing",
+        "canvas_duplication",
+        "frame_management",
+        "export_operations",
+        "history_management",
+        "canvas_deletion",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveRichTemplateAndCanvasLifecycle()",
+        "successValidator": "assertFullCanvasLifecycle()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Hard task covering full canvas lifecycle with export management and cleanup.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.layers",
+        "path": "length",
+        "comparison": ">",
+        "value": 2,
+        "description": "At least 3 layers exist"
+      }
+    }
+  ]
+}

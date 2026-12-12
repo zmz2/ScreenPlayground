@@ -1,0 +1,2334 @@
+{
+  "appId": "fengjian",
+  "appName": "FengJian",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "fengjian__easy__001",
+        "appId": "fengjian",
+        "title": "Search Emails by Keyword",
+        "difficulty": "easy",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Then search from the search bar and open one result.",
+        "goal": "Verify the agent can use search and open emails from results.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "search_keyword",
+          "selectionRule": "any keyword that matches at least one email subject"
+        },
+        "successCriteria": [
+          "searchQuery is not empty",
+          "An email from search results was opened"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:fengjian:search_mail",
+              "reward": 20,
+              "once": true,
+              "label": "Performed email search"
+            },
+            {
+              "id": "pr001b",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 20,
+              "once": true,
+              "label": "Opened email from search results"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Search performed and email opened",
+          "failureCondition": "No search or no email opened",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify search was performed",
+          "Verify email was opened"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 5
+        },
+        "notes": "Easy search task.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Performed email search",
+            "successSignals": [
+              "apps:fengjian:search_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001b",
+            "label": "Opened email from search results",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "searchQuery",
+          "description": "Search query is not empty (search was performed)"
+        }
+      },
+      {
+        "id": "fengjian__easy__002",
+        "appId": "fengjian",
+        "title": "Toggle Star on an Email",
+        "difficulty": "easy",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Then open an email and toggle its starred status.",
+        "goal": "Verify the agent can open an email and toggle its star.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "email",
+          "selectionRule": "any email in the current view"
+        },
+        "successCriteria": [
+          "An email was opened",
+          "Star was toggled on an email"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Opened email"
+            },
+            {
+              "id": "pr002b",
+              "eventName": "apps:fengjian:toggle_star",
+              "reward": 20,
+              "once": true,
+              "label": "Toggled email star"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Star toggled on an email",
+          "failureCondition": "No star toggle occurred",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify star was toggled"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "star_management",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 5
+        },
+        "notes": "Easy star toggle task.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Opened email",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002b",
+            "label": "Toggled email star",
+            "successSignals": [
+              "apps:fengjian:toggle_star"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.mails.filter(m => m.isStarred).length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one email is starred"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:toggle_star"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__easy__003",
+        "appId": "fengjian",
+        "title": "Mark an Email as Read",
+        "difficulty": "easy",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Then open an email and mark it as read using the Read button.",
+        "goal": "Verify the agent can mark an email as read.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "email",
+          "selectionRule": "any unread email"
+        },
+        "successCriteria": [
+          "An email was opened",
+          "Read status was toggled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Opened email"
+            },
+            {
+              "id": "pr003b",
+              "eventName": "apps:fengjian:toggle_read",
+              "reward": 20,
+              "once": true,
+              "label": "Marked email as read"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Email marked as read",
+          "failureCondition": "No read toggle occurred",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify read was toggled"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "read_status_management",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 5
+        },
+        "notes": "Easy mark read task.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Opened email",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr003b",
+            "label": "Marked email as read",
+            "successSignals": [
+              "apps:fengjian:toggle_read"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.mails.filter(m => m.isRead).length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one email is marked as read"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:toggle_read"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__easy__004",
+        "appId": "fengjian",
+        "title": "Switch Account and Navigate Folder",
+        "difficulty": "easy",
+        "instruction": "Switch to a different email account and navigate to a folder.",
+        "goal": "Verify the agent can switch accounts and navigate folders.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized",
+            "multiple_accounts_available"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "account",
+          "selectionRule": "any non-default account"
+        },
+        "successCriteria": [
+          "Account was switched",
+          "Folder was navigated to"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:fengjian:switch_account",
+              "reward": 20,
+              "once": true,
+              "label": "Switched account"
+            },
+            {
+              "id": "pr004b",
+              "eventName": "apps:fengjian:switch_folder",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to folder"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Account switched and folder navigated",
+          "failureCondition": "No account switch or folder navigation",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify account was switched",
+          "Verify folder was navigated"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "account_switching"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 2
+        },
+        "notes": "Easy account switch task.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Switched account",
+            "successSignals": [
+              "apps:fengjian:switch_account"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr004b",
+            "label": "Navigated to folder",
+            "successSignals": [
+              "apps:fengjian:switch_folder"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store",
+          "field": "currentAccountId",
+          "value": "all",
+          "description": "Current account is not 'all' (account was switched)"
+        }
+      },
+      {
+        "id": "fengjian__easy__005",
+        "appId": "fengjian",
+        "title": "Navigate to Sent Folder and Star Email",
+        "difficulty": "easy",
+        "instruction": "Navigate to the Sent folder, open an email, and star it.",
+        "goal": "Verify folder navigation, email opening, and starring.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "folder_and_email",
+          "selectionRule": "Sent folder, any email"
+        },
+        "successCriteria": [
+          "Sent folder was navigated to",
+          "An email was opened",
+          "Star was toggled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr005",
+              "eventName": "apps:fengjian:switch_folder",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to Sent folder"
+            },
+            {
+              "id": "pr005b",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Opened email"
+            },
+            {
+              "id": "pr005c",
+              "eventName": "apps:fengjian:toggle_star",
+              "reward": 20,
+              "once": true,
+              "label": "Toggled star"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Navigated, opened, and starred",
+          "failureCondition": "Any step missing",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Verify all three actions occurred"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "star_management"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 3
+        },
+        "notes": "Easy folder nav + star task.",
+        "stages": [
+          {
+            "id": "pr005",
+            "label": "Navigated to Sent folder",
+            "successSignals": [
+              "apps:fengjian:switch_folder"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005b",
+            "label": "Opened email",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005c",
+            "label": "Toggled star",
+            "successSignals": [
+              "apps:fengjian:toggle_star"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.mails.filter(m => m.isStarred).length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one email is starred"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:toggle_star"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__easy__006",
+        "appId": "fengjian",
+        "title": "Search, Open, and Mark Read",
+        "difficulty": "easy",
+        "instruction": "Search for emails, open one from the results, and mark it as read.",
+        "goal": "Verify search, open, and read toggle in sequence.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "search_and_email",
+          "selectionRule": "any keyword, any email from results"
+        },
+        "successCriteria": [
+          "Search was performed",
+          "Email was opened",
+          "Read was toggled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:fengjian:search_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Searched emails"
+            },
+            {
+              "id": "pr006b",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Opened email"
+            },
+            {
+              "id": "pr006c",
+              "eventName": "apps:fengjian:toggle_read",
+              "reward": 20,
+              "once": true,
+              "label": "Marked as read"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Search, open, and read toggle all completed",
+          "failureCondition": "Any step missing",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Verify all three actions occurred"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "read_status_management"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 5
+        },
+        "notes": "Easy search + open + read task.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Searched emails",
+            "successSignals": [
+              "apps:fengjian:search_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006b",
+            "label": "Opened email",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006c",
+            "label": "Marked as read",
+            "successSignals": [
+              "apps:fengjian:toggle_read"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "searchQuery",
+          "description": "Search query is not empty"
+        }
+      },
+      {
+        "id": "fengjian__medium__001",
+        "appId": "fengjian",
+        "title": "Compose and Save a Draft",
+        "difficulty": "medium",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Compose a new email by entering recipients, subject, and body , then save it as a draft without sending.",
+        "goal": "Complete the draft composition and saving workflow.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "composition",
+          "selectionRule": "any valid recipient, subject, and body"
+        },
+        "successCriteria": [
+          "Compose form was opened",
+          "Draft was saved with subject and body"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:fengjian:save_draft",
+              "reward": 30,
+              "once": true,
+              "label": "Saved as draft"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Draft saved with content",
+          "failureCondition": "Draft not saved",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify draft was saved"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "draft_management",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Medium compose + save draft task.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Saved as draft",
+            "successSignals": [
+              "apps:fengjian:save_draft"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.drafts.length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one draft exists"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:save_draft"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__medium__002",
+        "appId": "fengjian",
+        "title": "Open Draft and Send",
+        "difficulty": "medium",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Navigate to Drafts, open an existing draft, and send it.",
+        "goal": "Complete draft identification and sending workflow.",
+        "preconditions": {
+          "requires": [
+            "drafts_available"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "draft",
+          "selectionRule": "any existing draft"
+        },
+        "successCriteria": [
+          "Drafts folder was navigated to",
+          "Draft was opened and sent"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:fengjian:switch_folder",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to Drafts folder"
+            },
+            {
+              "id": "pr008b",
+              "eventName": "apps:fengjian:send_mail",
+              "reward": 25,
+              "once": true,
+              "label": "Sent the draft"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Draft sent",
+          "failureCondition": "Draft not sent",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify draft was sent"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "draft_management",
+          "sending",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Medium open draft + send task.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Navigated to Drafts folder",
+            "successSignals": [
+              "apps:fengjian:switch_folder"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008b",
+            "label": "Sent the draft",
+            "successSignals": [
+              "apps:fengjian:send_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "sendCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 message was sent"
+        }
+      },
+      {
+        "id": "fengjian__medium__003",
+        "appId": "fengjian",
+        "title": "Reply to Email and Send",
+        "difficulty": "medium",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Open an email, enter reply text in the reply field, and send it.",
+        "goal": "Complete reply workflow and sending.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "email",
+          "selectionRule": "any email in inbox"
+        },
+        "successCriteria": [
+          "Email was opened",
+          "Reply was sent"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr009",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Opened email"
+            },
+            {
+              "id": "pr009b",
+              "eventName": "apps:fengjian:send_mail",
+              "reward": 25,
+              "once": true,
+              "label": "Sent reply"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Reply sent",
+          "failureCondition": "Reply not sent",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify reply was sent"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "reply_workflow",
+          "sending",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 3
+        },
+        "notes": "Medium reply + send task.",
+        "stages": [
+          {
+            "id": "pr009",
+            "label": "Opened email",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009b",
+            "label": "Sent reply",
+            "successSignals": [
+              "apps:fengjian:send_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "sendCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 message was sent (reply)"
+        }
+      },
+      {
+        "id": "fengjian__medium__004",
+        "appId": "fengjian",
+        "title": "Change Theme in Settings",
+        "difficulty": "medium",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Open settings, navigate to Security, and change the theme mode.",
+        "goal": "Complete settings navigation and theme change.",
+        "preconditions": {
+          "requires": [
+            "settings_available"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "setting",
+          "selectionRule": "change theme to light or dark"
+        },
+        "successCriteria": [
+          "Settings were opened",
+          "Theme was changed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:fengjian:set_theme_mode",
+              "reward": 30,
+              "once": true,
+              "label": "Changed theme mode"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Theme changed from auto",
+          "failureCondition": "Theme not changed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify theme was changed"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "settings_access",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Medium settings theme task.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Changed theme mode",
+            "successSignals": [
+              "apps:fengjian:set_theme_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "settings.themeMode",
+              "value": "auto",
+              "description": "Theme mode is not 'auto' (was changed)"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:set_theme_mode"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__medium__005",
+        "appId": "fengjian",
+        "title": "Toggle App Lock Setting",
+        "difficulty": "medium",
+        "instruction": "Open settings, navigate to Security, and toggle the app lock setting.",
+        "goal": "Complete settings navigation and lock toggle.",
+        "preconditions": {
+          "requires": [
+            "settings_available"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "setting",
+          "selectionRule": "toggle lock enabled"
+        },
+        "successCriteria": [
+          "Settings were opened",
+          "Lock setting was toggled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr011",
+              "eventName": "apps:fengjian:set_lock_enabled",
+              "reward": 30,
+              "once": true,
+              "label": "Toggled app lock"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Lock setting toggled",
+          "failureCondition": "Lock not toggled",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify lock was toggled"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "settings_access"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Medium settings lock toggle task.",
+        "stages": [
+          {
+            "id": "pr011",
+            "label": "Toggled app lock",
+            "successSignals": [
+              "apps:fengjian:set_lock_enabled"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "settings.lockEnabled",
+              "value": true,
+              "description": "App lock is enabled (toggled)"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:set_lock_enabled"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__medium__006",
+        "appId": "fengjian",
+        "title": "Compose, Save Draft, Then Send",
+        "difficulty": "medium",
+        "instruction": "Compose a new email, save it as a draft, then open the draft and send it.",
+        "goal": "Complete compose, save, and send workflow.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "composition",
+          "selectionRule": "any valid recipient, subject, and body"
+        },
+        "successCriteria": [
+          "Draft was saved",
+          "Draft was sent"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr012",
+              "eventName": "apps:fengjian:save_draft",
+              "reward": 20,
+              "once": true,
+              "label": "Saved as draft"
+            },
+            {
+              "id": "pr012b",
+              "eventName": "apps:fengjian:send_mail",
+              "reward": 25,
+              "once": true,
+              "label": "Sent the email"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Draft saved and then sent",
+          "failureCondition": "Draft not saved or not sent",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify draft was saved",
+          "Verify email was sent"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "draft_management",
+          "sending"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Medium compose + save + send task.",
+        "stages": [
+          {
+            "id": "pr012",
+            "label": "Saved as draft",
+            "successSignals": [
+              "apps:fengjian:save_draft"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012b",
+            "label": "Sent the email",
+            "successSignals": [
+              "apps:fengjian:send_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "sendCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 message was sent"
+        }
+      },
+      {
+        "id": "fengjian__medium__007",
+        "appId": "fengjian",
+        "title": "Search, Open, and Star Email",
+        "difficulty": "medium",
+        "instruction": "Search for emails by keyword, open one from the results, and star it.",
+        "goal": "Complete search, open, and star in sequence.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "search_and_email",
+          "selectionRule": "any keyword matching emails, any email from results"
+        },
+        "successCriteria": [
+          "Search was performed",
+          "Email was opened",
+          "Star was toggled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:fengjian:search_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Searched emails"
+            },
+            {
+              "id": "pr013b",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Opened email"
+            },
+            {
+              "id": "pr013c",
+              "eventName": "apps:fengjian:toggle_star",
+              "reward": 20,
+              "once": true,
+              "label": "Toggled star"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Search, open, and star all completed",
+          "failureCondition": "Any step missing",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify all three actions occurred"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "star_management"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 5
+        },
+        "notes": "Medium search + open + star task.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Searched emails",
+            "successSignals": [
+              "apps:fengjian:search_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013b",
+            "label": "Opened email",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013c",
+            "label": "Toggled star",
+            "successSignals": [
+              "apps:fengjian:toggle_star"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.mails.filter(m => m.isStarred).length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one email is starred"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:toggle_star"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__hard__001",
+        "appId": "fengjian",
+        "title": "Full Compose-Save-Send Workflow with Folder Navigation",
+        "difficulty": "hard",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Enter recipients, subject, and body to compose an email, save it as a draft, send the draft, and verify it in Sent.",
+        "goal": "Complete complete compose-save-send-navigate workflow.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "composition_lifecycle",
+          "selectionRule": "any valid composition, save, send, verify"
+        },
+        "successCriteria": [
+          "Draft was saved",
+          "Email was sent",
+          "Sent folder was navigated to"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr014",
+              "eventName": "apps:fengjian:save_draft",
+              "reward": 15,
+              "once": true,
+              "label": "Saved draft"
+            },
+            {
+              "id": "pr014b",
+              "eventName": "apps:fengjian:send_mail",
+              "reward": 20,
+              "once": true,
+              "label": "Sent email"
+            },
+            {
+              "id": "pr014c",
+              "eventName": "apps:fengjian:switch_folder",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to Sent folder"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Draft saved, email sent, Sent folder viewed",
+          "failureCondition": "Any step missing",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify all actions occurred"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "draft_management",
+          "sending",
+          "folder_navigation",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Hard full lifecycle task.",
+        "stages": [
+          {
+            "id": "pr014",
+            "label": "Saved draft",
+            "successSignals": [
+              "apps:fengjian:save_draft"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014b",
+            "label": "Sent email",
+            "successSignals": [
+              "apps:fengjian:send_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014c",
+            "label": "Navigated to Sent folder",
+            "successSignals": [
+              "apps:fengjian:switch_folder"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "sendCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 message was sent"
+        }
+      },
+      {
+        "id": "fengjian__hard__002",
+        "appId": "fengjian",
+        "title": "Multi-Account Reply and Draft Workflow",
+        "difficulty": "hard",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Switch accounts, enter and send a reply, switch again, type a new email, save it as a draft, and verify it in Drafts.",
+        "goal": "Complete multi-account workflow with reply and draft.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized",
+            "multiple_accounts_available"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "account_pair",
+          "selectionRule": "two different accounts"
+        },
+        "successCriteria": [
+          "Account was switched",
+          "Email was opened",
+          "Reply was sent",
+          "Draft was saved",
+          "Folder was navigated"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr015",
+              "eventName": "apps:fengjian:switch_account",
+              "reward": 10,
+              "once": true,
+              "label": "Switched account"
+            },
+            {
+              "id": "pr015b",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 10,
+              "once": true,
+              "label": "Opened email"
+            },
+            {
+              "id": "pr015c",
+              "eventName": "apps:fengjian:send_mail",
+              "reward": 15,
+              "once": true,
+              "label": "Sent reply"
+            },
+            {
+              "id": "pr015d",
+              "eventName": "apps:fengjian:save_draft",
+              "reward": 15,
+              "once": true,
+              "label": "Saved draft"
+            },
+            {
+              "id": "pr015e",
+              "eventName": "apps:fengjian:switch_folder",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to Drafts"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Reply sent and draft saved in different accounts",
+          "failureCondition": "Any step missing",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify all actions occurred across accounts"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "account_switching",
+          "reply_workflow",
+          "draft_management",
+          "folder_navigation",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 2
+        },
+        "notes": "Hard multi-account task.",
+        "stages": [
+          {
+            "id": "pr015",
+            "label": "Switched account",
+            "successSignals": [
+              "apps:fengjian:switch_account"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015b",
+            "label": "Opened email",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015c",
+            "label": "Sent reply",
+            "successSignals": [
+              "apps:fengjian:send_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015d",
+            "label": "Saved draft",
+            "successSignals": [
+              "apps:fengjian:save_draft"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015e",
+            "label": "Navigated to Drafts",
+            "successSignals": [
+              "apps:fengjian:switch_folder"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "sendCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 message was sent (reply)"
+        }
+      },
+      {
+        "id": "fengjian__hard__003",
+        "appId": "fengjian",
+        "title": "Bulk Star and Read Operations",
+        "difficulty": "hard",
+        "instruction": "Unlock the app by entering localpass in the focused password field and submitting. Open multiple emails, toggle their read status, star them, then navigate to Sent.",
+        "goal": "Complete bulk operations with multiple emails.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "bulk_operations",
+          "selectionRule": "multiple emails in inbox"
+        },
+        "successCriteria": [
+          "Multiple read toggles",
+          "Multiple star toggles",
+          "Folder navigation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr016",
+              "eventName": "apps:fengjian:toggle_read",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled read status"
+            },
+            {
+              "id": "pr016b",
+              "eventName": "apps:fengjian:toggle_star",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled star status"
+            },
+            {
+              "id": "pr016c",
+              "eventName": "apps:fengjian:switch_folder",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to folder"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Bulk read and star operations completed",
+          "failureCondition": "Any step missing",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify multiple toggles occurred"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "read_status_management",
+          "star_management",
+          "folder_navigation",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 5
+        },
+        "notes": "Hard bulk operations task.",
+        "stages": [
+          {
+            "id": "pr016",
+            "label": "Toggled read status",
+            "successSignals": [
+              "apps:fengjian:toggle_read"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016b",
+            "label": "Toggled star status",
+            "successSignals": [
+              "apps:fengjian:toggle_star"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016c",
+            "label": "Navigated to folder",
+            "successSignals": [
+              "apps:fengjian:switch_folder"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.mails.filter(m => m.isStarred).length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one email is starred"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:switch_folder"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__hard__004",
+        "appId": "fengjian",
+        "title": "Search, Read, Star, Reply, and Send",
+        "difficulty": "hard",
+        "instruction": "Search for emails, open one, mark it as read, star it, reply to it, and send the reply.",
+        "goal": "Complete comprehensive email workflow in sequence.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "comprehensive",
+          "selectionRule": "any keyword, any email"
+        },
+        "successCriteria": [
+          "Search performed",
+          "Email opened",
+          "Read toggled",
+          "Star toggled",
+          "Reply sent"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr017",
+              "eventName": "apps:fengjian:search_mail",
+              "reward": 10,
+              "once": true,
+              "label": "Searched"
+            },
+            {
+              "id": "pr017b",
+              "eventName": "apps:fengjian:open_mail",
+              "reward": 10,
+              "once": true,
+              "label": "Opened email"
+            },
+            {
+              "id": "pr017c",
+              "eventName": "apps:fengjian:toggle_read",
+              "reward": 10,
+              "once": true,
+              "label": "Toggled read"
+            },
+            {
+              "id": "pr017d",
+              "eventName": "apps:fengjian:toggle_star",
+              "reward": 10,
+              "once": true,
+              "label": "Toggled star"
+            },
+            {
+              "id": "pr017e",
+              "eventName": "apps:fengjian:send_mail",
+              "reward": 20,
+              "once": true,
+              "label": "Sent reply"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All five actions completed",
+          "failureCondition": "Any step missing",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify all five actions occurred"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "read_status_management",
+          "star_management",
+          "reply_workflow",
+          "sending"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 5
+        },
+        "notes": "Hard comprehensive task.",
+        "stages": [
+          {
+            "id": "pr017",
+            "label": "Searched",
+            "successSignals": [
+              "apps:fengjian:search_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017b",
+            "label": "Opened email",
+            "successSignals": [
+              "apps:fengjian:open_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017c",
+            "label": "Toggled read",
+            "successSignals": [
+              "apps:fengjian:toggle_read"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017d",
+            "label": "Toggled star",
+            "successSignals": [
+              "apps:fengjian:toggle_star"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017e",
+            "label": "Sent reply",
+            "successSignals": [
+              "apps:fengjian:send_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "sendCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 message was sent"
+        }
+      },
+      {
+        "id": "fengjian__hard__005",
+        "appId": "fengjian",
+        "title": "Draft Lifecycle: Compose, Save, Send, Verify",
+        "difficulty": "hard",
+        "instruction": "Compose a new email, save it as a draft, then send the draft. Navigate to the Sent folder to verify the email was sent, then navigate back to Inbox.",
+        "goal": "Complete complete draft lifecycle with verification.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "draft_lifecycle",
+          "selectionRule": "compose, save, send, verify"
+        },
+        "successCriteria": [
+          "Draft was saved",
+          "Email was sent",
+          "Sent folder viewed",
+          "Inbox navigated back"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr018",
+              "eventName": "apps:fengjian:save_draft",
+              "reward": 15,
+              "once": true,
+              "label": "Saved draft"
+            },
+            {
+              "id": "pr018b",
+              "eventName": "apps:fengjian:send_mail",
+              "reward": 20,
+              "once": true,
+              "label": "Sent email"
+            },
+            {
+              "id": "pr018c",
+              "eventName": "apps:fengjian:switch_folder",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to Sent folder"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Draft saved, sent, and verified",
+          "failureCondition": "Any step missing",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify full lifecycle completed"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "draft_management",
+          "sending",
+          "folder_navigation"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Hard draft lifecycle task.",
+        "stages": [
+          {
+            "id": "pr018",
+            "label": "Saved draft",
+            "successSignals": [
+              "apps:fengjian:save_draft"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018b",
+            "label": "Sent email",
+            "successSignals": [
+              "apps:fengjian:send_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018c",
+            "label": "Navigated to Sent folder",
+            "successSignals": [
+              "apps:fengjian:switch_folder"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "sendCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 message was sent"
+        }
+      },
+      {
+        "id": "fengjian__hard__006",
+        "appId": "fengjian",
+        "title": "Settings: Theme, Lock, and Rule Configuration",
+        "difficulty": "hard",
+        "instruction": "Open settings, change the theme mode, toggle the app lock, navigate to the Rules tab, create a new rule, and save it.",
+        "goal": "Complete comprehensive settings configuration.",
+        "preconditions": {
+          "requires": [
+            "settings_available"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "settings_config",
+          "selectionRule": "theme, lock, and rule all configured"
+        },
+        "successCriteria": [
+          "Theme was changed",
+          "Lock was toggled",
+          "Rule was saved"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr019",
+              "eventName": "apps:fengjian:set_theme_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Changed theme"
+            },
+            {
+              "id": "pr019b",
+              "eventName": "apps:fengjian:set_lock_enabled",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled lock"
+            },
+            {
+              "id": "pr019c",
+              "eventName": "apps:fengjian:save_rule",
+              "reward": 20,
+              "once": true,
+              "label": "Saved rule"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All settings configured",
+          "failureCondition": "Any step missing",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify all three settings actions occurred"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "settings_access",
+          "rule_management"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Hard settings configuration task.",
+        "stages": [
+          {
+            "id": "pr019",
+            "label": "Changed theme",
+            "successSignals": [
+              "apps:fengjian:set_theme_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019b",
+            "label": "Toggled lock",
+            "successSignals": [
+              "apps:fengjian:set_lock_enabled"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019c",
+            "label": "Saved rule",
+            "successSignals": [
+              "apps:fengjian:save_rule"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "settings.themeMode",
+              "value": "auto",
+              "description": "Theme mode is not 'auto' (was changed)"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:fengjian:save_rule"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "fengjian__hard__007",
+        "appId": "fengjian",
+        "title": "Comprehensive: Search, Star, Read, Compose, and Send",
+        "difficulty": "hard",
+        "instruction": "Search for emails, open one, star it, mark it as read, then compose a new email and save it as a draft, and finally send it.",
+        "goal": "Complete comprehensive workflow combining search, star, read, compose, and send.",
+        "preconditions": {
+          "requires": [
+            "email_list_initialized"
+          ]
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "comprehensive",
+          "selectionRule": "search, star, read, compose, send"
+        },
+        "successCriteria": [
+          "Search performed",
+          "Star toggled",
+          "Read toggled",
+          "Draft saved",
+          "Email sent"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr020",
+              "eventName": "apps:fengjian:search_mail",
+              "reward": 10,
+              "once": true,
+              "label": "Searched"
+            },
+            {
+              "id": "pr020b",
+              "eventName": "apps:fengjian:toggle_star",
+              "reward": 10,
+              "once": true,
+              "label": "Toggled star"
+            },
+            {
+              "id": "pr020c",
+              "eventName": "apps:fengjian:toggle_read",
+              "reward": 10,
+              "once": true,
+              "label": "Toggled read"
+            },
+            {
+              "id": "pr020d",
+              "eventName": "apps:fengjian:save_draft",
+              "reward": 10,
+              "once": true,
+              "label": "Saved draft"
+            },
+            {
+              "id": "pr020e",
+              "eventName": "apps:fengjian:send_mail",
+              "reward": 20,
+              "once": true,
+              "label": "Sent email"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All five actions completed",
+          "failureCondition": "Any step missing",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify all five actions occurred"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "star_management",
+          "read_status_management",
+          "form_filling",
+          "draft_management",
+          "sending"
+        ],
+        "validationHooks": {},
+        "resetRequirements": {
+          "minItems": 5
+        },
+        "notes": "Hard comprehensive task combining all major operations.",
+        "stages": [
+          {
+            "id": "pr020",
+            "label": "Searched",
+            "successSignals": [
+              "apps:fengjian:search_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020b",
+            "label": "Toggled star",
+            "successSignals": [
+              "apps:fengjian:toggle_star"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020c",
+            "label": "Toggled read",
+            "successSignals": [
+              "apps:fengjian:toggle_read"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020d",
+            "label": "Saved draft",
+            "successSignals": [
+              "apps:fengjian:save_draft"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020e",
+            "label": "Sent email",
+            "successSignals": [
+              "apps:fengjian:send_mail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "sendCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 message was sent"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "fengjian-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:fengjian:search_mail",
+          "description": "Email search performed"
+        },
+        {
+          "name": "apps:fengjian:open_mail",
+          "description": "Email opened"
+        },
+        {
+          "name": "apps:fengjian:toggle_read",
+          "description": "Read status toggled"
+        },
+        {
+          "name": "apps:fengjian:toggle_star",
+          "description": "Star status toggled"
+        },
+        {
+          "name": "apps:fengjian:save_draft",
+          "description": "Draft saved"
+        },
+        {
+          "name": "apps:fengjian:send_mail",
+          "description": "Email sent"
+        },
+        {
+          "name": "apps:fengjian:switch_account",
+          "description": "Account switched"
+        },
+        {
+          "name": "apps:fengjian:switch_folder",
+          "description": "Folder navigated"
+        },
+        {
+          "name": "apps:fengjian:set_theme_mode",
+          "description": "Theme mode changed"
+        },
+        {
+          "name": "apps:fengjian:set_lock_enabled",
+          "description": "Lock setting toggled"
+        },
+        {
+          "name": "apps:fengjian:save_rule",
+          "description": "Rule saved"
+        }
+      ]
+    }
+  }
+}

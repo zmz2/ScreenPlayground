@@ -1,0 +1,1381 @@
+{
+  "appId": "driving-quiz",
+  "appName": "DrivingQuiz Pro",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "driving-quiz__easy__001",
+      "appId": "driving-quiz",
+      "title": "Start Daily Practice Session",
+      "difficulty": "easy",
+      "instruction": "Navigate to the practice section and start today's daily practice question set. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can access the practice module and initiate a daily practice session.",
+      "preconditions": {
+        "requires": [
+          "practice_questions_available"
+        ],
+        "resetGuarantee": "At least 10 practice questions must be available for daily selection"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "practice_set",
+        "selectionRule": "Select the daily practice set generated for the current date",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Practice section is displayed",
+        "Daily practice set is initiated with at least one question visible",
+        "Question text, answer options, and question number are displayed",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "nav_practice_001",
+            "eventName": "apps:driving-quiz:navigate_to_practice",
+            "reward": 4,
+            "once": true,
+            "label": "Navigated to practice"
+          },
+          {
+            "id": "start_daily_001",
+            "eventName": "apps:driving-quiz:start_daily_practice",
+            "reward": 3,
+            "once": true,
+            "label": "Started daily practice"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:driving-quiz:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:driving-quiz:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_section",
+            "penalty": -2,
+            "condition": "Navigated to wrong section instead of practice"
+          }
+        ],
+        "doneCondition": "Daily practice session is active with first question displayed and result verified in detail view and list view",
+        "failureCondition": "Cannot start daily practice after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Daily questions are selected dynamically each day",
+        "Agent must use the daily practice feature, not random practice"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "session_start"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDailyPracticeSet(today())",
+        "successValidator": "getCurrentPage() === 'practice' && getActiveSession().type === 'daily' && getActiveSession().questionCount >= 1"
+      },
+      "resetRequirements": {
+        "mustIncludeQuestions": true,
+        "minItems": 10
+      },
+      "notes": "Basic practice initiation task",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.currentTab",
+        "value": "practice",
+        "description": "Practice section is active"
+      }
+    },
+    {
+      "id": "driving-quiz__easy__002",
+      "appId": "driving-quiz",
+      "title": "View Wrong Answers History",
+      "difficulty": "easy",
+      "instruction": "Navigate to the mistakes section and view your list of previously answered incorrect questions. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can access the wrong answers / mistakes history page.",
+      "preconditions": {
+        "requires": [
+          "wrong_answers_exist"
+        ],
+        "resetGuarantee": "At least 3 previously incorrect answers must exist in the history"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "wrong_answer_list",
+        "selectionRule": "Display all wrong answers sorted by date descending (most recent first)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Mistakes / wrong answers page is displayed",
+        "At least one wrong answer entry is visible",
+        "Each entry shows the question, user's answer, and correct answer",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "nav_mistakes_001",
+            "eventName": "apps:driving-quiz:navigate_to_mistakes",
+            "reward": 4,
+            "once": true,
+            "label": "Navigated to mistakes"
+          },
+          {
+            "id": "view_list_001",
+            "eventName": "apps:driving-quiz:view_wrong_answers",
+            "reward": 3,
+            "once": true,
+            "label": "Viewed wrong answers list"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:driving-quiz:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:driving-quiz:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_section",
+            "penalty": -2,
+            "condition": "Navigated to wrong section instead of mistakes"
+          }
+        ],
+        "doneCondition": "Wrong answers list is displayed with at least one entry and result verified in detail view and list view",
+        "failureCondition": "Cannot access mistakes section after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Wrong answer history content depends on previous activity",
+        "Agent must not confuse mistakes with favorites"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "history_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveWrongAnswersSortedByDate(desc)",
+        "successValidator": "getCurrentPage() === 'mistakes' && getWrongAnswerCount() >= 1"
+      },
+      "resetRequirements": {
+        "mustIncludeWrongAnswers": true,
+        "minItems": 3
+      },
+      "notes": "Basic mistakes viewing - ensure wrong answer data exists",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.currentTab",
+        "value": "mistakes",
+        "description": "The agent has navigated to the mistakes review page"
+      }
+    },
+    {
+      "id": "driving-quiz__easy__003",
+      "appId": "driving-quiz",
+      "title": "View Profile and Stats",
+      "difficulty": "easy",
+      "instruction": "Navigate to your profile page and view your learning statistics, including total questions answered, accuracy rate, and practice streak. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can access the profile page and view all statistical information.",
+      "preconditions": {
+        "requires": [
+          "user_profile_with_stats"
+        ],
+        "resetGuarantee": "User profile must have statistics data populated"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "profile_stats",
+        "selectionRule": "Display all available statistics sections on the profile page",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Profile page is displayed",
+        "Total questions answered is visible",
+        "Accuracy rate (percentage) is displayed",
+        "Practice streak (consecutive days) is shown",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "nav_profile_001",
+            "eventName": "apps:driving-quiz:navigate_to_profile",
+            "reward": 4,
+            "once": true,
+            "label": "Navigated to profile"
+          },
+          {
+            "id": "view_stats_001",
+            "eventName": "apps:driving-quiz:view_statistics",
+            "reward": 3,
+            "once": true,
+            "label": "Viewed statistics"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:driving-quiz:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:driving-quiz:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_view",
+            "penalty": -2,
+            "condition": "Did not view all three required statistics"
+          }
+        ],
+        "doneCondition": "All three statistics (total answered, accuracy, streak) are visible and result verified in detail view and list view",
+        "failureCondition": "Cannot access profile after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Statistics values are dynamic based on user activity",
+        "Agent must view all stats sections, not just one"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "statistics_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveUserProfileWithStats()",
+        "successValidator": "getCurrentPage() === 'profile' && getStat('totalAnswered') != null && getStat('accuracy') != null && getStat('streak') != null"
+      },
+      "resetRequirements": {
+        "mustIncludeUserProfile": true,
+        "minItems": 1
+      },
+      "notes": "Basic profile stats viewing",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.favorites.length",
+        "operator": ">",
+        "value": 3,
+        "description": "The favorites list has more entries than the initial seeded count"
+      }
+    },
+    {
+      "id": "driving-quiz__medium__001",
+      "appId": "driving-quiz",
+      "title": "Complete a Special Topic Training",
+      "difficulty": "medium",
+      "instruction": "Navigate to the special topic training section. Select the topic that has the most questions. Complete all questions in that topic, answering each one, and view your final score for the topic. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Verify the agent can identify the topic with the most questions, complete the entire topic training, and view the results.",
+      "preconditions": {
+        "requires": [
+          "special_topics_available"
+        ],
+        "resetGuarantee": "At least 3 special topics must exist, each with a different number of questions (minimum 5 per topic)"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "special_topic",
+        "selectionRule": "Select the special topic with the maximum number of questions",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Special topic training section is accessed",
+        "The topic with the most questions is selected",
+        "All questions in the topic are answered",
+        "Final score page is displayed showing the result for that topic",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 20,
+        "progressRewards": [
+          {
+            "id": "nav_topics_001",
+            "eventName": "apps:driving-quiz:navigate_to_topics",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to special topics"
+          },
+          {
+            "id": "identify_001",
+            "eventName": "apps:driving-quiz:identify_largest_topic",
+            "reward": 3,
+            "once": true,
+            "label": "Identified topic with most questions"
+          },
+          {
+            "id": "select_001",
+            "eventName": "apps:driving-quiz:select_topic",
+            "reward": 2,
+            "once": true,
+            "label": "Selected target topic"
+          },
+          {
+            "id": "answer_001",
+            "eventName": "apps:driving-quiz:answer_all_topic_questions",
+            "reward": 5,
+            "once": true,
+            "label": "Answered all questions in topic"
+          },
+          {
+            "id": "view_score_001",
+            "eventName": "apps:driving-quiz:view_topic_score",
+            "reward": 3,
+            "once": true,
+            "label": "Viewed final score"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:driving-quiz:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:driving-quiz:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:driving-quiz:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_topic",
+            "penalty": -5,
+            "condition": "Selected wrong topic (not the one with most questions)"
+          },
+          {
+            "name": "incomplete",
+            "penalty": -5,
+            "condition": "Did not answer all questions in the topic"
+          }
+        ],
+        "doneCondition": "All questions answered and final score displayed for the correct topic and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong topic or incomplete answers after 14 steps",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Topic question counts vary per run - agent must count and compare",
+        "All questions in the topic must be answered - partial completion is not sufficient",
+        "Score page must be viewed after completing all questions"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "comparison",
+        "question_answering",
+        "result_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveSpecialTopics().maxBy(questionCount)",
+        "successValidator": "getCompletedTopic().id === targetTopic.id && getCompletedTopic().answeredCount === getCompletedTopic().totalCount && getScoreView().topicId === targetTopic.id"
+      },
+      "resetRequirements": {
+        "mustIncludeTopics": true,
+        "minItems": 3
+      },
+      "notes": "Tests topic identification by question count and full topic completion",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.currentTab",
+        "value": "topics",
+        "description": "Special topics section is active"
+      }
+    },
+    {
+      "id": "driving-quiz__medium__002",
+      "appId": "driving-quiz",
+      "title": "Take a Mock Exam",
+      "difficulty": "medium",
+      "instruction": "Start a full mock exam, answer all questions in the exam, submit it when complete, and view your exam results including the score and pass/fail status. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Verify the agent can complete an entire mock exam workflow from start to results viewing.",
+      "preconditions": {
+        "requires": [
+          "mock_exam_available"
+        ],
+        "resetGuarantee": "At least 1 mock exam with a full set of questions (minimum 20 questions) must be available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "mock_exam",
+        "selectionRule": "Select the most recent mock exam set available",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Mock exam is started successfully",
+        "All exam questions are answered",
+        "Exam is submitted",
+        "Results page shows score and pass/fail status",
+        "Score matches the number of correct answers",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 20,
+        "progressRewards": [
+          {
+            "id": "nav_exam_001",
+            "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to mock exam"
+          },
+          {
+            "id": "start_exam_001",
+            "eventName": "apps:driving-quiz:start_mock_exam",
+            "reward": 2,
+            "once": true,
+            "label": "Started mock exam"
+          },
+          {
+            "id": "answer_all_001",
+            "eventName": "apps:driving-quiz:answer_all_exam_questions",
+            "reward": 6,
+            "once": true,
+            "label": "Answered all exam questions"
+          },
+          {
+            "id": "submit_001",
+            "eventName": "apps:driving-quiz:submit_mock_exam",
+            "reward": 3,
+            "once": true,
+            "label": "Submitted exam"
+          },
+          {
+            "id": "view_results_001",
+            "eventName": "apps:driving-quiz:view_exam_results",
+            "reward": 3,
+            "once": true,
+            "label": "Viewed exam results"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:driving-quiz:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:driving-quiz:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:driving-quiz:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_exam",
+            "penalty": -6,
+            "condition": "Exam submitted with unanswered questions"
+          },
+          {
+            "name": "results_missing",
+            "penalty": -3,
+            "condition": "Did not view results after submission"
+          }
+        ],
+        "doneCondition": "Exam submitted with all questions answered and results page displayed and changes verified in detail view, overview, and history log",
+        "failureCondition": "Incomplete exam or results not viewed after 14 steps",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Mock exam questions are a randomized set",
+        "Agent must answer every question - no skipping allowed for success",
+        "Results must show both score and pass/fail status"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "exam_taking",
+        "question_answering",
+        "submission",
+        "results_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLatestMockExam()",
+        "successValidator": "getSubmittedExam().id === targetExam.id && getSubmittedExam().answeredCount === getSubmittedExam().totalCount && getResultsView().score != null && getResultsView().passStatus != null"
+      },
+      "resetRequirements": {
+        "mustIncludeMockExam": true,
+        "minItems": 1
+      },
+      "notes": "Full mock exam workflow - requires answering all questions",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.currentTab",
+        "value": "exam",
+        "description": "Mock exam section is active"
+      }
+    },
+    {
+      "id": "driving-quiz__medium__003",
+      "appId": "driving-quiz",
+      "title": "Review and Unfavorite Questions",
+      "difficulty": "medium",
+      "instruction": "Navigate to your favorites list. Find the favorite question that was added earliest (oldest), review its content and the correct answer, and then remove it from your favorites. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Verify the agent can access favorites, identify the oldest favorite by date, review it, and perform the unfavoriting action.",
+      "preconditions": {
+        "requires": [
+          "favorited_questions_exist"
+        ],
+        "resetGuarantee": "At least 4 favorited questions with different addition dates must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "favorited_question",
+        "selectionRule": "Select the favorited question with the minimum (earliest/oldest) added_date",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Favorites list is displayed",
+        "The oldest favorited question is correctly identified and opened",
+        "Question content and correct answer are reviewed",
+        "The question is successfully removed from favorites",
+        "Favorites list count decreases by 1",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 18,
+        "progressRewards": [
+          {
+            "id": "nav_fav_001",
+            "eventName": "apps:driving-quiz:navigate_to_favorites",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to favorites"
+          },
+          {
+            "id": "sort_001",
+            "eventName": "apps:driving-quiz:sort_favorites_by_date",
+            "reward": 2,
+            "once": true,
+            "label": "Sorted favorites by date"
+          },
+          {
+            "id": "identify_001",
+            "eventName": "apps:driving-quiz:identify_oldest_favorite",
+            "reward": 3,
+            "once": true,
+            "label": "Identified oldest favorite"
+          },
+          {
+            "id": "review_001",
+            "eventName": "apps:driving-quiz:review_question_and_answer",
+            "reward": 3,
+            "once": true,
+            "label": "Reviewed question and answer"
+          },
+          {
+            "id": "unfav_001",
+            "eventName": "apps:driving-quiz:remove_from_favorites",
+            "reward": 3,
+            "once": true,
+            "label": "Removed from favorites"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:driving-quiz:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:driving-quiz:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:driving-quiz:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_question",
+            "penalty": -5,
+            "condition": "Removed wrong question (not the oldest favorite)"
+          },
+          {
+            "name": "not_reviewed",
+            "penalty": -3,
+            "condition": "Did not review question content before unfavoriting"
+          }
+        ],
+        "doneCondition": "Oldest favorite question is reviewed and removed from favorites and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong question unfavorited or review skipped after 12 steps",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Favorite addition dates are dynamic",
+        "Agent must sort or compare dates to find the oldest",
+        "Unfavorite action must be confirmed - verify count change"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "detail_viewing",
+        "unfavorite_action",
+        "verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFavoritesSortedByDate(asc).first()",
+        "successValidator": "getFavoriteCount() === originalCount - 1 && removedQuestion.id === targetQuestion.id"
+      },
+      "resetRequirements": {
+        "mustIncludeFavorites": true,
+        "minItems": 4
+      },
+      "notes": "Tests date-based sorting, content review, and state-modifying action",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.currentTab",
+        "value": "favorites",
+        "description": "Favorites section is active"
+      }
+    },
+    {
+      "id": "driving-quiz__medium__004",
+      "appId": "driving-quiz",
+      "title": "Analyze Exam History for Best Score",
+      "difficulty": "medium",
+      "instruction": "Navigate to the exam history section. Find the exam attempt with the highest score. View the detailed breakdown of that exam, including which questions were answered correctly and which were wrong. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Verify the agent can browse exam history, identify the best-scoring attempt, and review its detailed question-by-question breakdown.",
+      "preconditions": {
+        "requires": [
+          "exam_history_with_scores"
+        ],
+        "resetGuarantee": "At least 4 completed exam attempts with varying scores must exist in history"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "exam_attempt",
+        "selectionRule": "Select the exam attempt with the maximum score value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Exam history page is displayed",
+        "The exam attempt with the highest score is correctly identified",
+        "Detailed breakdown is viewed showing correct and incorrect answers",
+        "Score displayed in detail matches the highest score from the list",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 18,
+        "progressRewards": [
+          {
+            "id": "nav_history_001",
+            "eventName": "apps:driving-quiz:navigate_to_exam_history",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to exam history"
+          },
+          {
+            "id": "sort_001",
+            "eventName": "apps:driving-quiz:sort_history_by_score",
+            "reward": 2,
+            "once": true,
+            "label": "Sorted by score"
+          },
+          {
+            "id": "identify_001",
+            "eventName": "apps:driving-quiz:identify_best_exam",
+            "reward": 3,
+            "once": true,
+            "label": "Identified best-scoring exam"
+          },
+          {
+            "id": "view_detail_001",
+            "eventName": "apps:driving-quiz:view_exam_breakdown",
+            "reward": 4,
+            "once": true,
+            "label": "Viewed detailed breakdown"
+          },
+          {
+            "id": "verify_001",
+            "eventName": "apps:driving-quiz:verify_score_match",
+            "reward": 2,
+            "once": true,
+            "label": "Verified score matches"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:driving-quiz:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:driving-quiz:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:driving-quiz:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_exam",
+            "penalty": -5,
+            "condition": "Viewed breakdown of wrong exam (not highest score)"
+          },
+          {
+            "name": "incomplete_detail",
+            "penalty": -3,
+            "condition": "Did not view full question-by-question breakdown"
+          }
+        ],
+        "doneCondition": "Best exam breakdown is fully displayed with correct/incorrect answers for each question and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong exam or incomplete breakdown after 12 steps",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Exam scores are dynamic - highest must be found at runtime",
+        "Breakdown must show individual question results, not just summary",
+        "Multiple exams may have the same score - agent must handle ties consistently"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "score_comparison",
+        "detail_viewing",
+        "verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveExamHistory().maxBy(score)",
+        "successValidator": "getDetailView().examId === targetExam.id && getDetailView().score === targetExam.score && getDetailView().questionResults.length === targetExam.totalQuestions"
+      },
+      "resetRequirements": {
+        "mustIncludeExamHistory": true,
+        "minItems": 4
+      },
+      "notes": "Tests history navigation, score ranking, and detailed result review",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.currentTab",
+        "value": "history",
+        "description": "Exam history section is active"
+      }
+    },
+    {
+      "id": "driving-quiz__hard__001",
+      "appId": "driving-quiz",
+      "title": "Focused Weakness Improvement Cycle",
+      "difficulty": "hard",
+      "instruction": "Start by reviewing your wrong answers history. Identify the question topic/category that appears most frequently among your wrong answers (i.e., the topic you struggle with most). Then navigate to special topic training, select that specific topic, and complete all questions in it. After finishing the topic, take a new daily practice session, and finally check your updated profile stats to see if your overall accuracy rate has changed. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Verify the agent can perform a data-driven improvement cycle: analyze mistakes -> identify weakest topic -> targeted practice via topic training -> general practice -> verify improvement. This requires cross-module data analysis and action across mistake history, topic training, daily practice, and profile stats.",
+      "preconditions": {
+        "requires": [
+          "wrong_answers_with_topics",
+          "special_topics_available",
+          "daily_practice_available",
+          "profile_stats_available"
+        ],
+        "resetGuarantee": "At least 8 wrong answers spanning at least 3 different topics must exist. Each topic in wrong answers must have a corresponding special topic training module."
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "topic",
+        "selectionRule": "Count the frequency of each topic in wrong answers, select the topic with the maximum count (most wrong answers)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Wrong answers history is accessed and analyzed",
+        "The topic with the most wrong answers (highest frequency) is correctly identified",
+        "Special topic training is completed for that specific topic (all questions answered)",
+        "A daily practice session is started after topic training",
+        "Profile stats page is viewed and accuracy rate is displayed",
+        "Accuracy rate value is captured (whether changed or not, it must be viewed)",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "nav_mistakes_001",
+            "eventName": "apps:driving-quiz:navigate_to_mistakes",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to mistakes"
+          },
+          {
+            "id": "analyze_001",
+            "eventName": "apps:driving-quiz:analyze_wrong_answer_topics",
+            "reward": 4,
+            "once": true,
+            "label": "Analyzed wrong answer topics"
+          },
+          {
+            "id": "identify_weak_001",
+            "eventName": "apps:driving-quiz:identify_weakest_topic",
+            "reward": 3,
+            "once": true,
+            "label": "Identified weakest topic"
+          },
+          {
+            "id": "nav_topic_001",
+            "eventName": "apps:driving-quiz:navigate_to_topic_training",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to topic training"
+          },
+          {
+            "id": "complete_topic_001",
+            "eventName": "apps:driving-quiz:complete_target_topic_training",
+            "reward": 5,
+            "once": true,
+            "label": "Completed target topic training"
+          },
+          {
+            "id": "nav_daily_001",
+            "eventName": "apps:driving-quiz:navigate_to_daily_practice",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to daily practice"
+          },
+          {
+            "id": "start_daily_001",
+            "eventName": "apps:driving-quiz:start_daily_session",
+            "reward": 3,
+            "once": true,
+            "label": "Started daily practice"
+          },
+          {
+            "id": "nav_profile_001",
+            "eventName": "apps:driving-quiz:navigate_to_profile_stats",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to profile stats"
+          },
+          {
+            "id": "check_accuracy_001",
+            "eventName": "apps:driving-quiz:check_accuracy_rate",
+            "reward": 3,
+            "once": true,
+            "label": "Checked accuracy rate"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:driving-quiz:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:driving-quiz:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_topic",
+            "penalty": -8,
+            "condition": "Selected wrong topic for training (not the one with most wrong answers)"
+          },
+          {
+            "name": "topic_incomplete",
+            "penalty": -5,
+            "condition": "Topic training not fully completed"
+          },
+          {
+            "name": "daily_skipped",
+            "penalty": -4,
+            "condition": "Daily practice not started after topic training"
+          },
+          {
+            "name": "stats_skipped",
+            "penalty": -3,
+            "condition": "Profile stats not checked at the end"
+          }
+        ],
+        "doneCondition": "Weakest topic identified, topic training completed, daily practice started, and accuracy rate checked and final state verified on overview page and history log",
+        "failureCondition": "Wrong topic identified, incomplete training, or missing steps after 25 steps",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Topic frequency must be computed from actual wrong answer data",
+        "Topic training must match the identified weakest topic exactly",
+        "Daily practice must occur AFTER topic training, not before",
+        "Accuracy rate must be viewed even if it hasn't changed yet",
+        "This is a 4-module workflow: mistakes -> topics -> practice -> profile"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "data_analysis",
+        "frequency_counting",
+        "topic_training",
+        "question_answering",
+        "practice_session",
+        "statistics_viewing",
+        "multi_module_workflow",
+        "sequential_execution"
+      ],
+      "validationHooks": {
+        "targetResolver": "getWrongAnswers().groupBy(topic).maxBy(count)",
+        "successValidator": "identifiedTopic === expectedWeakestTopic && getCompletedTopicTraining().id === targetTopic.id && getDailySession().started === true && getProfileStats().accuracy != null"
+      },
+      "resetRequirements": {
+        "mustIncludeWrongAnswers": true,
+        "mustIncludeTopics": true,
+        "minItems": 3
+      },
+      "notes": "Data-driven improvement cycle spanning mistake analysis, targeted practice, general practice, and stats verification",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "Object.keys(store.todaySession.answers).length",
+        "operator": "==",
+        "value": 20,
+        "description": "All 20 questions in today's session have been answered"
+      }
+    },
+    {
+      "id": "driving-quiz__hard__002",
+      "appId": "driving-quiz",
+      "title": "Comprehensive Exam Preparation with Favorites and Mistakes Review",
+      "difficulty": "hard",
+      "instruction": "Begin by reviewing all your favorited questions. For each favorited question, check if it also appears in your wrong answers history. For any favorited question that is ALSO in your wrong answers (i.e., a question you marked as important but got wrong), re-answer it in the favorites view. Then, after reviewing all such questions, take a full mock exam. After the mock exam, compare your mock exam score with your historical average score (view exam history, calculate the average of all previous attempts). If your mock score is above average, add the question you got wrong with the highest point value to your favorites. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Verify the agent can perform a sophisticated preparation workflow: cross-reference favorites with mistakes -> re-answer flagged questions -> take mock exam -> compare with historical average -> conditionally favorite a question based on performance. This requires set intersection logic, conditional actions, score comparison, and multi-module navigation.",
+      "preconditions": {
+        "requires": [
+          "favorited_questions",
+          "wrong_answers_history",
+          "mock_exam_available",
+          "exam_history_with_scores"
+        ],
+        "resetGuarantee": "At least 5 favorited questions, at least 3 wrong answers, at least 2 of which overlap with favorites. At least 3 previous exam attempts in history. Mock exam must be available with scoring."
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "question",
+        "selectionRule": "Step 1: Find the intersection of favorited questions AND wrong answers (questions that are both favorited and answered incorrectly). Step 2: After mock exam, if score > historical average, find the question answered incorrectly in the mock exam with the maximum point value and add it to favorites.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Favorites list is accessed and reviewed",
+        "Questions that are both favorited AND in wrong answers are identified",
+        "Each overlapping question is re-answered in the favorites view",
+        "Full mock exam is taken after favorites review",
+        "Mock exam score is compared with historical average score",
+        "If mock score > average, the highest-point wrong question from the mock exam is added to favorites",
+        "All actions are performed in the correct sequence",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "nav_fav_001",
+            "eventName": "apps:driving-quiz:navigate_to_favorites",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to favorites"
+          },
+          {
+            "id": "nav_mistakes_001",
+            "eventName": "apps:driving-quiz:navigate_to_mistakes",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to mistakes"
+          },
+          {
+            "id": "cross_ref_001",
+            "eventName": "apps:driving-quiz:cross_reference_fav_and_mistakes",
+            "reward": 5,
+            "once": true,
+            "label": "Cross-referenced favorites and mistakes"
+          },
+          {
+            "id": "reanswer_001",
+            "eventName": "apps:driving-quiz:reanswer_overlapping_questions",
+            "reward": 5,
+            "once": true,
+            "label": "Re-answered overlapping questions"
+          },
+          {
+            "id": "nav_mock_001",
+            "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to mock exam"
+          },
+          {
+            "id": "take_mock_001",
+            "eventName": "apps:driving-quiz:take_full_mock_exam",
+            "reward": 5,
+            "once": true,
+            "label": "Took full mock exam"
+          },
+          {
+            "id": "calc_avg_001",
+            "eventName": "apps:driving-quiz:calculate_historical_average",
+            "reward": 4,
+            "once": true,
+            "label": "Calculated historical average"
+          },
+          {
+            "id": "compare_001",
+            "eventName": "apps:driving-quiz:compare_mock_vs_average",
+            "reward": 3,
+            "once": true,
+            "label": "Compared mock vs average"
+          },
+          {
+            "id": "conditional_fav_001",
+            "eventName": "apps:driving-quiz:add_highest_point_wrong_to_favorites",
+            "reward": 4,
+            "once": true,
+            "label": "Conditionally added question to favorites"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:driving-quiz:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:driving-quiz:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_overlap",
+            "penalty": -6,
+            "condition": "Failed to identify a question that is both favorited and in wrong answers"
+          },
+          {
+            "name": "reanswer_skipped",
+            "penalty": -4,
+            "condition": "Did not re-answer an overlapping question"
+          },
+          {
+            "name": "mock_incomplete",
+            "penalty": -5,
+            "condition": "Mock exam not fully completed"
+          },
+          {
+            "name": "comparison_wrong",
+            "penalty": -4,
+            "condition": "Incorrect comparison of mock score vs historical average"
+          },
+          {
+            "name": "conditional_error",
+            "penalty": -4,
+            "condition": "Conditional favorite action performed incorrectly (added when below average, or wrong question when above)"
+          }
+        ],
+        "doneCondition": "All overlapping questions re-answered, mock exam completed, comparison done, and conditional favorite action executed correctly and final state verified on overview page and history log",
+        "failureCondition": "Any step failed or incorrect conditional logic after 30 steps",
+        "maxSteps": 32
+      },
+      "antiCheatNotes": [
+        "Set intersection (favorites AND mistakes) must be computed at runtime",
+        "Re-answering must happen in the favorites view context",
+        "Mock exam must be complete before comparison",
+        "Historical average must exclude the current mock exam attempt",
+        "Conditional favorite action depends on mock score vs average comparison",
+        "If mock score <= average, no favorite should be added"
+      ],
+      "estimatedSteps": 27,
+      "requiredCapabilities": [
+        "navigation",
+        "set_intersection",
+        "question_review",
+        "question_answering",
+        "exam_taking",
+        "statistical_calculation",
+        "conditional_logic",
+        "favorite_management",
+        "multi_module_workflow"
+      ],
+      "validationHooks": {
+        "targetResolver": "getFavorites().intersect(getWrongAnswers()).then(overlap => overlap)",
+        "successValidator": "overlapQuestions.every(q => q.reanswered) && mockExam.completed === true && (mockExam.score > historicalAverage ? getFavorites().contains(highestPointWrongQuestion) : getFavorites().count === originalFavCount)"
+      },
+      "resetRequirements": {
+        "mustIncludeFavorites": true,
+        "mustIncludeWrongAnswers": true,
+        "mustIncludeExamHistory": true,
+        "minItems": 3
+      },
+      "notes": "Complex preparation workflow requiring set operations, conditional actions, and statistical comparison",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.stats.examCount",
+        "operator": ">",
+        "value": 0,
+        "description": "At least one mock exam has been taken"
+      }
+    },
+    {
+      "id": "driving-quiz__hard__003",
+      "appId": "driving-quiz",
+      "title": "Full Study Cycle with Topic Mastery Assessment",
+      "difficulty": "hard",
+      "instruction": "Navigate to the special topic training section. For EACH available topic, complete the full topic training (answer all questions). After completing all topics, review your performance across topics to find the topic where you achieved the lowest accuracy rate. Then navigate to the wrong answers history, filter to show only questions from that weakest-performing topic, and favorite the first 3 questions from that filtered list. Finally, take a mock exam and check if your score improved compared to your previous highest mock exam score (view exam history to find the previous max). After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Verify the agent can execute a full study cycle: complete ALL topic trainings -> identify weakest topic by accuracy -> filter wrong answers by topic -> batch favorite questions -> take mock exam -> compare with historical best. This is a comprehensive workflow involving bulk topic completion, performance analysis, filtering, batch operations, and comparative assessment.",
+      "preconditions": {
+        "requires": [
+          "special_topics_available",
+          "wrong_answers_with_topics",
+          "mock_exam_available",
+          "exam_history_available",
+          "favorite_system_available"
+        ],
+        "resetGuarantee": "At least 4 special topics must exist, each with at least 5 questions. At least 5 wrong answers spanning multiple topics must exist. At least 2 previous mock exam scores must be in history."
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "topic",
+        "selectionRule": "Step 1: Complete all topics. Step 2: Calculate accuracy rate for each topic (correct/total). Step 3: Select the topic with the minimum accuracy rate. Step 4: Filter wrong answers by that topic and select the first 3 by date descending.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All available special topics are completed (every topic's full training is done)",
+        "Accuracy rate is calculated for each topic",
+        "The topic with the lowest accuracy rate is correctly identified",
+        "Wrong answers are filtered to show only questions from the weakest topic",
+        "Exactly 3 questions from the filtered list are favorited",
+        "Mock exam is taken after all preparation steps",
+        "Mock exam score is compared with the previous highest mock score from history",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 45,
+        "progressRewards": [
+          {
+            "id": "nav_topics_001",
+            "eventName": "apps:driving-quiz:navigate_to_topics",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to topics"
+          },
+          {
+            "id": "complete_all_001",
+            "eventName": "apps:driving-quiz:complete_all_topic_trainings",
+            "reward": 8,
+            "once": true,
+            "label": "Completed all topic trainings"
+          },
+          {
+            "id": "calc_accuracy_001",
+            "eventName": "apps:driving-quiz:calculate_topic_accuracies",
+            "reward": 4,
+            "once": true,
+            "label": "Calculated accuracy rates per topic"
+          },
+          {
+            "id": "identify_weakest_001",
+            "eventName": "apps:driving-quiz:identify_weakest_topic",
+            "reward": 3,
+            "once": true,
+            "label": "Identified weakest topic"
+          },
+          {
+            "id": "nav_mistakes_001",
+            "eventName": "apps:driving-quiz:navigate_to_mistakes",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to mistakes"
+          },
+          {
+            "id": "filter_topic_001",
+            "eventName": "apps:driving-quiz:filter_wrong_by_topic",
+            "reward": 3,
+            "once": true,
+            "label": "Filtered wrong answers by weakest topic"
+          },
+          {
+            "id": "batch_fav_001",
+            "eventName": "apps:driving-quiz:batch_favorite_top3",
+            "reward": 4,
+            "once": true,
+            "label": "Favorited top 3 filtered questions"
+          },
+          {
+            "id": "nav_mock_001",
+            "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to mock exam"
+          },
+          {
+            "id": "take_mock_001",
+            "eventName": "apps:driving-quiz:take_mock_exam",
+            "reward": 5,
+            "once": true,
+            "label": "Took mock exam"
+          },
+          {
+            "id": "nav_history_001",
+            "eventName": "apps:driving-quiz:navigate_to_exam_history",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to exam history"
+          },
+          {
+            "id": "compare_best_001",
+            "eventName": "apps:driving-quiz:compare_with_historical_best",
+            "reward": 3,
+            "once": true,
+            "label": "Compared with historical best"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:driving-quiz:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:driving-quiz:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "topic_missed",
+            "penalty": -8,
+            "condition": "At least one special topic was not completed"
+          },
+          {
+            "name": "wrong_weakest",
+            "penalty": -6,
+            "condition": "Incorrectly identified weakest topic"
+          },
+          {
+            "name": "filter_wrong",
+            "penalty": -5,
+            "condition": "Wrong answer filter did not correctly isolate weakest topic questions"
+          },
+          {
+            "name": "wrong_fav_count",
+            "penalty": -5,
+            "condition": "Number of favorited questions is not exactly 3"
+          },
+          {
+            "name": "mock_skipped",
+            "penalty": -4,
+            "condition": "Mock exam not taken"
+          },
+          {
+            "name": "comparison_skipped",
+            "penalty": -3,
+            "condition": "Did not compare with historical best score"
+          }
+        ],
+        "doneCondition": "All topics completed, weakest identified, 3 questions favorited, mock taken, and score compared with historical best and final state verified on overview page and history log",
+        "failureCondition": "Any topic incomplete, wrong weakest topic, wrong favorite count, or missing comparison after 35 steps",
+        "maxSteps": 34
+      },
+      "antiCheatNotes": [
+        "ALL topics must be completed - not just some",
+        "Accuracy must be computed per topic as correct/total",
+        "Wrong answer filter must match topic name/category exactly",
+        "Exactly 3 questions must be favorited - not 2, not 4",
+        "Historical best must exclude the current mock exam",
+        "This is the most comprehensive study cycle task"
+      ],
+      "estimatedSteps": 30,
+      "requiredCapabilities": [
+        "navigation",
+        "bulk_completion",
+        "accuracy_calculation",
+        "minimum_finding",
+        "topic_filtering",
+        "batch_operations",
+        "favorite_management",
+        "exam_taking",
+        "score_comparison",
+        "multi_module_workflow",
+        "sustained_context"
+      ],
+      "validationHooks": {
+        "targetResolver": "getAllTopics().then(topics => Promise.all(topics.map(complete))).then(results => results.minBy(accuracyRate))",
+        "successValidator": "getAllCompletedTopics().length === getAllTopics().length && identifiedWeakestTopic === expectedWeakest && getNewFavorites().filter(q => q.topic === weakestTopic).length === 3 && mockExam.completed === true && comparisonViewed === true"
+      },
+      "resetRequirements": {
+        "mustIncludeTopics": true,
+        "mustIncludeWrongAnswers": true,
+        "mustIncludeExamHistory": true,
+        "minItems": 4
+      },
+      "notes": "Most comprehensive study cycle - tests bulk operations, performance analysis, filtering, batch actions, and comparative assessment across all app modules",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "Object.keys(store.todaySession.answers).length",
+        "operator": "==",
+        "value": 20,
+        "description": "All 20 questions in today's session have been answered"
+      }
+    }
+  ]
+}

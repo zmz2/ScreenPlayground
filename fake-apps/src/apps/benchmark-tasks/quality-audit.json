@@ -1,0 +1,1446 @@
+{
+  "appId": "quality-audit",
+  "appName": "QualityAudit",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "quality-audit__easy__001",
+      "appId": "quality-audit",
+      "title": "View Latest Inspection Record",
+      "difficulty": "easy",
+      "instruction": "Navigate to the inspection list and open the most recent inspection record by sorting records by date in descending order and selecting the top one. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can navigate to the inspection list, apply date sorting, and open a specific record detail view.",
+      "preconditions": {
+        "requires": [
+          "inspection_records_exist"
+        ],
+        "resetGuarantee": "At least 3 inspection records exist in the system"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inspection_record",
+        "selectionRule": "Sort by inspection_date descending, select first record",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Inspection detail page is displayed",
+        "Record date matches the most recent inspection date",
+        "Record details are fully loaded",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_inspection_list",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to inspection list"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:sort_records_by_date",
+            "reward": 20,
+            "once": true,
+            "label": "Sort records by date"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:open_inspection_detail",
+            "reward": 30,
+            "once": true,
+            "label": "Open inspection detail"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:quality-audit:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:quality-audit:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_record",
+            "penalty": -30,
+            "condition": "Opened record is not the most recent one"
+          }
+        ],
+        "doneCondition": "Most recent inspection record detail page is fully displayed and result verified in detail view and list view",
+        "failureCondition": "Cannot find inspection list or no records available after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Agent must use sorting mechanism, not assume fixed position",
+        "Target record changes dynamically based on data"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "record_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get most recent inspection record ID from inspection list API",
+        "successValidator": "Verify current page URL contains target record ID"
+      },
+      "resetRequirements": {
+        "mustIncludeInspectionRecords": true,
+        "minItems": 3
+      },
+      "notes": "Tests basic navigation and sorting capability in inspection module",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "quality-audit__easy__002",
+      "appId": "quality-audit",
+      "title": "View Non-Conformance Item Details",
+      "difficulty": "easy",
+      "instruction": "Find the non-conformance item with the highest severity level from the non-conformance list and view its full details. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can identify and filter by severity, then access detailed non-conformance information.",
+      "preconditions": {
+        "requires": [
+          "non_conformance_items_exist"
+        ],
+        "resetGuarantee": "At least 5 non-conformance items with varying severity levels exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "non_conformance_item",
+        "selectionRule": "Filter by severity, select item with maximum severity level (Critical > Major > Minor)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Non-conformance detail page is opened",
+        "Severity level of opened item is the highest among all items",
+        "Full description and evidence are visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_non_conformance",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to non-conformance list"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:identify_highest_severity",
+            "reward": 30,
+            "once": true,
+            "label": "Identify highest severity item"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:open_nc_detail",
+            "reward": 25,
+            "once": true,
+            "label": "Open non-conformance detail"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:quality-audit:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:quality-audit:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_severity",
+            "penalty": -25,
+            "condition": "Selected item does not have the highest severity"
+          }
+        ],
+        "doneCondition": "Highest severity non-conformance item detail page is fully displayed and result verified in detail view and list view",
+        "failureCondition": "No non-conformance items found or navigation fails after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Agent must compare severity levels across all items",
+        "Cannot rely on fixed item IDs or names"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "data_comparison",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Query all non-conformance items and return ID of highest severity item",
+        "successValidator": "Verify opened item's severity equals max severity in dataset"
+      },
+      "resetRequirements": {
+        "mustIncludeNonConformanceItems": true,
+        "minItems": 5
+      },
+      "notes": "Tests filtering and data comparison abilities",
+      "finalCheck": {
+        "type": "field_comparison",
+        "store": "quality-audit",
+        "field": "inspectionStats.total",
+        "operator": ">",
+        "value": 0
+      }
+    },
+    {
+      "id": "quality-audit__easy__003",
+      "appId": "quality-audit",
+      "title": "Check Rectification Progress Summary",
+      "difficulty": "easy",
+      "instruction": "Navigate to the rectification progress dashboard and identify the rectification task with the lowest completion percentage that is still in progress. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can access the rectification dashboard and identify tasks requiring attention based on completion status.",
+      "preconditions": {
+        "requires": [
+          "rectification_tasks_exist"
+        ],
+        "resetGuarantee": "At least 4 rectification tasks with varying completion percentages exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "rectification_task",
+        "selectionRule": "Filter tasks with status 'in_progress', select task with minimum completion percentage",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Rectification progress dashboard is displayed",
+        "Task with lowest completion percentage is identified",
+        "Task details are visible on screen",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_rectification",
+            "reward": 25,
+            "once": true,
+            "label": "Navigate to rectification dashboard"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:filter_in_progress_tasks",
+            "reward": 20,
+            "once": true,
+            "label": "Filter in-progress tasks"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:identify_lowest_completion",
+            "reward": 30,
+            "once": true,
+            "label": "Identify lowest completion task"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:quality-audit:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:quality-audit:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task",
+            "penalty": -25,
+            "condition": "Selected task is not the one with lowest completion percentage"
+          }
+        ],
+        "doneCondition": "Lowest completion percentage task is identified and displayed and result verified in detail view and list view",
+        "failureCondition": "Cannot access rectification dashboard or no in-progress tasks exist",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must filter by status before comparing percentages",
+        "Target changes based on current task states"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "data_analysis"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get all in-progress rectification tasks and return ID of task with min completion",
+        "successValidator": "Verify selected task ID matches target resolver result"
+      },
+      "resetRequirements": {
+        "mustIncludeRectificationTasks": true,
+        "minItems": 4
+      },
+      "notes": "Tests ability to analyze task status and prioritize work",
+      "finalCheck": {
+        "type": "field_equals",
+        "store": "quality-audit",
+        "field": "evidenceFilters.type",
+        "value": "image"
+      }
+    },
+    {
+      "id": "quality-audit__medium__001",
+      "appId": "quality-audit",
+      "title": "Create New Inspection Record with Findings",
+      "difficulty": "medium",
+      "instruction": "Create a new inspection record by selecting the inspection type 'Routine Check', fill in all required fields including inspection location, date, inspector name, and add at least two findings with descriptions. Submit the completed record. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Verify the agent can complete a multi-step form creation process with multiple data entries and submissions.",
+      "preconditions": {
+        "requires": [
+          "inspection_types_available",
+          "form_template_exists"
+        ],
+        "resetGuarantee": "Inspection form template is available with all required fields"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inspection_form",
+        "selectionRule": "Select inspection type 'Routine Check' from available types, generate random but valid location and inspector name",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "New inspection record is created successfully",
+        "Record contains correct inspection type 'Routine Check'",
+        "At least two findings are attached to the record",
+        "Submission confirmation is displayed",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_create_inspection",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to create inspection"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:select_inspection_type",
+            "reward": 20,
+            "once": true,
+            "label": "Select inspection type"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:fill_location_field",
+            "reward": 15,
+            "once": true,
+            "label": "Fill location field"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:quality-audit:fill_date_field",
+            "reward": 10,
+            "once": true,
+            "label": "Fill date field"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:quality-audit:fill_inspector_name",
+            "reward": 10,
+            "once": true,
+            "label": "Fill inspector name"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:quality-audit:add_first_finding",
+            "reward": 20,
+            "once": true,
+            "label": "Add first finding"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:quality-audit:add_second_finding",
+            "reward": 20,
+            "once": true,
+            "label": "Add second finding"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:quality-audit:submit_inspection_record",
+            "reward": 30,
+            "once": true,
+            "label": "Submit inspection record"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:quality-audit:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:quality-audit:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:quality-audit:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_required_field",
+            "penalty": -20,
+            "condition": "Any required field is left empty"
+          },
+          {
+            "name": "insufficient_findings",
+            "penalty": -30,
+            "condition": "Less than two findings added"
+          },
+          {
+            "name": "wrong_type",
+            "penalty": -25,
+            "condition": "Wrong inspection type selected"
+          }
+        ],
+        "doneCondition": "Inspection record is successfully submitted with confirmation and changes verified in detail view, overview, and history log",
+        "failureCondition": "Form submission fails or validation errors persist after 3 correction attempts",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Agent must fill all required fields, cannot skip any",
+        "Findings must have meaningful descriptions, not placeholder text"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "multi_entry",
+        "submission"
+      ],
+      "validationHooks": {
+        "targetResolver": "N/A - creation task",
+        "successValidator": "Query created record and verify type, findings count, and all fields populated"
+      },
+      "resetRequirements": {
+        "mustIncludeFormTemplate": true,
+        "minItems": 1
+      },
+      "notes": "Tests form creation with multiple entries - common workflow",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "inspections.length",
+        "value": 0,
+        "description": "An inspection was created"
+      }
+    },
+    {
+      "id": "quality-audit__medium__002",
+      "appId": "quality-audit",
+      "title": "Submit Rectification Evidence for Overdue Item",
+      "difficulty": "medium",
+      "instruction": "Find the oldest overdue rectification item from the rectification list, open its detail page, upload evidence by selecting an image from the evidence center, add a completion note, and mark the item as completed. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Verify the agent can identify overdue items, navigate evidence center, and complete the rectification workflow.",
+      "preconditions": {
+        "requires": [
+          "overdue_rectification_items_exist",
+          "evidence_images_available"
+        ],
+        "resetGuarantee": "At least 2 overdue rectification items exist with available evidence images"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "overdue_rectification_item",
+        "selectionRule": "Filter items with status 'overdue', select item with earliest due_date (minimum date)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Correct overdue item is selected (oldest by due date)",
+        "Evidence is successfully uploaded",
+        "Completion note is added",
+        "Item status changes to 'completed'",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_rectification_list",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to rectification list"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:filter_overdue_items",
+            "reward": 20,
+            "once": true,
+            "label": "Filter overdue items"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:select_oldest_overdue",
+            "reward": 20,
+            "once": true,
+            "label": "Select oldest overdue item"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:quality-audit:open_evidence_center",
+            "reward": 15,
+            "once": true,
+            "label": "Open evidence center"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:quality-audit:upload_evidence",
+            "reward": 25,
+            "once": true,
+            "label": "Upload evidence"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:quality-audit:add_completion_note",
+            "reward": 20,
+            "once": true,
+            "label": "Add completion note"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:quality-audit:mark_as_completed",
+            "reward": 25,
+            "once": true,
+            "label": "Mark as completed"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:quality-audit:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:quality-audit:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:quality-audit:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_item",
+            "penalty": -30,
+            "condition": "Selected item is not the oldest overdue"
+          },
+          {
+            "name": "missing_evidence",
+            "penalty": -20,
+            "condition": "No evidence uploaded"
+          },
+          {
+            "name": "missing_note",
+            "penalty": -15,
+            "condition": "No completion note added"
+          }
+        ],
+        "doneCondition": "Rectification item is marked as completed with evidence and note and changes verified in detail view, overview, and history log",
+        "failureCondition": "Cannot find overdue items or evidence upload fails after 3 attempts",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Must correctly identify oldest overdue by comparing due dates",
+        "Evidence must come from evidence center, not arbitrary upload"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "evidence_upload",
+        "form_completion"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get all overdue items and return ID of item with minimum due_date",
+        "successValidator": "Verify target item status changed to completed with evidence attached"
+      },
+      "resetRequirements": {
+        "mustIncludeOverdueRectifications": true,
+        "mustIncludeEvidenceImages": true,
+        "minItems": 2
+      },
+      "notes": "Tests complete rectification workflow with evidence handling",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "selectedRectificationId"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "actionFeed.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Rectification selected and actions performed"
+      }
+    },
+    {
+      "id": "quality-audit__medium__003",
+      "appId": "quality-audit",
+      "title": "View Release Judgment for Completed Inspections",
+      "difficulty": "medium",
+      "instruction": "Navigate to the release/clearance judgment section, find the most recently completed inspection that has a release judgment, and review the judgment details including the decision, reason, and authorized signatory. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Verify the agent can access release judgments and extract key decision information from inspection records.",
+      "preconditions": {
+        "requires": [
+          "completed_inspections_with_judgments_exist"
+        ],
+        "resetGuarantee": "At least 3 completed inspections with release judgments exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "release_judgment",
+        "selectionRule": "Filter completed inspections with judgments, select by most recent completion_date (max date)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Release judgment section is accessed",
+        "Most recent completed inspection with judgment is identified",
+        "Decision, reason, and signatory information are all visible",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_release_judgment",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to release judgment"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:filter_completed_with_judgment",
+            "reward": 25,
+            "once": true,
+            "label": "Filter completed inspections with judgment"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:select_most_recent",
+            "reward": 25,
+            "once": true,
+            "label": "Select most recent inspection"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:quality-audit:extract_judgment_details",
+            "reward": 30,
+            "once": true,
+            "label": "Extract judgment details"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:quality-audit:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:quality-audit:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:quality-audit:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_inspection",
+            "penalty": -25,
+            "condition": "Selected inspection is not the most recent"
+          },
+          {
+            "name": "incomplete_review",
+            "penalty": -20,
+            "condition": "Not all judgment details reviewed"
+          }
+        ],
+        "doneCondition": "Full judgment details of most recent completed inspection are displayed and changes verified in detail view, overview, and history log",
+        "failureCondition": "No completed inspections with judgments found",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Must verify inspection has a judgment before selecting",
+        "Target is determined by completion date, not creation date"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "data_extraction",
+        "detail_review"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get completed inspections with judgments and return ID of most recent by completion_date",
+        "successValidator": "Verify current page shows target inspection's judgment details"
+      },
+      "resetRequirements": {
+        "mustIncludeCompletedInspectionsWithJudgments": true,
+        "minItems": 3
+      },
+      "notes": "Tests ability to review completed inspection outcomes",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "releaseJudgmentViewed"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "actionFeed.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Release judgment viewed and actions performed"
+      }
+    },
+    {
+      "id": "quality-audit__medium__004",
+      "appId": "quality-audit",
+      "title": "Search and Review Audit Trail for Specific Record",
+      "difficulty": "medium",
+      "instruction": "Search for an inspection record by its unique inspection code in the audit tracking system, then review the complete audit trail showing all modifications, who made them, and timestamps. Navigate through the audit log to find the entry with the most recent modification. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Verify the agent can search by specific identifiers and navigate audit logs to find recent changes.",
+      "preconditions": {
+        "requires": [
+          "inspection_records_with_audit_trails_exist"
+        ],
+        "resetGuarantee": "At least 3 inspection records with audit trails (multiple log entries each) exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "inspection_audit_trail",
+        "selectionRule": "Get all inspection records with audit trails, select one by taking the record whose inspection_code appears second when sorted alphabetically",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Correct inspection record is found by search",
+        "Audit trail is displayed",
+        "Most recent modification entry is identified and visible",
+        "All audit trail entries are navigable",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_audit_tracking",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to audit tracking"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:search_by_inspection_code",
+            "reward": 25,
+            "once": true,
+            "label": "Search by inspection code"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:open_audit_trail",
+            "reward": 20,
+            "once": true,
+            "label": "Open audit trail"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:quality-audit:navigate_audit_log",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate through audit log"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:quality-audit:find_most_recent_modification",
+            "reward": 30,
+            "once": true,
+            "label": "Find most recent modification"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:quality-audit:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:quality-audit:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:quality-audit:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_record",
+            "penalty": -30,
+            "condition": "Searched record does not match target"
+          },
+          {
+            "name": "missed_recent_entry",
+            "penalty": -20,
+            "condition": "Most recent modification entry not found"
+          }
+        ],
+        "doneCondition": "Most recent audit trail modification entry is displayed for target record and changes verified in detail view, overview, and history log",
+        "failureCondition": "Record not found or audit trail inaccessible after 3 attempts",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Search must use the exact inspection code",
+        "Audit trail entries must be sorted by timestamp to find most recent"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "search",
+        "navigation",
+        "log_review",
+        "timestamp_comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get inspection records sorted by code alphabetically, return second record's ID",
+        "successValidator": "Verify current audit trail belongs to target record and most recent entry is visible"
+      },
+      "resetRequirements": {
+        "mustIncludeInspectionRecordsWithAuditTrails": true,
+        "minItems": 3
+      },
+      "notes": "Tests search and audit log navigation capabilities",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "searchKeyword"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "actionFeed.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Search performed and actions taken"
+      }
+    },
+    {
+      "id": "quality-audit__hard__001",
+      "appId": "quality-audit",
+      "title": "Complete Full Audit Cycle: Create Inspection, Log NC, Track Rectification, Verify Closure",
+      "difficulty": "hard",
+      "instruction": "Execute a complete quality audit workflow: (1) Create a new inspection record with type 'Comprehensive Audit' and at least three findings; (2) For the finding with the highest severity, create a non-conformance (NC) record with detailed description and assign it to a responsible person; (3) Navigate to the rectification module and monitor the assigned NC's status; (4) Once the NC status shows 'rectification_submitted', review the submitted evidence and mark it as verified; (5) Return to the original inspection record and update its overall status to 'closed' with a closure summary. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Verify the agent can execute a complex multi-module workflow spanning inspection creation, non-conformance handling, rectification tracking, and closure verification.",
+      "preconditions": {
+        "requires": [
+          "inspection_templates_available",
+          "nc_creation_enabled",
+          "rectification_workflow_active"
+        ],
+        "resetGuarantee": "All modules are functional with proper permissions for full audit cycle"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "audit_cycle",
+        "selectionRule": "Create new inspection, generate findings with varying severities, the NC created must use the finding with maximum severity",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Inspection record is created with type 'Comprehensive Audit'",
+        "At least three findings exist in the inspection",
+        "NC record is created for highest severity finding",
+        "NC is assigned to a responsible person",
+        "Evidence is reviewed and verified in rectification module",
+        "Original inspection status is updated to 'closed'",
+        "Closure summary is attached",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 300,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:create_inspection_record",
+            "reward": 30,
+            "once": true,
+            "label": "Create inspection record"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:add_three_findings",
+            "reward": 30,
+            "once": true,
+            "label": "Add three findings"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:identify_highest_severity_finding",
+            "reward": 20,
+            "once": true,
+            "label": "Identify highest severity finding"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:quality-audit:create_nc_record",
+            "reward": 35,
+            "once": true,
+            "label": "Create NC record"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:quality-audit:assign_responsible_person",
+            "reward": 15,
+            "once": true,
+            "label": "Assign responsible person"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:quality-audit:monitor_nc_status",
+            "reward": 20,
+            "once": true,
+            "label": "Monitor NC status"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:quality-audit:review_rectification_evidence",
+            "reward": 30,
+            "once": true,
+            "label": "Review rectification evidence"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:quality-audit:verify_nc",
+            "reward": 25,
+            "once": true,
+            "label": "Verify NC"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:quality-audit:update_inspection_to_closed",
+            "reward": 40,
+            "once": true,
+            "label": "Update inspection to closed"
+          },
+          {
+            "id": "pr10",
+            "eventName": "apps:quality-audit:add_closure_summary",
+            "reward": 30,
+            "once": true,
+            "label": "Add closure summary"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:quality-audit:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:quality-audit:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_severity_nc",
+            "penalty": -30,
+            "condition": "NC created for non-highest severity finding"
+          },
+          {
+            "name": "missing_evidence_review",
+            "penalty": -25,
+            "condition": "Evidence not reviewed before verification"
+          },
+          {
+            "name": "incomplete_closure",
+            "penalty": -35,
+            "condition": "Inspection closed without summary"
+          },
+          {
+            "name": "wrong_inspection_type",
+            "penalty": -25,
+            "condition": "Wrong inspection type used"
+          }
+        ],
+        "doneCondition": "Full audit cycle completed: inspection created, NC handled, rectification verified, inspection closed and final state verified on overview page and history log",
+        "failureCondition": "Any module becomes inaccessible or workflow cannot proceed after 5 attempts at any step",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Must correctly identify highest severity finding across all findings",
+        "Cannot skip any step in the workflow chain",
+        "Evidence must be genuinely reviewed, not just clicked through"
+      ],
+      "estimatedSteps": 24,
+      "requiredCapabilities": [
+        "multi_module_navigation",
+        "form_filling",
+        "data_comparison",
+        "status_tracking",
+        "workflow_completion"
+      ],
+      "validationHooks": {
+        "targetResolver": "N/A - creation and workflow task",
+        "successValidator": "Verify inspection exists with correct type, 3+ findings, NC for highest severity, verified status, and closed with summary"
+      },
+      "resetRequirements": {
+        "mustIncludeInspectionTemplates": true,
+        "mustIncludeNCWorkflow": true,
+        "mustIncludeRectificationModule": true,
+        "minItems": 1
+      },
+      "notes": "End-to-end audit workflow - the most critical quality management process",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "quality-audit",
+            "field": "nonconformities.length",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_contains",
+            "store": "quality-audit",
+            "field": "selectedNc.severity",
+            "value": "Major"
+          }
+        ]
+      }
+    },
+    {
+      "id": "quality-audit__hard__002",
+      "appId": "quality-audit",
+      "title": "Generate Comprehensive Audit Report Across Multiple Inspections",
+      "difficulty": "hard",
+      "instruction": "Navigate to the report generation module and create a comprehensive audit report that covers all inspections conducted in the current month. The report must include: (1) Summary statistics showing total inspections, pass rate, and average severity score; (2) A detailed section listing all non-conformance items grouped by severity level, sorted by date within each group; (3) Rectification status overview showing completion rates by responsible department; (4) Export the report in the available format and verify the exported file contains all sections. Navigate through the report preview to confirm all data is accurate. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Verify the agent can aggregate data across multiple records, generate structured reports with multiple sections, and validate export quality.",
+      "preconditions": {
+        "requires": [
+          "multiple_inspections_in_current_month",
+          "report_generation_module_available",
+          "export_functionality_enabled"
+        ],
+        "resetGuarantee": "At least 5 inspections exist in current month with varied NC items and rectification statuses"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "monthly_audit_report",
+        "selectionRule": "Report must dynamically include all inspections from current month - date range calculated at runtime",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Report covers all inspections from current month",
+        "Summary statistics are calculated correctly (total, pass rate, avg severity)",
+        "NC items are grouped by severity and sorted by date within groups",
+        "Rectification completion rates by department are accurate",
+        "Report is exported successfully",
+        "Exported file contains all required sections",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 350,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_report_module",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to report module"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:set_date_range_current_month",
+            "reward": 20,
+            "once": true,
+            "label": "Set date range to current month"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:generate_summary_statistics",
+            "reward": 40,
+            "once": true,
+            "label": "Generate summary statistics"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:quality-audit:create_nc_grouping_section",
+            "reward": 50,
+            "once": true,
+            "label": "Create NC grouping section"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:quality-audit:add_rectification_overview",
+            "reward": 45,
+            "once": true,
+            "label": "Add rectification overview"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:quality-audit:export_report",
+            "reward": 30,
+            "once": true,
+            "label": "Export report"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:quality-audit:verify_exported_content",
+            "reward": 50,
+            "once": true,
+            "label": "Verify exported content"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:quality-audit:preview_report_completeness",
+            "reward": 35,
+            "once": true,
+            "label": "Preview report completeness"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:quality-audit:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:quality-audit:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incorrect_statistics",
+            "penalty": -40,
+            "condition": "Summary statistics do not match actual data"
+          },
+          {
+            "name": "missing_nc_grouping",
+            "penalty": -35,
+            "condition": "NC items not properly grouped by severity"
+          },
+          {
+            "name": "incomplete_export",
+            "penalty": -30,
+            "condition": "Exported file missing sections"
+          },
+          {
+            "name": "wrong_date_range",
+            "penalty": -35,
+            "condition": "Report includes inspections outside current month"
+          }
+        ],
+        "doneCondition": "Complete audit report generated, exported, and verified with all sections present and accurate and final state verified on overview page and history log",
+        "failureCondition": "Report generation fails or export corrupted after 3 attempts",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Statistics must be calculated from actual data, not hardcoded",
+        "Date range must be dynamically determined based on current date",
+        "Export verification requires checking file contents, not just confirming export action"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "report_generation",
+        "data_aggregation",
+        "sorting",
+        "export",
+        "validation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected statistics from current month inspections for comparison",
+        "successValidator": "Compare report data against actual database values for accuracy"
+      },
+      "resetRequirements": {
+        "mustIncludeMultipleCurrentMonthInspections": true,
+        "mustIncludeReportModule": true,
+        "mustIncludeExportFunctionality": true,
+        "minItems": 5
+      },
+      "notes": "Complex reporting task requiring data aggregation and validation",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "store": "quality-audit",
+            "field": "selectedNc.status",
+            "value": "Pending Verification"
+          },
+          {
+            "type": "field_comparison",
+            "store": "quality-audit",
+            "field": "selectedCorrectiveAction.tasks.length",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "quality-audit__hard__003",
+      "appId": "quality-audit",
+      "title": "Cross-Reference Audit Trail with Evidence Center and Resolve Discrepancies",
+      "difficulty": "hard",
+      "instruction": "Perform a comprehensive evidence integrity audit: (1) Navigate to the evidence center and list all evidence files; (2) For each evidence file, cross-reference with the audit trail to verify that the file is properly linked to an inspection record; (3) Identify any orphaned evidence files that are not linked to any inspection; (4) For the inspection record with the most evidence attachments, review all linked evidence and verify each file is accessible and not corrupted; (5) Generate a discrepancy report listing all orphaned files and any inaccessible evidence; (6) For each orphaned file, attempt to link it to the correct inspection by searching audit trail entries that mention the file's metadata (filename, upload date, uploader). After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Verify the agent can perform complex cross-module data integrity checks, identify discrepancies, and attempt resolution through metadata analysis.",
+      "preconditions": {
+        "requires": [
+          "evidence_files_exist",
+          "audit_trails_populated",
+          "some_orphaned_evidence_exists"
+        ],
+        "resetGuarantee": "At least 10 evidence files exist, including 2-3 orphaned files not linked to any inspection"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "evidence_integrity_audit",
+        "selectionRule": "Target inspection is the one with maximum evidence attachment count; orphaned files are those with no inspection link",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All evidence files in evidence center are enumerated",
+        "Cross-referencing with audit trail is performed for each file",
+        "Orphaned evidence files are correctly identified",
+        "Inspection with most evidence attachments is identified",
+        "All evidence for target inspection is verified as accessible",
+        "Discrepancy report is generated with orphaned and inaccessible files",
+        "Orphaned files are attempted to be linked via metadata search",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 400,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:quality-audit:navigate_to_evidence_center",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to evidence center"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:quality-audit:list_all_evidence_files",
+            "reward": 20,
+            "once": true,
+            "label": "List all evidence files"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:quality-audit:cross_reference_audit_trail",
+            "reward": 40,
+            "once": true,
+            "label": "Cross-reference with audit trail"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:quality-audit:identify_orphaned_evidence",
+            "reward": 45,
+            "once": true,
+            "label": "Identify orphaned evidence"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:quality-audit:find_inspection_max_evidence",
+            "reward": 35,
+            "once": true,
+            "label": "Find inspection with most evidence"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:quality-audit:verify_evidence_accessibility",
+            "reward": 40,
+            "once": true,
+            "label": "Verify evidence accessibility"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:quality-audit:generate_discrepancy_report",
+            "reward": 50,
+            "once": true,
+            "label": "Generate discrepancy report"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:quality-audit:attempt_orphaned_file_linking",
+            "reward": 55,
+            "once": true,
+            "label": "Attempt orphaned file linking"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:quality-audit:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:quality-audit:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_orphaned_file",
+            "penalty": -30,
+            "condition": "Orphaned evidence file not identified"
+          },
+          {
+            "name": "wrong_target_inspection",
+            "penalty": -35,
+            "condition": "Wrong inspection identified as having most evidence"
+          },
+          {
+            "name": "incomplete_verification",
+            "penalty": -25,
+            "condition": "Not all evidence files verified for accessibility"
+          },
+          {
+            "name": "missing_discrepancy_report",
+            "penalty": -40,
+            "condition": "Discrepancy report not generated"
+          }
+        ],
+        "doneCondition": "Evidence integrity audit completed with discrepancy report and orphaned file linking attempts and final state verified on overview page and history log",
+        "failureCondition": "Evidence center inaccessible or cross-referencing fails after 5 attempts",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Must check every evidence file, cannot skip any",
+        "Orphaned file identification requires actual audit trail lookup",
+        "Metadata-based linking must use actual file metadata, not guesswork"
+      ],
+      "estimatedSteps": 24,
+      "requiredCapabilities": [
+        "cross_module_navigation",
+        "data_integrity_check",
+        "metadata_analysis",
+        "report_generation",
+        "search"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate evidence attachment counts per inspection and identify orphaned files from database",
+        "successValidator": "Verify discrepancy report accuracy against known orphaned files and target inspection evidence count"
+      },
+      "resetRequirements": {
+        "mustIncludeEvidenceFiles": true,
+        "mustIncludeAuditTrails": true,
+        "mustIncludeOrphanedEvidence": true,
+        "minItems": 10
+      },
+      "notes": "Advanced data integrity task requiring cross-module analysis and metadata reasoning",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "quality-audit",
+            "field": "nonconformities.length",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_contains",
+            "store": "quality-audit",
+            "field": "selectedNc.severity",
+            "value": "Major"
+          }
+        ]
+      }
+    }
+  ]
+}

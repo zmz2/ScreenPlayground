@@ -1,0 +1,1264 @@
+{
+  "appId": "soul-leather",
+  "appName": "SoulLeather",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "soul-leather__easy__001",
+      "appId": "soul-leather",
+      "title": "View Most Recent Location Visit",
+      "difficulty": "easy",
+      "instruction": "Navigate to your visit history and open the most recently visited location by sorting visits by visit date in descending order.",
+      "goal": "Verify the agent can navigate to visit history, apply date sorting, and open a specific visit detail.",
+      "preconditions": {
+        "requires": [
+          "location_visits_exist"
+        ],
+        "resetGuarantee": "At least 4 location visits exist with different visit dates"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "location_visit",
+        "selectionRule": "Sort visits by visit_date descending, select first visit",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Visit history is displayed",
+        "Most recent visit is identified",
+        "Location visit detail page is opened"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:navigate_to_visit_history",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to visit history"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:sort_visits_by_date",
+            "reward": 25,
+            "once": true,
+            "label": "Sort visits by date"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:open_most_recent_visit",
+            "reward": 30,
+            "once": true,
+            "label": "Open most recent visit"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_visit",
+            "penalty": -30,
+            "condition": "Opened visit is not the most recent"
+          }
+        ],
+        "doneCondition": "Most recent location visit detail is displayed",
+        "failureCondition": "Visit history inaccessible or empty",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Must use sorting mechanism, not assume position",
+        "Target changes with new visits"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get visits sorted by visit_date descending, return first visit ID",
+        "successValidator": "Verify opened visit ID matches target"
+      },
+      "resetRequirements": {
+        "mustIncludeLocationVisits": true,
+        "minItems": 4
+      },
+      "notes": "Tests visit history navigation and sorting",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "detailOpenCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 location details opened"
+      }
+    },
+    {
+      "id": "soul-leather__easy__002",
+      "appId": "soul-leather",
+      "title": "View Highest Rated Location",
+      "difficulty": "easy",
+      "instruction": "Navigate to your reviewed locations and find the location with the highest rating you have given. Open that location's detail page.",
+      "goal": "Verify the agent can browse reviewed locations and identify the highest rated one.",
+      "preconditions": {
+        "requires": [
+          "reviewed_locations_exist"
+        ],
+        "resetGuarantee": "At least 3 reviewed locations exist with different ratings"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "reviewed_location",
+        "selectionRule": "Sort reviewed locations by user_rating descending, select location with maximum rating",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Reviewed locations are displayed",
+        "Location with highest user rating is identified",
+        "Location detail page is opened"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:navigate_to_reviews",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to reviews"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:identify_highest_rated",
+            "reward": 25,
+            "once": true,
+            "label": "Identify highest rated"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:open_location_detail",
+            "reward": 30,
+            "once": true,
+            "label": "Open location detail"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_location",
+            "penalty": -30,
+            "condition": "Opened location does not have the highest rating"
+          }
+        ],
+        "doneCondition": "Highest rated location detail is displayed",
+        "failureCondition": "Reviewed locations inaccessible or empty",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Must compare user ratings across all reviewed locations",
+        "Cannot assume order"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "data_comparison",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get reviewed locations and return ID of location with max user_rating",
+        "successValidator": "Verify opened location ID matches target"
+      },
+      "resetRequirements": {
+        "mustIncludeReviewedLocations": true,
+        "minItems": 3
+      },
+      "notes": "Tests reviewed location browsing and rating comparison",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.filterType",
+        "value": "all",
+        "description": "All filters are cleared"
+      }
+    },
+    {
+      "id": "soul-leather__easy__003",
+      "appId": "soul-leather",
+      "title": "Browse Location Discovery by Category",
+      "difficulty": "easy",
+      "instruction": "Navigate to the location discovery section and select a location category (e.g., Cafes, Parks, Museums). View the list of locations in that category and open the first location alphabetically by name.",
+      "goal": "Verify the agent can browse location categories and select locations alphabetically.",
+      "preconditions": {
+        "requires": [
+          "location_categories_exist",
+          "discoverable_locations_exist"
+        ],
+        "resetGuarantee": "At least 2 location categories exist, each with 3+ locations"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category_location",
+        "selectionRule": "Select first available category alphabetically, sort locations in that category by name ascending, select first location",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Location discovery section is accessed",
+        "Category is selected (first alphabetically)",
+        "Locations in category are displayed",
+        "First location alphabetically is opened"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:navigate_to_discovery",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to discovery"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:select_category",
+            "reward": 20,
+            "once": true,
+            "label": "Select category"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:sort_locations_alphabetically",
+            "reward": 20,
+            "once": true,
+            "label": "Sort alphabetically"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:soul-leather:open_first_location",
+            "reward": 25,
+            "once": true,
+            "label": "Open first location"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_category",
+            "penalty": -20,
+            "condition": "Selected category is not first alphabetically"
+          },
+          {
+            "name": "wrong_location",
+            "penalty": -25,
+            "condition": "Opened location is not first alphabetically"
+          }
+        ],
+        "doneCondition": "First location in first category (alphabetically) is displayed",
+        "failureCondition": "Discovery section inaccessible or categories empty",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Category selection must be deterministic (first alphabetically)",
+        "Location selection within category must also be alphabetical"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "category_browsing",
+        "alphabetical_sorting",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get first category alphabetically, return first location name sorted alphabetically within it",
+        "successValidator": "Verify opened location matches target resolver result"
+      },
+      "resetRequirements": {
+        "mustIncludeLocationCategories": true,
+        "mustIncludeDiscoverableLocations": true,
+        "minItems": 6
+      },
+      "notes": "Tests location discovery with alphabetical selection",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "filterCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 filters applied"
+      }
+    },
+    {
+      "id": "soul-leather__medium__001",
+      "appId": "soul-leather",
+      "title": "Record New Location Visit with Review",
+      "difficulty": "medium",
+      "instruction": "Record a new location visit: search for a location by name in the location database, select the exact match, record the visit with today's date, write a short review of at least 30 words, assign a star rating (1-5), and tag the location with at least two relevant tags from available options. Save the visit record.",
+      "goal": "Verify the agent can record a complete location visit with review, rating, and tagging.",
+      "preconditions": {
+        "requires": [
+          "location_database_searchable",
+          "visit_recording_enabled",
+          "tags_available"
+        ],
+        "resetGuarantee": "Location database has at least 5 searchable locations, tagging system with 10+ tags available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "location_visit",
+        "selectionRule": "Search for location whose name appears second when all location names are sorted alphabetically, select first two available tags alphabetically",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Correct location is found via search",
+        "Visit is recorded with today's date",
+        "Review text contains at least 30 words",
+        "Star rating is assigned",
+        "At least two tags are assigned",
+        "Visit record is saved successfully"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:search_for_location",
+            "reward": 20,
+            "once": true,
+            "label": "Search for location"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:select_location",
+            "reward": 15,
+            "once": true,
+            "label": "Select location"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:record_visit_date",
+            "reward": 15,
+            "once": true,
+            "label": "Record visit date"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:soul-leather:write_review",
+            "reward": 30,
+            "once": true,
+            "label": "Write review"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:soul-leather:assign_rating",
+            "reward": 15,
+            "once": true,
+            "label": "Assign rating"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:soul-leather:assign_tags",
+            "reward": 25,
+            "once": true,
+            "label": "Assign tags"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:soul-leather:save_visit_record",
+            "reward": 20,
+            "once": true,
+            "label": "Save visit record"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_location",
+            "penalty": -25,
+            "condition": "Wrong location selected from search"
+          },
+          {
+            "name": "short_review",
+            "penalty": -25,
+            "condition": "Review has fewer than 30 words"
+          },
+          {
+            "name": "insufficient_tags",
+            "penalty": -20,
+            "condition": "Fewer than two tags assigned"
+          },
+          {
+            "name": "missing_rating",
+            "penalty": -15,
+            "condition": "No star rating assigned"
+          }
+        ],
+        "doneCondition": "Visit record saved with location, date, review, rating, and tags",
+        "failureCondition": "Location search fails or visit recording fails after 3 attempts",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Search must use exact location name",
+        "Review must be at least 30 meaningful words",
+        "Tags must be from available options"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "search",
+        "form_filling",
+        "text_entry",
+        "rating",
+        "tagging",
+        "saving"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get location names sorted alphabetically, return second location's ID",
+        "successValidator": "Verify saved visit has correct location, 30+ word review, rating, and 2+ tags"
+      },
+      "resetRequirements": {
+        "mustIncludeSearchableLocations": true,
+        "mustIncludeVisitRecording": true,
+        "mustIncludeTags": true,
+        "minItems": 5
+      },
+      "notes": "Tests complete location visit recording workflow",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "filterCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 filters applied"
+      }
+    },
+    {
+      "id": "soul-leather__medium__002",
+      "appId": "soul-leather",
+      "title": "Plan Return Visit Based on Previous Ratings",
+      "difficulty": "medium",
+      "instruction": "Review your visit history and identify the location category (e.g., Cafe, Park, Museum) where you have given the highest average rating across all visits in that category. From that category, find the location you have NOT yet visited that has the highest community rating. Plan a return visit by noting the location name, its address, and the best time to visit if available.",
+      "goal": "Verify the agent can analyze visit history by category, identify top-performing categories, and find unvisited high-rated locations.",
+      "preconditions": {
+        "requires": [
+          "multiple_category_visits_exist",
+          "unvisited_locations_with_ratings_exist"
+        ],
+        "resetGuarantee": "Visits exist in at least 3 categories, unvisited locations exist in each category with community ratings"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "return_visit_plan",
+        "selectionRule": "Calculate average user rating per category from visit history, select category with max average; within that category, select unvisited location with max community_rating",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Visit history is analyzed by category",
+        "Category with highest average user rating is identified",
+        "Unvisited location with highest community rating in that category is found",
+        "Location name, address, and best visit time are noted"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:review_visit_history",
+            "reward": 20,
+            "once": true,
+            "label": "Review visit history"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:calculate_category_averages",
+            "reward": 30,
+            "once": true,
+            "label": "Calculate category averages"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:identify_top_category",
+            "reward": 25,
+            "once": true,
+            "label": "Identify top category"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:soul-leather:find_unvisited_high_rated",
+            "reward": 30,
+            "once": true,
+            "label": "Find unvisited high-rated location"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:soul-leather:note_visit_details",
+            "reward": 20,
+            "once": true,
+            "label": "Note visit details"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_category",
+            "penalty": -30,
+            "condition": "Selected category is not highest average rated"
+          },
+          {
+            "name": "wrong_location",
+            "penalty": -25,
+            "condition": "Selected location is not highest rated unvisited in category"
+          },
+          {
+            "name": "already_visited",
+            "penalty": -30,
+            "condition": "Selected location has already been visited"
+          }
+        ],
+        "doneCondition": "Return visit planned with location details from top category",
+        "failureCondition": "Visit history inaccessible or no unvisited locations in top category",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Category averages must be calculated from ALL visits in that category",
+        "Location must be confirmed as unvisited before selection"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "data_analysis",
+        "category_aggregation",
+        "filtering",
+        "data_comparison",
+        "planning"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate category averages from visit history, find unvisited locations in top category by community rating",
+        "successValidator": "Verify planned location is unvisited, in correct category, and has highest community rating"
+      },
+      "resetRequirements": {
+        "mustIncludeMultiCategoryVisits": true,
+        "mustIncludeUnvisitedLocations": true,
+        "minItems": 9
+      },
+      "notes": "Tests visit history analysis and intelligent return visit planning",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "filterCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 filters applied"
+      }
+    },
+    {
+      "id": "soul-leather__medium__003",
+      "appId": "soul-leather",
+      "title": "Filter and Sort Location Reviews",
+      "difficulty": "medium",
+      "instruction": "Navigate to your reviews list. Filter reviews to show only those with a rating of 4 stars or higher. Within the filtered results, sort by visit date in descending order. Open the review that was written for the location with the most tags.",
+      "goal": "Verify the agent can filter reviews by rating, sort by date, and identify location by tag count.",
+      "preconditions": {
+        "requires": [
+          "reviews_with_varied_ratings_exist",
+          "locations_have_tags"
+        ],
+        "resetGuarantee": "At least 6 reviews exist with ratings ranging from 1-5 stars, locations have varying tag counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "review",
+        "selectionRule": "Filter reviews with user_rating >= 4, sort by visit_date descending, among filtered reviews select the one whose location has maximum tag_count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Reviews are filtered to 4+ stars",
+        "Filtered reviews are sorted by date descending",
+        "Review for location with most tags is identified",
+        "Review detail page is opened"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:navigate_to_reviews",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to reviews"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:filter_by_rating",
+            "reward": 20,
+            "once": true,
+            "label": "Filter by rating"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:sort_by_date",
+            "reward": 20,
+            "once": true,
+            "label": "Sort by date"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:soul-leather:compare_location_tags",
+            "reward": 30,
+            "once": true,
+            "label": "Compare location tags"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:soul-leather:open_target_review",
+            "reward": 25,
+            "once": true,
+            "label": "Open target review"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_filter",
+            "penalty": -25,
+            "condition": "Rating filter not correctly applied"
+          },
+          {
+            "name": "wrong_location",
+            "penalty": -30,
+            "condition": "Selected location does not have the most tags among filtered reviews"
+          }
+        ],
+        "doneCondition": "Review for most-tagged location in 4+ star filtered set is displayed",
+        "failureCondition": "Reviews inaccessible or no 4+ star reviews exist",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Must filter by rating FIRST, then compare tag counts within filtered set",
+        "Tag count comparison is on the location, not the review"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "sorting",
+        "tag_count_comparison",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Filter reviews with rating >= 4, get their locations, return review ID for location with max tag_count",
+        "successValidator": "Verify opened review belongs to most-tagged location in filtered set"
+      },
+      "resetRequirements": {
+        "mustIncludeReviewsWithVariedRatings": true,
+        "mustIncludeLocationTags": true,
+        "minItems": 6
+      },
+      "notes": "Tests multi-step review filtering and location tag comparison",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "addCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 add actions performed"
+      }
+    },
+    {
+      "id": "soul-leather__medium__004",
+      "appId": "soul-leather",
+      "title": "Explore Locations by Proximity to Previous Visit",
+      "difficulty": "medium",
+      "instruction": "Open your most recently visited location. From that location's detail page, use the location discovery feature to find nearby locations within the same category. Sort nearby locations by distance from your visited location and open the closest one you haven't visited yet.",
+      "goal": "Verify the agent can use location proximity features to discover nearby unvisited locations.",
+      "preconditions": {
+        "requires": [
+          "location_visits_exist",
+          "proximity_search_enabled",
+          "nearby_locations_exist"
+        ],
+        "resetGuarantee": "At least one visited location exists with 3+ nearby unvisited locations in same category"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "nearby_location",
+        "selectionRule": "From most recent visited location, find nearby locations in same category, filter out already visited, select by minimum distance",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Most recently visited location is opened",
+        "Nearby locations in same category are discovered",
+        "Already visited locations are excluded",
+        "Closest unvisited location is opened",
+        "Location details are displayed"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:open_most_recent_visit",
+            "reward": 20,
+            "once": true,
+            "label": "Open most recent visit"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:discover_nearby_locations",
+            "reward": 25,
+            "once": true,
+            "label": "Discover nearby locations"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:filter_same_category",
+            "reward": 20,
+            "once": true,
+            "label": "Filter same category"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:soul-leather:exclude_visited",
+            "reward": 20,
+            "once": true,
+            "label": "Exclude visited"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:soul-leather:open_closest_unvisited",
+            "reward": 25,
+            "once": true,
+            "label": "Open closest unvisited"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_reference_location",
+            "penalty": -25,
+            "condition": "Reference location is not the most recently visited"
+          },
+          {
+            "name": "already_visited",
+            "penalty": -30,
+            "condition": "Selected location has already been visited"
+          },
+          {
+            "name": "not_closest",
+            "penalty": -25,
+            "condition": "Selected location is not the closest unvisited"
+          }
+        ],
+        "doneCondition": "Closest unvisited location in same category is displayed",
+        "failureCondition": "Proximity search fails or no unvisited nearby locations exist",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Must exclude ALL previously visited locations, not just the reference one",
+        "Distance comparison must be from the reference location's coordinates"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "proximity_search",
+        "category_filtering",
+        "visit_history_check",
+        "distance_sorting"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get most recent visit location, find nearby unvisited same-category locations sorted by distance",
+        "successValidator": "Verify opened location is unvisited, same category, and closest to reference"
+      },
+      "resetRequirements": {
+        "mustIncludeLocationVisits": true,
+        "mustIncludeProximitySearch": true,
+        "mustIncludeNearbyLocations": true,
+        "minItems": 4
+      },
+      "notes": "Tests proximity-based location discovery",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "filterCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 filters applied"
+      }
+    },
+    {
+      "id": "soul-leather__hard__001",
+      "appId": "soul-leather",
+      "title": "Complete Location Tour: Visit Multiple Locations, Review Each, Create Tour Summary",
+      "difficulty": "hard",
+      "instruction": "Plan and execute a location tour: (1) Navigate to location discovery and select the 'Cafe' category; (2) From the cafes, select 3 cafes to visit based on the following criteria: the one with the highest community rating, the one with the most tags, and the one with the most recent community review - these must be 3 distinct cafes; (3) For each selected cafe, record a visit with today's date; (4) Write a unique review of at least 40 words for each cafe and assign a star rating based on your simulated experience; (5) Tag each cafe with at least one relevant tag; (6) After all visits are recorded, calculate the average rating you gave across the 3 cafes; (7) Create a hand-drawn or text tour summary noting which cafe was your favorite (highest rated), the total number of tags across all 3 cafes, and a brief recommendation. Save the tour summary as a note.",
+      "goal": "Verify the agent can plan a multi-location tour using diverse selection criteria, execute visits with reviews, and generate a summary analysis.",
+      "preconditions": {
+        "requires": [
+          "cafe_locations_exist",
+          "visit_recording_enabled",
+          "review_system_enabled",
+          "note_taking_enabled"
+        ],
+        "resetGuarantee": "At least 5 cafes exist with varying ratings, tags, and community reviews"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "cafe_tour",
+        "selectionRule": "Select cafe with max community_rating, cafe with max tag_count, cafe with most recent community_review_date - ensure 3 distinct cafes",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Cafe category is selected",
+        "3 distinct cafes selected by different criteria (highest rating, most tags, most recent review)",
+        "Visit recorded for each cafe with today's date",
+        "Unique review of 40+ words written for each cafe",
+        "Star rating assigned for each cafe",
+        "At least one tag assigned to each cafe",
+        "Average rating across 3 cafes is calculated",
+        "Tour summary saved with favorite cafe, total tags, and recommendation"
+      ],
+      "rewardSpec": {
+        "terminalReward": 300,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:select_cafe_category",
+            "reward": 15,
+            "once": true,
+            "label": "Select cafe category"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:identify_target_cafes",
+            "reward": 35,
+            "once": true,
+            "label": "Identify 3 target cafes"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:record_first_visit",
+            "reward": 20,
+            "once": true,
+            "label": "Record first visit"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:soul-leather:record_second_visit",
+            "reward": 20,
+            "once": true,
+            "label": "Record second visit"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:soul-leather:record_third_visit",
+            "reward": 20,
+            "once": true,
+            "label": "Record third visit"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:soul-leather:write_reviews_for_all",
+            "reward": 35,
+            "once": true,
+            "label": "Write reviews for all 3"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:soul-leather:assign_ratings",
+            "reward": 20,
+            "once": true,
+            "label": "Assign ratings"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:soul-leather:tag_all_cafes",
+            "reward": 25,
+            "once": true,
+            "label": "Tag all cafes"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:soul-leather:calculate_average_rating",
+            "reward": 25,
+            "once": true,
+            "label": "Calculate average rating"
+          },
+          {
+            "id": "pr10",
+            "eventName": "apps:soul-leather:create_tour_summary",
+            "reward": 35,
+            "once": true,
+            "label": "Create tour summary"
+          },
+          {
+            "id": "pr11",
+            "eventName": "apps:soul-leather:save_summary_note",
+            "reward": 20,
+            "once": true,
+            "label": "Save summary note"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "duplicate_cafe",
+            "penalty": -30,
+            "condition": "Same cafe selected for multiple criteria"
+          },
+          {
+            "name": "short_review",
+            "penalty": -20,
+            "condition": "Any review has fewer than 40 words"
+          },
+          {
+            "name": "missing_tag",
+            "penalty": -15,
+            "condition": "Any cafe not tagged"
+          },
+          {
+            "name": "wrong_average",
+            "penalty": -20,
+            "condition": "Average rating calculation is wrong"
+          },
+          {
+            "name": "incomplete_summary",
+            "penalty": -25,
+            "condition": "Tour summary missing required elements"
+          }
+        ],
+        "doneCondition": "Tour completed with 3 cafe visits, reviews, tags, average rating, and summary saved",
+        "failureCondition": "Any visit recording fails or insufficient cafes after 3 attempts",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "The 3 cafes MUST be distinct - if criteria overlap, find next-best alternative",
+        "Each review must be unique (different content)",
+        "Average must be calculated from actual assigned ratings"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "multi_location_selection",
+        "visit_recording",
+        "review_writing",
+        "rating",
+        "tagging",
+        "calculation",
+        "summary_creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Identify 3 distinct cafes by criteria (max rating, max tags, most recent review)",
+        "successValidator": "Verify 3 distinct cafes visited with reviews, tags, correct average, and complete summary"
+      },
+      "resetRequirements": {
+        "mustIncludeCafeLocations": true,
+        "mustIncludeVisitRecording": true,
+        "mustIncludeReviewSystem": true,
+        "mustIncludeNoteTaking": true,
+        "minItems": 5
+      },
+      "notes": "Complex multi-location tour planning and execution",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "routePinCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 routes pinned"
+      }
+    },
+    {
+      "id": "soul-leather__hard__002",
+      "appId": "soul-leather",
+      "title": "Location Tag Cloud Analysis: Frequency Mapping, Category Correlation, and Discovery Recommendations",
+      "difficulty": "hard",
+      "instruction": "Conduct a comprehensive location tag analysis: (1) Retrieve all your visited locations with their associated tags; (2) Build a tag frequency map counting how many visited locations have each tag; (3) Identify the top 5 most frequently used tags across all your visits; (4) For each of the top 5 tags, determine which location category (Cafe, Park, Museum, etc.) most commonly has that tag by analyzing the category distribution for each tag; (5) Identify any tag that appears in 3 or more different categories (cross-category tag); (6) For the most frequently used tag, find the highest-rated unvisited location that also has that tag; (7) Generate an analysis report including: top 5 tags with frequencies, category-tag correlations, cross-category tags identified, and a recommendation for the next location to visit based on your most-used tag. Save the report.",
+      "goal": "Verify the agent can perform tag frequency analysis, cross-category correlation, and generate personalized recommendations based on tag patterns.",
+      "preconditions": {
+        "requires": [
+          "visited_locations_with_tags_exist",
+          "unvisited_locations_with_tags_exist",
+          "analysis_enabled"
+        ],
+        "resetGuarantee": "At least 8 visited locations with multiple tags each, unvisited locations with tags available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "tag_analysis",
+        "selectionRule": "Count tag frequencies across all visited locations; for each top tag, find most common category; identify cross-category tags (3+ categories); find highest-rated unvisited location with most-used tag",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All visited locations with tags are retrieved",
+        "Tag frequency map is built correctly",
+        "Top 5 tags by frequency are identified",
+        "Category-tag correlations are calculated for each top tag",
+        "Cross-category tags (3+ categories) are identified",
+        "Highest-rated unvisited location with most-used tag is found",
+        "Analysis report saved with all sections and recommendation"
+      ],
+      "rewardSpec": {
+        "terminalReward": 350,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:retrieve_visited_locations",
+            "reward": 15,
+            "once": true,
+            "label": "Retrieve visited locations"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:build_tag_frequency_map",
+            "reward": 40,
+            "once": true,
+            "label": "Build tag frequency map"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:identify_top_5_tags",
+            "reward": 30,
+            "once": true,
+            "label": "Identify top 5 tags"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:soul-leather:calculate_category_correlations",
+            "reward": 40,
+            "once": true,
+            "label": "Calculate category correlations"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:soul-leather:identify_cross_category_tags",
+            "reward": 35,
+            "once": true,
+            "label": "Identify cross-category tags"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:soul-leather:find_recommended_location",
+            "reward": 35,
+            "once": true,
+            "label": "Find recommended location"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:soul-leather:generate_analysis_report",
+            "reward": 45,
+            "once": true,
+            "label": "Generate analysis report"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:soul-leather:save_report",
+            "reward": 20,
+            "once": true,
+            "label": "Save report"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_frequency",
+            "penalty": -30,
+            "condition": "Tag frequency counts are incorrect"
+          },
+          {
+            "name": "wrong_top_tags",
+            "penalty": -25,
+            "condition": "Top 5 tags incorrectly identified"
+          },
+          {
+            "name": "wrong_correlation",
+            "penalty": -25,
+            "condition": "Category-tag correlations are wrong"
+          },
+          {
+            "name": "missed_cross_category",
+            "penalty": -20,
+            "condition": "Cross-category tags not identified"
+          },
+          {
+            "name": "wrong_recommendation",
+            "penalty": -25,
+            "condition": "Recommended location does not have most-used tag or is not highest rated"
+          }
+        ],
+        "doneCondition": "Analysis report saved with tag frequencies, correlations, cross-category tags, and recommendation",
+        "failureCondition": "Location data inaccessible or analysis fails after 3 attempts",
+        "maxSteps": 20
+      },
+      "antiCheatNotes": [
+        "Frequency must count unique visited locations per tag, not total tag occurrences",
+        "Cross-category means the tag appears in visited locations across 3+ different categories",
+        "Recommendation must be unvisited AND have the #1 most-used tag"
+      ],
+      "estimatedSteps": 16,
+      "requiredCapabilities": [
+        "data_retrieval",
+        "frequency_analysis",
+        "cross_category_correlation",
+        "recommendation_generation",
+        "report_creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected tag frequencies, correlations, and recommendation from location data",
+        "successValidator": "Verify report has correct top 5 tags, category correlations, and valid recommendation"
+      },
+      "resetRequirements": {
+        "mustIncludeVisitedLocationsWithTags": true,
+        "mustIncludeUnvisitedLocationsWithTags": true,
+        "mustIncludeAnalysis": true,
+        "minItems": 8
+      },
+      "notes": "Advanced tag analysis with frequency mapping and personalized recommendations",
+      "finalCheck": {
+        "type": "custom",
+        "description": "Route exists with at least 3 stops assigned",
+        "check": "() => store.routes.some(r => r.stops && r.stops.length >= 3)"
+      }
+    },
+    {
+      "id": "soul-leather__hard__003",
+      "appId": "soul-leather",
+      "title": "Seasonal Location Review Comparison and Trend Analysis",
+      "difficulty": "hard",
+      "instruction": "Perform a seasonal review trend analysis: (1) Retrieve all your location visits from the past 12 months; (2) Group visits by season (Spring: Mar-May, Summer: Jun-Aug, Fall: Sep-Nov, Winter: Dec-Feb) based on visit date; (3) For each season, calculate: total number of visits, average rating given, most visited location category, and most common tag used; (4) Identify the season with the highest average rating (your best-rated season) and the season with the most visits (your most active season); (5) Compare your most visited category across seasons - does it change? Note any seasonal patterns; (6) For the season with the highest average rating, identify all locations you visited that season and find the one you rated highest; (7) Generate a trend report including: seasonal statistics (visits, avg rating, top category, top tag per season), comparison of most active vs best-rated seasons, observed seasonal patterns, and the top-rated location from your best season. Save the report as a note.",
+      "goal": "Verify the agent can perform time-based seasonal grouping, multi-metric seasonal analysis, pattern detection, and generate a comprehensive trend report.",
+      "preconditions": {
+        "requires": [
+          "visits_across_seasons_exist",
+          "visits_with_ratings_and_tags_exist",
+          "note_taking_enabled"
+        ],
+        "resetGuarantee": "At least 12 visits exist spread across at least 3 different seasons in the past 12 months"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "seasonal_analysis",
+        "selectionRule": "Group visits by season based on visit_date month; calculate per-season metrics; identify best-rated and most-active seasons; find highest-rated location in best season",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All visits from past 12 months are retrieved",
+        "Visits are correctly grouped by season based on visit date",
+        "Per-season metrics calculated (visit count, avg rating, top category, top tag)",
+        "Best-rated season identified (highest avg rating)",
+        "Most active season identified (most visits)",
+        "Seasonal category patterns analyzed",
+        "Highest-rated location from best season identified",
+        "Trend report saved with all required sections"
+      ],
+      "rewardSpec": {
+        "terminalReward": 400,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:soul-leather:retrieve_12_month_visits",
+            "reward": 15,
+            "once": true,
+            "label": "Retrieve 12-month visits"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:soul-leather:group_by_season",
+            "reward": 35,
+            "once": true,
+            "label": "Group by season"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:soul-leather:calculate_seasonal_metrics",
+            "reward": 45,
+            "once": true,
+            "label": "Calculate seasonal metrics"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:soul-leather:identify_best_rated_season",
+            "reward": 25,
+            "once": true,
+            "label": "Identify best-rated season"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:soul-leather:identify_most_active_season",
+            "reward": 25,
+            "once": true,
+            "label": "Identify most active season"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:soul-leather:analyze_category_patterns",
+            "reward": 35,
+            "once": true,
+            "label": "Analyze category patterns"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:soul-leather:find_top_location_in_best_season",
+            "reward": 30,
+            "once": true,
+            "label": "Find top location in best season"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:soul-leather:generate_trend_report",
+            "reward": 50,
+            "once": true,
+            "label": "Generate trend report"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:soul-leather:save_report",
+            "reward": 20,
+            "once": true,
+            "label": "Save report"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_season_grouping",
+            "penalty": -30,
+            "condition": "Visits not correctly grouped by season"
+          },
+          {
+            "name": "wrong_metrics",
+            "penalty": -30,
+            "condition": "Seasonal metrics calculations are wrong"
+          },
+          {
+            "name": "wrong_best_season",
+            "penalty": -25,
+            "condition": "Best-rated season incorrectly identified"
+          },
+          {
+            "name": "wrong_most_active",
+            "penalty": -25,
+            "condition": "Most active season incorrectly identified"
+          },
+          {
+            "name": "missing_patterns",
+            "penalty": -25,
+            "condition": "Seasonal category patterns not analyzed"
+          },
+          {
+            "name": "incomplete_report",
+            "penalty": -30,
+            "condition": "Report missing required sections"
+          }
+        ],
+        "doneCondition": "Trend report saved with seasonal statistics, comparisons, patterns, and top location",
+        "failureCondition": "Visit data inaccessible or analysis fails after 3 attempts",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Season grouping must use exact month ranges (Spring: Mar-May, etc.)",
+        "Average rating per season must be calculated from all visits in that season",
+        "Category pattern analysis must compare top category across ALL seasons"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "date_based_grouping",
+        "seasonal_analysis",
+        "multi_metric_calculation",
+        "pattern_detection",
+        "trend_reporting"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected seasonal groupings, metrics, and top location from visit data",
+        "successValidator": "Verify report has correct seasonal groupings, metrics, patterns, and top location identification"
+      },
+      "resetRequirements": {
+        "mustIncludeVisitsAcrossSeasons": true,
+        "mustIncludeRatingsAndTags": true,
+        "mustIncludeNoteTaking": true,
+        "minItems": 12
+      },
+      "notes": "Advanced seasonal trend analysis requiring date-based grouping and pattern detection",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "routePinCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 routes pinned"
+      }
+    }
+  ]
+}

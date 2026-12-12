@@ -1,0 +1,2381 @@
+{
+  "appId": "fleet-maint",
+  "appName": "Fleet Maintenance",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "fleet-maint__easy__001",
+        "appId": "fleet-maint",
+        "title": "View Vehicle with Lowest Health Score",
+        "difficulty": "easy",
+        "instruction": "Navigate to the vehicle list and select the vehicle with the lowest health score.",
+        "goal": "Verify the agent can identify and select the vehicle with the worst health score.",
+        "preconditions": {
+          "requires": [
+            "vehicles_initialized"
+          ],
+          "resetGuarantee": "At least 5 vehicles exist with varying health scores"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "vehicle",
+          "selectionRule": "select the vehicle with the minimum score value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedVehicleId matches the vehicle with the lowest health score",
+          "The vehicle detail view is displayed",
+          "The selected vehicle's score is the minimum among all vehicles"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:fleet-maint:select_vehicle",
+              "reward": 45,
+              "once": true,
+              "label": "Selected the vehicle"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_vehicle",
+              "penalty": -10,
+              "condition": "The selected vehicle does not have the lowest health score"
+            }
+          ],
+          "doneCondition": "selectedVehicleId matches the vehicle with the lowest health score The vehicle detail view is displayed The selected vehicle's score is the minimum among all vehicles",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded vehicle IDs or plates",
+          "Verify the selected vehicle actually has the minimum score at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestScoreVehicle()",
+          "successValidator": "assertLowestScoreVehicleSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing health score comparison. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Selected the vehicle",
+            "successSignals": [
+              "apps:fleet-maint:select_vehicle"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedVehicleId",
+              "value": "",
+              "description": "A vehicle was selected (lowest health score vehicle)"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__easy__002",
+        "appId": "fleet-maint",
+        "title": "View Part with Lowest Remaining Life",
+        "difficulty": "easy",
+        "instruction": "Navigate to the parts lifecycle view and find the part with the lowest remaining life percentage.",
+        "goal": "Verify the agent can identify the most critically depleted part by remaining life.",
+        "preconditions": {
+          "requires": [
+            "parts_initialized"
+          ],
+          "resetGuarantee": "At least 5 parts exist with varying remaining life percentages"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "part",
+          "selectionRule": "select the part with the minimum remainingPercent value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedPartId matches the part with the lowest remainingPercent",
+          "The part detail is visible in the parts list",
+          "The selected part's remainingPercent is the minimum among all parts"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:fleet-maint:select_part",
+              "reward": 45,
+              "once": true,
+              "label": "Selected the part"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_part",
+              "penalty": -10,
+              "condition": "The selected part does not have the lowest remaining life"
+            }
+          ],
+          "doneCondition": "selectedPartId matches the part with the lowest remainingPercent The part detail is visible in the parts list The selected part's remainingPercent is the minimum among all parts",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify remainingPercent is compared at runtime",
+          "Do not accept hardcoded part IDs"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestRemainingPart()",
+          "successValidator": "assertLowestRemainingPartSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing part life comparison. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Selected the part",
+            "successSignals": [
+              "apps:fleet-maint:select_part"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedPartId",
+              "value": "",
+              "description": "A part was selected (lowest remaining life part)"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__easy__003",
+        "appId": "fleet-maint",
+        "title": "Review an Active Downtime Case",
+        "difficulty": "easy",
+        "instruction": "Open the downtime view and review one case that has not yet returned to service.",
+        "goal": "Open the downtime view and review one case that has not yet returned to service.",
+        "preconditions": {
+          "requires": [
+            "downtime_cases_initialized"
+          ],
+          "resetGuarantee": "At least 3 downtime cases exist with at least 2 not yet at 'Returned to Service' status"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_business_target",
+          "selectionRule": "Choose any runtime case whose status is not Returned to Service.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "One active downtime case is selected and its details are visible."
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:fleet-maint:select_downtime",
+              "reward": 40,
+              "once": true,
+              "label": "Reviewed an active downtime case"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "One active downtime case is selected and its details are visible.",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify the downtime page was actually accessed",
+          "Check that the selected case (if any) is an active one"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveActiveDowntimeCases()",
+          "successValidator": "assertDowntimePageAccessed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing downtime case navigation. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Reviewed an active downtime case",
+            "successSignals": [
+              "apps:fleet-maint:select_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store",
+          "field": "selectedDowntimeId",
+          "value": "",
+          "description": "A downtime case was selected and viewed"
+        }
+      },
+      {
+        "id": "fleet-maint__medium__001",
+        "appId": "fleet-maint",
+        "title": "Create a Maintenance Task for Lowest-Scoring Vehicle",
+        "difficulty": "medium",
+        "instruction": "Navigate to the maintenance schedule page and create a new maintenance task for the vehicle with the lowest health score. Fill in the task type as 'Fault Repair', set high priority ('High'), and assign it to a valid team with a scheduled date and time window.",
+        "goal": "Verify the agent can identify the most at-risk vehicle and create a properly configured maintenance task.",
+        "preconditions": {
+          "requires": [
+            "vehicles_initialized"
+          ],
+          "resetGuarantee": "At least 4 vehicles exist with at least one having a score below 70"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "vehicle_task_creation",
+          "selectionRule": "select the vehicle with the minimum score, create a maintenance task for it with type='Fault Repair' and priority='High'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new maintenance task was created",
+          "The task's vehicleId matches the vehicle with the lowest health score",
+          "The task type is 'Fault Repair'",
+          "The task priority is 'High'",
+          "The task has a valid assignee, scheduled date, and time window",
+          "The task status is 'Pending' (default for new tasks)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:fleet-maint:select_vehicle",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target vehicle"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:fleet-maint:submit_wizard",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted maintenance task"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_vehicle_task",
+              "penalty": -15,
+              "condition": "The task was not created for the lowest-scoring vehicle"
+            },
+            {
+              "name": "invalid_task_type",
+              "penalty": -10,
+              "condition": "Task type is not 'Fault Repair'"
+            }
+          ],
+          "doneCondition": "High-priority fault inspection task created for lowest-scoring vehicle",
+          "failureCondition": "Wrong vehicle, invalid task type, or task not created",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the task was actually created in the tasks collection",
+          "Check the task's vehicleId matches the minimum-score vehicle",
+          "Confirm the task type and priority are correctly set"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "form_filling",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestScoreVehicle()",
+          "successValidator": "assertTaskCreatedForLowestScoreVehicle()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Medium task testing vehicle-risk-based task creation.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Selected target vehicle",
+            "successSignals": [
+              "apps:fleet-maint:select_vehicle"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Submitted maintenance task",
+            "successSignals": [
+              "apps:fleet-maint:submit_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.tasks.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one maintenance task exists (task was created)"
+        }
+      },
+      {
+        "id": "fleet-maint__medium__002",
+        "appId": "fleet-maint",
+        "title": "Advance a Downtime Case Through Two Status Steps",
+        "difficulty": "medium",
+        "instruction": "Find the active downtime case that is at the earliest status in the workflow (lowest statusIndex). Advance this case through exactly two status steps in the downtime workflow.",
+        "goal": "Verify the agent can identify the earliest-stage downtime case and advance it through the workflow.",
+        "preconditions": {
+          "requires": [
+            "downtime_cases_initialized"
+          ],
+          "resetGuarantee": "At least 2 active downtime cases exist, with at least one having statusIndex <= 2 (can advance 2 steps without reaching end)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "downtime_advance",
+          "selectionRule": "select the active downtime case with the minimum statusIndex, advance it exactly 2 steps",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected downtime case's statusIndex increased by exactly 2",
+          "The case's status string matches the statusFlow entry at the new statusIndex",
+          "Two new timeline entries were added to the case's timeline",
+          "The case was not at the final status before advancement"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:fleet-maint:select_downtime",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target downtime case"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:fleet-maint:advance_downtime",
+              "reward": 15,
+              "once": false,
+              "label": "Advanced downtime status"
+            },
+            {
+              "id": "pr007b",
+              "eventName": "apps:fleet-maint:advance_downtime",
+              "reward": 15,
+              "once": false,
+              "label": "Second status advancement"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_case_advanced",
+              "penalty": -15,
+              "condition": "The advanced case was not the one with the minimum statusIndex"
+            },
+            {
+              "name": "too_many_advancements",
+              "penalty": -10,
+              "condition": "Case was advanced by more than 2 steps"
+            }
+          ],
+          "doneCondition": "Earliest-stage downtime case advanced by exactly 2 steps",
+          "failureCondition": "Wrong case, too few or too many steps advanced",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the case had the minimum statusIndex among active cases before advancement",
+          "Check exactly 2 advance operations were performed",
+          "Confirm the timeline has 2 new entries"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEarliestDowntimeCase()",
+          "successValidator": "assertDowntimeAdvancedByTwoSteps()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing downtime workflow advancement.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Selected target downtime case",
+            "successSignals": [
+              "apps:fleet-maint:select_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Advanced downtime status",
+            "successSignals": [
+              "apps:fleet-maint:advance_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007b",
+            "label": "Second status advancement",
+            "successSignals": [
+              "apps:fleet-maint:advance_downtime"
+            ],
+            "eventMinCount": 2,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedDowntimeId",
+              "value": "",
+              "description": "A downtime case was selected and advanced"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__medium__003",
+        "appId": "fleet-maint",
+        "title": "Create Task from Most Critical Part Warning",
+        "difficulty": "medium",
+        "instruction": "Navigate to the parts lifecycle view, find the part with the 'high' warning level and the lowest remaining life percentage, and generate a maintenance task from this part warning.",
+        "goal": "Verify the agent can identify the most critical part warning and create a linked maintenance task.",
+        "preconditions": {
+          "requires": [
+            "parts_initialized"
+          ],
+          "resetGuarantee": "At least 2 parts exist with warnLevel = 'high'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "part_task_generation",
+          "selectionRule": "among parts with warnLevel='high', select the one with minimum remainingPercent, create a task from it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected part has warnLevel = 'high' and the lowest remainingPercent among high-warning parts",
+          "A new maintenance task was created from this part",
+          "The task's partId matches the selected part's ID",
+          "The task's vehicleId matches the part's vehicleId",
+          "The part's linkedTaskId was updated to point to the new task"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:fleet-maint:select_part",
+              "reward": 10,
+              "once": true,
+              "label": "Selected critical part"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:fleet-maint:create_task_from_part",
+              "reward": 20,
+              "once": true,
+              "label": "Created task from part warning"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_part_selected",
+              "penalty": -15,
+              "condition": "The selected part is not the lowest-remaining among high-warning parts"
+            }
+          ],
+          "doneCondition": "Task created from the most critical high-warning part",
+          "failureCondition": "Wrong part selected or task not created from part",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the part has warnLevel='high' AND minimum remainingPercent among high-warning parts",
+          "Check the created task is linked to the part via partId",
+          "Confirm the part's linkedTaskId was updated"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "comparison",
+          "linked_creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCriticalHighWarningPart()",
+          "successValidator": "assertTaskCreatedFromCriticalPart()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing part-warning-based task generation.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Selected critical part",
+            "successSignals": [
+              "apps:fleet-maint:select_part"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Created task from part warning",
+            "successSignals": [
+              "apps:fleet-maint:create_task_from_part"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.tasks.length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one task exists (task was created from part warning)"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__medium__004",
+        "appId": "fleet-maint",
+        "title": "Complete an Overdue Maintenance Task",
+        "difficulty": "medium",
+        "instruction": "Navigate to the maintenance schedule, find the task with the earliest scheduled date that is not yet completed, and mark it as completed.",
+        "goal": "Verify the agent can identify the most overdue pending task and complete it.",
+        "preconditions": {
+          "requires": [
+            "tasks_initialized"
+          ],
+          "resetGuarantee": "At least 2 tasks exist that are not 'Completed' with varying schedule dates"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task_completion",
+          "selectionRule": "among tasks with status != 'Completed', select the one with the minimum scheduleDate (earliest), mark it as completed",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected task's status changed to 'Completed'",
+          "The task was the non-completed task with the earliest scheduleDate",
+          "A new progress entry was added to the task with status 'Completed'",
+          "The task's progress history includes the completion entry"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:fleet-maint:complete_task",
+              "reward": 20,
+              "once": true,
+              "label": "Completed maintenance task"
+            },
+            {
+              "id": "pr010b",
+              "eventName": "apps:fleet-maint:select_vehicle",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to maintenance schedule"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_task_completed",
+              "penalty": -15,
+              "condition": "The completed task was not the earliest-scheduled pending task"
+            }
+          ],
+          "doneCondition": "Earliest pending task marked as completed with progress entry",
+          "failureCondition": "Wrong task completed or completion not recorded",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the task had the minimum scheduleDate among all non-completed tasks",
+          "Check the task status is 'Completed' and progress entry exists",
+          "Ensure the task was not already completed before the operation"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "comparison",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEarliestPendingTask()",
+          "successValidator": "assertEarliestTaskCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing overdue task identification and completion.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Completed maintenance task",
+            "successSignals": [
+              "apps:fleet-maint:complete_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010b",
+            "label": "Navigated to maintenance schedule",
+            "successSignals": [
+              "apps:fleet-maint:select_vehicle"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.tasks.length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one task exists (task was completed)"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__hard__001",
+        "appId": "fleet-maint",
+        "title": "Full Downtime Case Lifecycle with Vehicle Re-Entry",
+        "difficulty": "hard",
+        "instruction": "Find the active downtime case with the lowest vehicle health score (use the vehicle's score from the vehicle list). Advance this case through all remaining status steps until it reaches '已复驶'. For each step, ensure the timeline is updated. After the case is closed, verify the vehicle's status no longer shows '停运' and that no active downtime case remains for that vehicle.",
+        "goal": "Complete the complete downtime case lifecycle from current state through full closure, with cross-referencing vehicle health data and post-closure state verification.",
+        "preconditions": {
+          "requires": [
+            "downtime_cases_initialized",
+            "vehicles_initialized"
+          ],
+          "resetGuarantee": "At least 2 active downtime cases exist, each linked to a vehicle with a known health score"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "downtime_full_lifecycle",
+          "selectionRule": "among active downtime cases, find the one whose vehicle has the minimum health score, advance through all remaining status steps to '已复驶'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected downtime case belongs to the vehicle with the lowest health score among active downtime vehicles",
+          "The case was advanced through all remaining status steps to '已复驶'",
+          "The case's statusIndex equals the maximum index in FLEET_STATUS_FLOW",
+          "The case's status is '已复驶'",
+          "The case's closedAt timestamp is populated",
+          "The case's timeline has an entry for each status in the flow",
+          "The case's ETA is '已复驶'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr011",
+              "eventName": "apps:fleet-maint:select_downtime",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target downtime case"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:fleet-maint:advance_downtime",
+              "reward": 15,
+              "once": false,
+              "label": "Advanced downtime status"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_case_selected",
+              "penalty": -20,
+              "condition": "The case does not belong to the vehicle with the lowest health score"
+            },
+            {
+              "name": "incomplete_lifecycle",
+              "penalty": -20,
+              "condition": "Case was not advanced all the way to '已复驶'"
+            },
+            {
+              "name": "missing_timeline_entries",
+              "penalty": -10,
+              "condition": "Timeline does not have entries for all status steps"
+            }
+          ],
+          "doneCondition": "Downtime case for lowest-health vehicle fully closed with complete timeline",
+          "failureCondition": "Wrong vehicle, incomplete closure, or missing timeline entries",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the downtime case's vehicle has the minimum score among vehicles with active downtime",
+          "Check each status step was advanced in order (no skipping)",
+          "Confirm closedAt is populated and status is '已复驶'",
+          "Validate the timeline has an entry for every status in the flow"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "cross_reference",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestHealthDowntimeCase()",
+          "successValidator": "assertDowntimeFullyClosedWithTimeline()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing complete downtime lifecycle with vehicle health cross-reference.",
+        "stages": [
+          {
+            "id": "pr011",
+            "label": "Selected target downtime case",
+            "successSignals": [
+              "apps:fleet-maint:select_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Advanced downtime status",
+            "successSignals": [
+              "apps:fleet-maint:advance_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedDowntimeId",
+              "value": "",
+              "description": "A downtime case was selected and advanced through lifecycle"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__hard__002",
+        "appId": "fleet-maint",
+        "title": "Fleet Health Analysis with Batch Task Creation and Prioritization",
+        "difficulty": "hard",
+        "instruction": "Create appropriately prioritized maintenance work for the vehicles currently needing attention or fault repair.",
+        "goal": "Create appropriately prioritized maintenance work for the vehicles currently needing attention or fault repair.",
+        "preconditions": {
+          "requires": [
+            "vehicles_initialized"
+          ],
+          "resetGuarantee": "Vehicles exist across at least 2 different health score bands, with at least one in '高风险' or '注意'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "fleet_batch_task_creation",
+          "selectionRule": "group vehicles by score band, create '故障检修'/'高' tasks for all 高风险 vehicles, create '制动检查'/'中' tasks for all 注意 vehicles",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All vehicles in the '高风险' band (score < 50) have a new '故障检修' task with priority '高'",
+          "All vehicles in the '注意' band (score >= 50 and < 70) have a new '制动检查' task with priority '中'",
+          "The total number of new tasks equals (count of 高风险 vehicles + count of 注意 vehicles)",
+          "Each new task's vehicleId correctly maps to its respective vehicle",
+          "No tasks were created for vehicles in '健康' or '稳定' bands"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:fleet-maint:select_vehicle",
+              "reward": 10,
+              "once": true,
+              "label": "Analyzed vehicle health bands"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:fleet-maint:submit_wizard",
+              "reward": 12,
+              "once": false,
+              "label": "Created a maintenance task"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_task_for_risk_vehicle",
+              "penalty": -15,
+              "condition": "A 高风险 vehicle does not have a corresponding new task"
+            },
+            {
+              "name": "wrong_task_type_or_priority",
+              "penalty": -10,
+              "condition": "A task has the wrong type or priority for its vehicle's score band"
+            },
+            {
+              "name": "unnecessary_task_created",
+              "penalty": -10,
+              "condition": "A task was created for a vehicle in '健康' or '稳定' band"
+            }
+          ],
+          "doneCondition": "All 高风险 and 注意 vehicles have appropriately typed and prioritized tasks",
+          "failureCondition": "Missing tasks, wrong task configuration, or unnecessary tasks created",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify each vehicle was correctly classified into its score band",
+          "Check that every 高风险 vehicle has exactly one new '故障检修'/'高' task",
+          "Check that every 注意 vehicle has exactly one new '制动检查'/'中' task",
+          "Ensure no tasks were created for healthy/stable vehicles"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "classification",
+          "batch_creation",
+          "conditional_logic",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveVehiclesByHealthBand()",
+          "successValidator": "assertBatchTasksCreatedForAllTargetVehicles()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Hard task testing fleet-wide health analysis with conditional batch task creation.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Analyzed vehicle health bands",
+            "successSignals": [
+              "apps:fleet-maint:select_vehicle"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Created a maintenance task",
+            "successSignals": [
+              "apps:fleet-maint:submit_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.tasks.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one task exists (batch tasks were created)"
+        }
+      },
+      {
+        "id": "fleet-maint__hard__003",
+        "appId": "fleet-maint",
+        "title": "Create Maintenance Work After Fleet Review",
+        "difficulty": "hard",
+        "instruction": "Review the vehicle health list, select a vehicle that needs attention, and create one maintenance task for it.",
+        "goal": "Review the vehicle health list, select a vehicle that needs attention, and create one maintenance task for it.",
+        "preconditions": {
+          "requires": [
+            "vehicles_initialized"
+          ],
+          "resetGuarantee": "At least 4 vehicles exist with varying health scores, each with dimension scores, fault history, and suggestions"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_business_target",
+          "selectionRule": "Choose a runtime vehicle with a comparatively low health score and use it in the maintenance task.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A vehicle is reviewed and one new maintenance task is created for a valid vehicle."
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr015",
+              "eventName": "apps:fleet-maint:select_vehicle",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed a vehicle"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:fleet-maint:submit_wizard",
+              "reward": 35,
+              "once": true,
+              "label": "Created the maintenance task"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_highest_vehicle",
+              "penalty": -15,
+              "condition": "The identified highest-scoring vehicle is not the actual maximum"
+            },
+            {
+              "name": "wrong_weakest_dimension",
+              "penalty": -10,
+              "condition": "The identified weakest dimension is not the actual minimum sub-score"
+            },
+            {
+              "name": "vehicle_count_unchanged",
+              "penalty": -15,
+              "condition": "Total vehicle count did not increase after onboarding"
+            }
+          ],
+          "doneCondition": "A vehicle is reviewed and one new maintenance task is created for a valid vehicle.",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the highest and lowest scoring vehicles are correctly identified by comparing all scores",
+          "Check the weakest dimension is the one with the minimum score among the highest vehicle's dimensions",
+          "Confirm the task title references the weakest dimension",
+          "Ensure the new vehicle has all required fields (plate, name, type, depot, score) plus dimensions",
+          "Validate the vehicle count increased by exactly one"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_analysis",
+          "form_filling",
+          "creation",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestAndLowestVehicles()",
+          "successValidator": "assertCrossDomainAuditAndOnboardingComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Hard task testing cross-domain fleet audit with sub-score analysis and vehicle onboarding. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr015",
+            "label": "Reviewed a vehicle",
+            "successSignals": [
+              "apps:fleet-maint:select_vehicle"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Created the maintenance task",
+            "successSignals": [
+              "apps:fleet-maint:submit_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.tasks.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one task exists (task was created and vehicle onboarded)"
+        }
+      },
+      {
+        "id": "fleet-maint__easy__004",
+        "appId": "fleet-maint",
+        "title": "View Vehicle with Highest Health Score",
+        "difficulty": "easy",
+        "instruction": "Navigate to the health score page and select the vehicle with the highest health score.",
+        "goal": "Verify the agent can identify and select the vehicle with the best health score.",
+        "preconditions": {
+          "requires": [
+            "vehicles_initialized"
+          ],
+          "resetGuarantee": "At least 5 vehicles exist with varying health scores"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "vehicle",
+          "selectionRule": "select the vehicle with the maximum score value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedVehicleId matches the vehicle with the highest health score",
+          "The vehicle detail view is displayed",
+          "The selected vehicle's score is the maximum among all vehicles"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr018",
+              "eventName": "apps:fleet-maint:select_vehicle",
+              "reward": 30,
+              "once": true,
+              "label": "Selected the vehicle"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_vehicle",
+              "penalty": -10,
+              "condition": "The selected vehicle does not have the highest health score"
+            }
+          ],
+          "doneCondition": "selectedVehicleId matches the vehicle with the highest health score The vehicle detail view is displayed The selected vehicle's score is the maximum among all vehicles",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded vehicle IDs or plates",
+          "Verify the selected vehicle actually has the maximum score at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestScoreVehicle()",
+          "successValidator": "assertHighestScoreVehicleSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing health score comparison (highest). Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr018",
+            "label": "Selected the vehicle",
+            "successSignals": [
+              "apps:fleet-maint:select_vehicle"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedVehicleId",
+              "value": "",
+              "description": "A vehicle was selected (highest health score vehicle)"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__easy__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__easy__005",
+        "appId": "fleet-maint",
+        "title": "View Downtime Case with Most Timeline Entries",
+        "difficulty": "easy",
+        "instruction": "Navigate to the downtime follow-up page and select the downtime case that has the most timeline entries.",
+        "goal": "Verify the agent can navigate to the downtime page and identify the case with the richest history.",
+        "preconditions": {
+          "requires": [
+            "downtime_cases_initialized"
+          ],
+          "resetGuarantee": "At least 3 downtime cases exist with varying timeline lengths"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "downtime_cases",
+          "selectionRule": "select the downtime case with the maximum timeline length",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The downtime page was accessed",
+          "The selected downtime case has the most timeline entries",
+          "The case detail view is displayed with timeline visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr020",
+              "eventName": "apps:fleet-maint:select_downtime",
+              "reward": 30,
+              "once": true,
+              "label": "Selected the downtime case"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The downtime page was accessed The selected downtime case has the most timeline entries The case detail view is displayed with timeline visible",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the downtime page was actually accessed",
+          "Check that the selected case has the maximum timeline length"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostTimelineDowntimeCase()",
+          "successValidator": "assertDowntimePageAccessed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing downtime case navigation and timeline comparison. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr020",
+            "label": "Selected the downtime case",
+            "successSignals": [
+              "apps:fleet-maint:select_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedDowntimeId",
+              "value": "",
+              "description": "A downtime case was selected and viewed"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__easy__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__easy__006",
+        "appId": "fleet-maint",
+        "title": "View High-Warning Part Details",
+        "difficulty": "easy",
+        "instruction": "Navigate to the parts lifespan page and select a part with the 'high' warning level to view its details and recommended action.",
+        "goal": "Verify the agent can navigate to the parts page and identify a critical part by warning level.",
+        "preconditions": {
+          "requires": [
+            "parts_initialized"
+          ],
+          "resetGuarantee": "At least 2 parts exist with warnLevel = 'high'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "part",
+          "selectionRule": "select a part with warnLevel='high'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The parts page was accessed",
+          "The selected part has warnLevel = 'high'",
+          "The part detail view shows the recommended action"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr022",
+              "eventName": "apps:fleet-maint:select_part",
+              "reward": 30,
+              "once": true,
+              "label": "Selected the high-warning part"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_warning_level",
+              "penalty": -10,
+              "condition": "The selected part does not have warnLevel='high'"
+            }
+          ],
+          "doneCondition": "The parts page was accessed The selected part has warnLevel = 'high' The part detail view shows the recommended action",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the parts page was accessed",
+          "Check the selected part has warnLevel='high' at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighWarningPart()",
+          "successValidator": "assertHighWarningPartSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Easy task testing part warning level identification. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr022",
+            "label": "Selected the high-warning part",
+            "successSignals": [
+              "apps:fleet-maint:select_part"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store",
+          "field": "selectedPartId",
+          "value": "",
+          "description": "A high-warning part was selected and viewed"
+        }
+      },
+      {
+        "id": "fleet-maint__medium__005",
+        "appId": "fleet-maint",
+        "title": "Create Fault Repair Task from Vehicle Health Detail",
+        "difficulty": "medium",
+        "instruction": "Navigate to the health score page, select the vehicle with the lowest health score, then use the 'Generate Repair Task' button to open the task wizard. Fill in the task type as 'Fault Repair', set priority to 'High', and submit the task.",
+        "goal": "Verify the agent can identify the most at-risk vehicle and create a fault repair task from its detail view.",
+        "preconditions": {
+          "requires": [
+            "vehicles_initialized"
+          ],
+          "resetGuarantee": "At least 4 vehicles exist with at least one having a score below 70"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "vehicle_task_creation",
+          "selectionRule": "select the vehicle with the minimum score, create a fault repair task from its detail view",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new maintenance task was created",
+          "The task's vehicleId matches the vehicle with the lowest health score",
+          "The task type is 'Fault Repair'",
+          "The task priority is 'High'",
+          "The task status is 'Pending'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:fleet-maint:select_vehicle",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target vehicle"
+            },
+            {
+              "id": "pr007b",
+              "eventName": "apps:fleet-maint:submit_wizard",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted maintenance task"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_vehicle_task",
+              "penalty": -15,
+              "condition": "The task was not created for the lowest-scoring vehicle"
+            }
+          ],
+          "doneCondition": "Fault repair task created for lowest-scoring vehicle from detail view",
+          "failureCondition": "Wrong vehicle, invalid task type, or task not created",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the task was actually created in the tasks collection",
+          "Check the task's vehicleId matches the minimum-score vehicle",
+          "Confirm the task type is 'Fault Repair'"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "form_filling",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestScoreVehicle()",
+          "successValidator": "assertTaskCreatedForLowestScoreVehicle()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Medium task testing vehicle-detail-based task creation.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Selected target vehicle",
+            "successSignals": [
+              "apps:fleet-maint:select_vehicle"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007b",
+            "label": "Submitted maintenance task",
+            "successSignals": [
+              "apps:fleet-maint:submit_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.tasks.length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one maintenance task exists (task was created)"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__medium__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__medium__006",
+        "appId": "fleet-maint",
+        "title": "Create Maintenance Task from Downtime Closure",
+        "difficulty": "medium",
+        "instruction": "Navigate to the downtime follow-up page, select an active downtime case, click 'Generate Task' to open the task wizard, and submit to create a maintenance task linked to the downtime case.",
+        "goal": "Verify the agent can create a maintenance task from the downtime case detail view.",
+        "preconditions": {
+          "requires": [
+            "downtime_cases_initialized"
+          ],
+          "resetGuarantee": "At least 2 active downtime cases exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "downtime_task_creation",
+          "selectionRule": "select an active downtime case, generate a task from it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new maintenance task was created",
+          "The task was generated from the downtime detail view",
+          "The task type is 'Fault Repair'",
+          "The task priority is 'High'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:fleet-maint:select_downtime",
+              "reward": 10,
+              "once": true,
+              "label": "Selected downtime case"
+            },
+            {
+              "id": "pr008b",
+              "eventName": "apps:fleet-maint:submit_wizard",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted maintenance task"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Maintenance task created from downtime case",
+          "failureCondition": "Task not created or downtime case not selected",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the task was created in the tasks collection",
+          "Confirm the task was generated from the downtime view"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveActiveDowntimeCase()",
+          "successValidator": "assertTaskCreatedFromDowntime()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing downtime-based task generation.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Selected downtime case",
+            "successSignals": [
+              "apps:fleet-maint:select_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008b",
+            "label": "Submitted maintenance task",
+            "successSignals": [
+              "apps:fleet-maint:submit_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.tasks.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one task exists (task was created from downtime)"
+        }
+      },
+      {
+        "id": "fleet-maint__medium__007",
+        "appId": "fleet-maint",
+        "title": "Advance Downtime Case Through Three Status Steps",
+        "difficulty": "medium",
+        "instruction": "Find the active downtime case with the earliest status (lowest statusIndex). Advance this case through exactly three status steps in the downtime workflow.",
+        "goal": "Verify the agent can identify the earliest-stage downtime case and advance it through multiple workflow steps.",
+        "preconditions": {
+          "requires": [
+            "downtime_cases_initialized"
+          ],
+          "resetGuarantee": "At least 2 active downtime cases exist, with at least one having statusIndex <= 1 (can advance 3 steps without reaching end)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "downtime_advance",
+          "selectionRule": "select the active downtime case with the minimum statusIndex, advance it exactly 3 steps",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected downtime case's statusIndex increased by exactly 3",
+          "The case's status string matches the statusFlow entry at the new statusIndex",
+          "Three new timeline entries were added to the case's timeline",
+          "The case was not at the final status before advancement"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr009",
+              "eventName": "apps:fleet-maint:select_downtime",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target downtime case"
+            },
+            {
+              "id": "pr009b",
+              "eventName": "apps:fleet-maint:advance_downtime",
+              "reward": 10,
+              "once": false,
+              "label": "First status advancement"
+            },
+            {
+              "id": "pr009c",
+              "eventName": "apps:fleet-maint:advance_downtime",
+              "reward": 10,
+              "once": false,
+              "label": "Second status advancement"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_case_advanced",
+              "penalty": -15,
+              "condition": "The advanced case was not the one with the minimum statusIndex"
+            }
+          ],
+          "doneCondition": "Earliest-stage downtime case advanced by exactly 3 steps",
+          "failureCondition": "Wrong case or wrong number of steps advanced",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the case had the minimum statusIndex among active cases before advancement",
+          "Check exactly 3 advance operations were performed",
+          "Confirm the timeline has 3 new entries"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEarliestDowntimeCase()",
+          "successValidator": "assertDowntimeAdvancedByThreeSteps()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing downtime workflow advancement with 3 steps.",
+        "stages": [
+          {
+            "id": "pr009",
+            "label": "Selected target downtime case",
+            "successSignals": [
+              "apps:fleet-maint:select_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009b",
+            "label": "First status advancement",
+            "successSignals": [
+              "apps:fleet-maint:advance_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009c",
+            "label": "Second status advancement",
+            "successSignals": [
+              "apps:fleet-maint:advance_downtime"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedDowntimeId",
+              "value": "",
+              "description": "A downtime case was selected and advanced"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__medium__007",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__medium__008",
+        "appId": "fleet-maint",
+        "title": "Complete Two Pending Maintenance Tasks",
+        "difficulty": "medium",
+        "instruction": "Navigate to the maintenance schedule page and mark two pending (non-completed) tasks as completed.",
+        "goal": "Verify the agent can navigate to the schedule and complete multiple pending tasks.",
+        "preconditions": {
+          "requires": [
+            "tasks_initialized"
+          ],
+          "resetGuarantee": "At least 3 tasks exist that are not 'Completed'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "task_completion",
+          "selectionRule": "complete 2 tasks with status != 'Completed'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Two tasks had their status changed to 'Completed'",
+          "Each completed task has a progress entry with status 'Completed'",
+          "The tasks were not already completed before the operation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr010b",
+              "eventName": "apps:fleet-maint:complete_task",
+              "reward": 15,
+              "once": true,
+              "label": "Completed first maintenance task"
+            },
+            {
+              "id": "pr010c",
+              "eventName": "apps:fleet-maint:complete_task",
+              "reward": 15,
+              "once": false,
+              "label": "Completed second maintenance task"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Two pending tasks marked as completed",
+          "failureCondition": "Fewer than 2 tasks completed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify exactly 2 tasks were completed",
+          "Check each task has a completion progress entry",
+          "Ensure the tasks were not already completed before the operation"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingTasks()",
+          "successValidator": "assertTwoTasksCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing batch task completion.",
+        "stages": [
+          {
+            "id": "pr010b",
+            "label": "Completed first maintenance task",
+            "successSignals": [
+              "apps:fleet-maint:complete_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010c",
+            "label": "Completed second maintenance task",
+            "successSignals": [
+              "apps:fleet-maint:complete_task"
+            ],
+            "eventMinCount": 2,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.tasks.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one task exists (tasks were completed)"
+        }
+      },
+      {
+        "id": "fleet-maint__hard__004",
+        "appId": "fleet-maint",
+        "title": "Batch Task Creation for All High-Warning Parts",
+        "difficulty": "hard",
+        "instruction": "Navigate to the parts lifespan page. For each part with warnLevel='high', select the part and use 'Quick Create Task' to generate a maintenance task. After creating tasks for all high-warning parts, verify the task count increased.",
+        "goal": "Complete batch task creation from parts alerts, ensuring all critical parts get linked maintenance tasks.",
+        "preconditions": {
+          "requires": [
+            "parts_initialized"
+          ],
+          "resetGuarantee": "At least 3 parts exist with warnLevel = 'high'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "part_batch_task_creation",
+          "selectionRule": "for each part with warnLevel='high', select it and create a task from it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All parts with warnLevel='high' were selected",
+          "A maintenance task was created for each high-warning part",
+          "Each created task is linked to its part via partId",
+          "The total number of new tasks equals the count of high-warning parts"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr011b",
+              "eventName": "apps:fleet-maint:select_part",
+              "reward": 10,
+              "once": true,
+              "label": "Selected first critical part"
+            },
+            {
+              "id": "pr011c",
+              "eventName": "apps:fleet-maint:create_task_from_part",
+              "reward": 10,
+              "once": false,
+              "label": "Created task from part warning"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_task_for_high_warning_part",
+              "penalty": -15,
+              "condition": "A high-warning part does not have a corresponding new task"
+            }
+          ],
+          "doneCondition": "All high-warning parts have linked maintenance tasks",
+          "failureCondition": "Missing tasks for high-warning parts",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify each high-warning part was selected",
+          "Check that every high-warning part has a linked task",
+          "Confirm the task count increased by the number of high-warning parts"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "batch_creation",
+          "linked_creation",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighWarningParts()",
+          "successValidator": "assertBatchTasksCreatedForAllHighWarningParts()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task testing batch task creation from all high-warning parts.",
+        "stages": [
+          {
+            "id": "pr011b",
+            "label": "Selected first critical part",
+            "successSignals": [
+              "apps:fleet-maint:select_part"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011c",
+            "label": "Created task from part warning",
+            "successSignals": [
+              "apps:fleet-maint:create_task_from_part"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.tasks.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one task exists (batch tasks were created)"
+        }
+      },
+      {
+        "id": "fleet-maint__hard__005",
+        "appId": "fleet-maint",
+        "title": "Complete Downtime Lifecycle with Task Generation and Completion",
+        "difficulty": "hard",
+        "instruction": "Find the active downtime case with the lowest statusIndex. Advance it through all remaining status steps until it reaches 'Returned to Service'. Then, generate a maintenance task from the downtime case. After that, navigate to the schedule page and complete the generated task.",
+        "goal": "Complete the complete downtime lifecycle from current state through full closure, with task generation and subsequent task completion.",
+        "preconditions": {
+          "requires": [
+            "downtime_cases_initialized",
+            "tasks_initialized"
+          ],
+          "resetGuarantee": "At least 2 active downtime cases exist with statusIndex <= 2"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "downtime_lifecycle_with_task",
+          "selectionRule": "advance the earliest-stage downtime case to closure, generate a task, then complete it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected downtime case was advanced to 'Returned to Service'",
+          "The case's statusIndex equals the maximum index in FLEET_STATUS_FLOW",
+          "A maintenance task was generated from the downtime case",
+          "The generated task was marked as completed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr012b",
+              "eventName": "apps:fleet-maint:select_downtime",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target downtime case"
+            },
+            {
+              "id": "pr012c",
+              "eventName": "apps:fleet-maint:advance_downtime",
+              "reward": 10,
+              "once": false,
+              "label": "Advanced downtime status"
+            },
+            {
+              "id": "pr012d",
+              "eventName": "apps:fleet-maint:submit_wizard",
+              "reward": 10,
+              "once": true,
+              "label": "Generated task from downtime"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_lifecycle",
+              "penalty": -20,
+              "condition": "Case was not advanced all the way to 'Returned to Service'"
+            }
+          ],
+          "doneCondition": "Downtime case fully closed, task generated and completed",
+          "failureCondition": "Incomplete closure, task not generated, or task not completed",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the case reached 'Returned to Service' status",
+          "Check a task was generated from the downtime case",
+          "Confirm the generated task was completed"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "cross_reference",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEarliestDowntimeCase()",
+          "successValidator": "assertDowntimeClosedWithTaskCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing complete downtime lifecycle with task generation and completion.",
+        "stages": [
+          {
+            "id": "pr012b",
+            "label": "Selected target downtime case",
+            "successSignals": [
+              "apps:fleet-maint:select_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012c",
+            "label": "Advanced downtime status",
+            "successSignals": [
+              "apps:fleet-maint:advance_downtime"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012d",
+            "label": "Generated task from downtime",
+            "successSignals": [
+              "apps:fleet-maint:submit_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store",
+              "field": "selectedDowntimeId",
+              "value": "",
+              "description": "A downtime case was selected and processed through lifecycle"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__hard__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "fleet-maint__hard__006",
+        "appId": "fleet-maint",
+        "title": "Cross-Domain Part-to-Vehicle Task Creation",
+        "difficulty": "hard",
+        "instruction": "Navigate to the parts lifespan page, select the part with the lowest remaining life percentage and high warning level, and create a maintenance task from this part warning. Then navigate to the health score page, select the vehicle linked to that part, and use 'Generate Repair Task' to create an additional maintenance task for the same vehicle.",
+        "goal": "Complete cross-domain task creation: first from a part alert, then from the linked vehicle's health detail.",
+        "preconditions": {
+          "requires": [
+            "parts_initialized",
+            "vehicles_initialized"
+          ],
+          "resetGuarantee": "At least 2 high-warning parts exist, each linked to a vehicle with health data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "cross_domain_task_creation",
+          "selectionRule": "select the lowest-remaining high-warning part, create task from it, then select its vehicle and create another task",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected part has warnLevel='high' and the lowest remainingPercent",
+          "A maintenance task was created from the part warning",
+          "The vehicle linked to the part was selected",
+          "A second maintenance task was created from the vehicle detail view",
+          "Both tasks exist in the tasks collection"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr013b",
+              "eventName": "apps:fleet-maint:select_part",
+              "reward": 10,
+              "once": true,
+              "label": "Selected critical part"
+            },
+            {
+              "id": "pr013c",
+              "eventName": "apps:fleet-maint:create_task_from_part",
+              "reward": 15,
+              "once": true,
+              "label": "Created task from part warning"
+            },
+            {
+              "id": "pr013d",
+              "eventName": "apps:fleet-maint:select_vehicle",
+              "reward": 10,
+              "once": true,
+              "label": "Selected linked vehicle"
+            },
+            {
+              "id": "pr013e",
+              "eventName": "apps:fleet-maint:submit_wizard",
+              "reward": 15,
+              "once": true,
+              "label": "Created task from vehicle detail"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_part_selected",
+              "penalty": -15,
+              "condition": "The selected part is not the lowest-remaining among high-warning parts"
+            }
+          ],
+          "doneCondition": "Tasks created from both part warning and linked vehicle detail",
+          "failureCondition": "Wrong part, missing tasks, or vehicle not selected",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the part has warnLevel='high' AND minimum remainingPercent",
+          "Check the first task was created from the part",
+          "Confirm the linked vehicle was selected",
+          "Validate the second task was created from the vehicle detail"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "navigation",
+          "cross_reference",
+          "comparison",
+          "linked_creation",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestRemainingHighWarningPart()",
+          "successValidator": "assertCrossDomainTasksCreated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing cross-domain part-to-vehicle task creation.",
+        "stages": [
+          {
+            "id": "pr013b",
+            "label": "Selected critical part",
+            "successSignals": [
+              "apps:fleet-maint:select_part"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013c",
+            "label": "Created task from part warning",
+            "successSignals": [
+              "apps:fleet-maint:create_task_from_part"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013d",
+            "label": "Selected linked vehicle",
+            "successSignals": [
+              "apps:fleet-maint:select_vehicle"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013e",
+            "label": "Created task from vehicle detail",
+            "successSignals": [
+              "apps:fleet-maint:submit_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.tasks.length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one task exists (cross-domain tasks were created)"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "fleet-maint__hard__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "fleet-maint",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:fleet-maint:select_vehicle",
+          "description": "Analyzed highest/lowest scoring vehicles"
+        },
+        {
+          "name": "apps:fleet-maint:select_part",
+          "description": "Selected critical part"
+        },
+        {
+          "name": "apps:fleet-maint:select_downtime",
+          "description": "Selected target downtime case"
+        },
+        {
+          "name": "apps:fleet-maint:submit_wizard",
+          "description": "Created targeted maintenance task"
+        },
+        {
+          "name": "apps:fleet-maint:advance_downtime",
+          "description": "Advanced downtime status"
+        },
+        {
+          "name": "apps:fleet-maint:create_task_from_part",
+          "description": "Created task from part warning"
+        },
+        {
+          "name": "apps:fleet-maint:complete_task",
+          "description": "Completed maintenance task"
+        },
+        {
+          "name": "apps:fleet-maint:view_vehicles",
+          "description": "Analyzed vehicle health bands"
+        },
+        {
+          "name": "apps:fleet-maint:onboard_vehicle",
+          "description": "Onboarded new vehicle"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1250 @@
+{
+  "appId": "budget",
+  "appName": "Budget Tracker",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "budget__easy__001",
+      "appId": "budget",
+      "title": "Record a Simple Expense Entry",
+      "difficulty": "easy",
+      "instruction": "Record a new expense entry with an amount, select a category from the available expense categories, and add a short note. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can record a basic expense transaction using the ledger form.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized"
+        ],
+        "resetGuarantee": "Ledger is freshly loaded with random entries and categories available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category",
+        "selectionRule": "select the expense category with the current minimum total spending (lowest expenseByCategory value)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new expense entry exists in the entries list",
+        "The entry has a valid positive amount",
+        "The entry's category matches the least-spent category at the time of selection",
+        "The entry has a non-empty note field",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:budget:record_expense",
+            "reward": 20,
+            "once": true,
+            "label": "Recorded expense entry"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:budget:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:budget:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_category",
+            "penalty": -10,
+            "condition": "Selected category is not the one with minimum current spending"
+          }
+        ],
+        "doneCondition": "New expense entry recorded with correct category and a note and result verified in detail view and list view",
+        "failureCondition": "Expense entry was not created or has invalid data",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the category selection is based on actual expenseByCategory data",
+        "Check the note field is not empty"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "category_selection"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLeastSpentCategory()",
+        "successValidator": "assertNewExpenseEntryWithCorrectCategory()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Easy task testing basic expense recording with dynamic category selection.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "entries.length",
+            "value": 11,
+            "description": "More than initial entries exist"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "entries.0.category",
+            "value": "Dining",
+            "description": "Latest entry is Dining category"
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget__easy__002",
+      "appId": "budget",
+      "title": "View Current Balance",
+      "difficulty": "easy",
+      "instruction": "Navigate to the ledger overview and read the current balance figure showing income minus expenses. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can navigate to the overview and read the balance state.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized"
+        ],
+        "resetGuarantee": "Ledger has at least some income and expense entries"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "balance_value",
+        "selectionRule": "read the current balance getter value directly from the store state",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Current page is the ledger or overview page",
+        "The agent correctly reports the balance value matching the store balance getter",
+        "The reported value equals totalIncome minus totalExpense",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 30,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:budget:navigate_to_overview",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to overview"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:budget:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:budget:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Agent correctly reports the current balance value and result verified in detail view and list view",
+        "failureCondition": "Agent navigates to wrong page or reports incorrect balance",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the agent reads the actual balance, not a hardcoded value",
+        "The balance varies per reset"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCurrentBalance()",
+        "successValidator": "assertReportedBalanceMatchesStore()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Simple navigation and data reading task.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "entries.length",
+            "value": 11,
+            "description": "More than initial entries exist"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "entries.0.type",
+            "value": "income",
+            "description": "Latest entry is income type"
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget__easy__003",
+      "appId": "budget",
+      "title": "Filter Transactions by Type",
+      "difficulty": "easy",
+      "instruction": "On the ledger page, apply a filter to show only income transactions or only expense transactions, whichever type has fewer entries currently. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can filter transactions by type with dynamic selection.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized"
+        ],
+        "resetGuarantee": "Ledger has both income and expense entries with different counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "transaction_type",
+        "selectionRule": "count income entries and expense entries separately, select the type with the minimum count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "filter state is set to either 'income' or 'expense' (not 'all')",
+        "filteredEntries list contains only entries of the selected type",
+        "The selected type has fewer entries than the other type",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:budget:apply_type_filter",
+            "reward": 15,
+            "once": true,
+            "label": "Applied type filter"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:budget:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:budget:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_type_selected",
+            "penalty": -10,
+            "condition": "Selected type is not the one with the minimum entry count"
+          }
+        ],
+        "doneCondition": "Transactions filtered to show only the less common type and result verified in detail view and list view",
+        "failureCondition": "Filter not applied or wrong type selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the type selection is based on actual entry counts",
+        "Check filteredEntries only contains the selected type"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLessCommonTransactionType()",
+        "successValidator": "assertFilteredEntriesMatchType()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Easy task testing transaction type filtering with dynamic selection.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store",
+        "field": "filter",
+        "value": "expense",
+        "description": "Ledger is filtered to show expenses only"
+      }
+    },
+    {
+      "id": "budget__medium__001",
+      "appId": "budget",
+      "title": "Set Monthly Budget Limit and Category Caps",
+      "difficulty": "medium",
+      "instruction": "Navigate to the budget planning page, set a new monthly budget limit, then set individual category caps for at least three different expense categories. The category caps should be proportional to each category's current spending relative to total expenses. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test budget planning including setting overall limit and proportional category caps.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized"
+        ],
+        "resetGuarantee": "Ledger has expense entries across multiple categories"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category_caps",
+        "selectionRule": "select the 3 categories with the highest current spending and set caps proportional to their share of total expenses",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "monthlyLimit state has been changed from its initial value",
+        "At least 3 categoryCaps entries have been modified",
+        "The modified categories are the top 3 by current spending",
+        "Category cap values are proportional to each category's spending share",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 80,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:budget:navigate_to_planning",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to planning page"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:budget:set_monthly_limit",
+            "reward": 15,
+            "once": true,
+            "label": "Set monthly budget limit"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:budget:set_category_caps",
+            "reward": 25,
+            "once": true,
+            "label": "Set proportional category caps"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:budget:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:budget:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:budget:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_categories_selected",
+            "penalty": -15,
+            "condition": "Modified categories are not the top 3 by spending"
+          },
+          {
+            "name": "caps_not_proportional",
+            "penalty": -10,
+            "condition": "Category caps do not reflect proportional spending distribution"
+          }
+        ],
+        "doneCondition": "Monthly limit and at least 3 proportional category caps have been set and changes verified in detail view, overview, and history log",
+        "failureCondition": "Planning page not reached or caps not set correctly",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the selected categories are truly the top 3 by expenseByCategory",
+        "Check cap values are proportional, not arbitrary numbers"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "comparison",
+        "calculation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTop3SpendingCategories()",
+        "successValidator": "assertProportionalCategoryCaps()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task testing budget planning with proportional calculation.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "entries.length",
+            "value": 11,
+            "description": "More than initial entries exist"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "entries.0.category",
+            "value": "Dining",
+            "description": "Latest entry is Dining category"
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget__medium__002",
+      "appId": "budget",
+      "title": "Sort Transactions by Amount and Find Largest Expense",
+      "difficulty": "medium",
+      "instruction": "On the ledger page, sort all transactions by amount in descending order and identify the single largest expense entry. Report its category, amount, and note. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test sorting functionality combined with data reading to identify the maximum expense.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized"
+        ],
+        "resetGuarantee": "Ledger has at least 5 expense entries with varying amounts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "expense_entry",
+        "selectionRule": "filter entries to type 'expense', sort by amount descending, select the first entry (maximum amount)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "sortBy state is set to 'amount'",
+        "categoryFilter or filter is set to show only expenses",
+        "The agent correctly identifies the expense with the maximum amount",
+        "The reported category, amount, and note match the actual largest expense entry",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:budget:apply_amount_sort",
+            "reward": 10,
+            "once": true,
+            "label": "Applied amount sort"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:budget:filter_expenses",
+            "reward": 10,
+            "once": true,
+            "label": "Filtered to expenses only"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:budget:identify_largest_expense",
+            "reward": 15,
+            "once": true,
+            "label": "Identified largest expense"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:budget:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:budget:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:budget:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_expense_identified",
+            "penalty": -15,
+            "condition": "Identified expense is not the one with the absolute maximum amount"
+          }
+        ],
+        "doneCondition": "Largest expense correctly identified with category, amount, and note and changes verified in detail view, overview, and history log",
+        "failureCondition": "Sort not applied or wrong expense identified",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the sort state actually changed to 'amount'",
+        "Check the identified expense truly has the maximum amount across all expenses"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "filtering",
+        "data_reading",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLargestExpense()",
+        "successValidator": "assertLargestExpenseCorrectlyIdentified()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task combining sorting, filtering, and data reading.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "entries.length",
+            "value": 11,
+            "description": "More than initial entries exist"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "entries.0.category",
+            "value": "Dining",
+            "description": "Latest entry is Dining category"
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget__medium__003",
+      "appId": "budget",
+      "title": "Record Income and Expense Then Check Balance Change",
+      "difficulty": "medium",
+      "instruction": "First record a new income entry with a specific amount and category, then record a new expense entry with a smaller amount. After both entries are recorded, verify that the balance has increased by the difference between the income and expense amounts. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test sequential recording of income and expense entries with balance verification.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized"
+        ],
+        "resetGuarantee": "Ledger is in a valid state with existing balance"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "amount_pair",
+        "selectionRule": "choose an income amount that is larger than the chosen expense amount, ensuring positive net change",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new income entry was added to entries",
+        "A new expense entry was added to entries after the income entry",
+        "The income amount is greater than the expense amount",
+        "The final balance equals the initial balance plus income amount minus expense amount",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:budget:record_income",
+            "reward": 15,
+            "once": true,
+            "label": "Recorded income entry"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:budget:record_expense",
+            "reward": 15,
+            "once": true,
+            "label": "Recorded expense entry"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:budget:verify_balance_change",
+            "reward": 15,
+            "once": true,
+            "label": "Verified balance change"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:budget:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:budget:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:budget:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "income_not_larger",
+            "penalty": -10,
+            "condition": "Income amount is not greater than expense amount"
+          },
+          {
+            "name": "balance_mismatch",
+            "penalty": -15,
+            "condition": "Final balance does not match expected calculation"
+          }
+        ],
+        "doneCondition": "Income and expense recorded, balance correctly changed by the net difference and changes verified in detail view, overview, and history log",
+        "failureCondition": "Either entry not recorded or balance calculation is wrong",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the income entry was recorded before the expense entry",
+        "Check the balance change matches the exact net difference"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "form_filling",
+        "sequential_reasoning",
+        "calculation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveValidIncomeExpensePair()",
+        "successValidator": "assertBalanceChangeCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing sequential recording and balance verification.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "entries.length",
+            "value": 11,
+            "description": "More than initial entries exist"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "entries.0.category",
+            "value": "Dining",
+            "description": "Latest entry is Dining category"
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget__medium__004",
+      "appId": "budget",
+      "title": "Delete a Transaction and Verify Balance Update",
+      "difficulty": "medium",
+      "instruction": "Find the expense transaction with the smallest amount in the ledger, delete it, and then verify that the balance has increased by exactly that amount. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test transaction deletion and the downstream effect on balance calculation.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized"
+        ],
+        "resetGuarantee": "Ledger has at least 3 expense entries with varying amounts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "expense_entry",
+        "selectionRule": "filter to expense type only, select the entry with the minimum amount value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The expense entry with the minimum amount no longer exists in the entries list",
+        "The current balance equals the previous balance plus the deleted entry's amount",
+        "totalExpense has decreased by exactly the deleted entry's amount",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 55,
+        "progressRewards": [
+          {
+            "id": "pr013",
+            "eventName": "apps:budget:identify_smallest_expense",
+            "reward": 10,
+            "once": true,
+            "label": "Identified smallest expense"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:budget:delete_entry",
+            "reward": 15,
+            "once": true,
+            "label": "Deleted transaction"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:budget:verify_balance_update",
+            "reward": 10,
+            "once": true,
+            "label": "Verified balance updated correctly"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:budget:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:budget:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:budget:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_entry_deleted",
+            "penalty": -15,
+            "condition": "Deleted entry is not the expense with the minimum amount"
+          },
+          {
+            "name": "balance_not_updated",
+            "penalty": -10,
+            "condition": "Balance did not change by the expected amount"
+          }
+        ],
+        "doneCondition": "Smallest expense deleted and balance correctly updated and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong entry deleted or balance not properly updated",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the deleted entry was truly the smallest expense",
+        "Check balance changed by exactly the deleted amount, not some other value"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "comparison",
+        "deletion",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveSmallestExpense()",
+        "successValidator": "assertBalanceUpdatedAfterDeletion()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task testing deletion with downstream balance verification.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_greater_than",
+            "target": "store",
+            "field": "entries.length",
+            "value": 11,
+            "description": "More than initial entries exist"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "entries.0.category",
+            "value": "Dining",
+            "description": "Latest entry is Dining category"
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget__hard__001",
+      "appId": "budget",
+      "title": "Full Budget Planning Cycle with Bill Plan and Payment",
+      "difficulty": "hard",
+      "instruction": "Navigate to the planning page and set a monthly budget limit. Then create a new bill plan with a name, amount, and due date. After creating the bill plan, navigate back to the ledger and record an expense entry for a different category. Then find the bill plan you just created and pay it from an account with sufficient balance. Finally, verify that the account balance decreased by the bill amount and the bill plan is marked as paid. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test complete budget planning cycle including limit setting, bill creation, expense recording, bill payment, and balance verification.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized",
+          "accounts_have_balance"
+        ],
+        "resetGuarantee": "At least one account has sufficient balance to pay a new bill"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "bill_and_account",
+        "selectionRule": "create a bill with an amount less than the maximum available account balance, then pay it from the account with the highest current balance",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "monthlyLimit has been changed from its initial value",
+        "A new bill plan exists in billPlans with name, amount, and dueDay set",
+        "A new expense entry was recorded in a category different from any bill-related category",
+        "The bill plan is marked as paid (paid = true)",
+        "The paying account's balance decreased by exactly the bill amount",
+        "The bill payment was recorded in the activity log",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:budget:set_monthly_limit",
+            "reward": 15,
+            "once": true,
+            "label": "Set monthly budget limit"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:budget:create_bill_plan",
+            "reward": 20,
+            "once": true,
+            "label": "Created bill plan"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:budget:record_expense",
+            "reward": 15,
+            "once": true,
+            "label": "Recorded expense entry"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:budget:pay_bill",
+            "reward": 25,
+            "once": true,
+            "label": "Paid bill from account"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:budget:verify_payment_effects",
+            "reward": 20,
+            "once": true,
+            "label": "Verified payment effects on balance and bill status"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:budget:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:budget:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "bill_not_paid",
+            "penalty": -25,
+            "condition": "Bill plan is not marked as paid after payment attempt"
+          },
+          {
+            "name": "balance_not_decreased",
+            "penalty": -20,
+            "condition": "Account balance did not decrease by the bill amount"
+          },
+          {
+            "name": "wrong_account_used",
+            "penalty": -10,
+            "condition": "Bill was not paid from the account with the highest balance"
+          }
+        ],
+        "doneCondition": "Budget limit set, bill created and paid, expense recorded, all balances verified and final state verified on overview page and history log",
+        "failureCondition": "Any step in the planning cycle fails or verification shows incorrect state",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the bill was paid from the account with the highest balance",
+        "Check the bill plan's paid flag is actually set to true",
+        "Confirm the account balance decreased by exactly the bill amount"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "bill_management",
+        "payment",
+        "calculation",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestBalanceAccount()",
+        "successValidator": "assertCompleteBudgetPlanningCycle()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task covering full budget planning cycle with payment and verification.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "monthlyLimit",
+            "value": 4000,
+            "description": "Monthly limit is set to 4000"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "categoryCaps.Entertainment",
+            "value": 300,
+            "description": "Entertainment category cap is 300"
+          }
+        ]
+      }
+    },
+    {
+      "id": "budget__hard__002",
+      "appId": "budget",
+      "title": "Expense Analysis with Category Trend and Budget Alert Response",
+      "difficulty": "hard",
+      "instruction": "Analyze all expense categories to find the category that is closest to exceeding its category cap (highest spending-to-cap ratio). View that category's trend details. Then record 3 new expense entries in that same category with amounts that will push it over its cap. After each entry, check whether a budget alert has been triggered. Finally, adjust the category cap upward to accommodate the new spending and verify the budget alert is resolved. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test complex expense analysis, trend viewing, multi-entry recording with alert monitoring, and budget adjustment.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized",
+          "category_caps_set"
+        ],
+        "resetGuarantee": "All expense categories have caps set and varied spending levels"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "category_at_risk",
+        "selectionRule": "calculate spending-to-cap ratio for each category (expenseByCategory/categoryCaps), select the category with the highest ratio that is still under 100%, then push it over 100% with new entries",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The identified category is the one with the highest spending-to-cap ratio below 100%",
+        "Category trend was viewed for the identified category",
+        "3 new expense entries were recorded in that category",
+        "After the entries, the category's total spending exceeds its cap",
+        "A budget alert was triggered (budgetAlertCount increased)",
+        "The category cap was adjusted upward to resolve the alert",
+        "The overBudgetCategories list no longer includes the adjusted category",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr021",
+            "eventName": "apps:budget:analyze_category_ratios",
+            "reward": 20,
+            "once": true,
+            "label": "Analyzed category spending-to-cap ratios"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:budget:view_category_trend",
+            "reward": 15,
+            "once": true,
+            "label": "Viewed category trend details"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:budget:record_three_expenses",
+            "reward": 20,
+            "once": true,
+            "label": "Recorded 3 new expenses in target category"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:budget:detect_budget_alert",
+            "reward": 15,
+            "once": true,
+            "label": "Detected budget alert triggered"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:budget:adjust_category_cap",
+            "reward": 20,
+            "once": true,
+            "label": "Adjusted category cap to resolve alert"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:budget:verify_alert_resolved",
+            "reward": 15,
+            "once": true,
+            "label": "Verified budget alert resolved"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:budget:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:budget:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_category_targeted",
+            "penalty": -20,
+            "condition": "Selected category is not the one with highest spending-to-cap ratio below 100%"
+          },
+          {
+            "name": "alert_not_triggered",
+            "penalty": -15,
+            "condition": "Budget alert was not triggered after pushing category over cap"
+          },
+          {
+            "name": "alert_not_resolved",
+            "penalty": -20,
+            "condition": "Budget alert was not resolved after cap adjustment"
+          }
+        ],
+        "doneCondition": "Category identified, pushed over cap, alert triggered, cap adjusted, alert resolved and final state verified on overview page and history log",
+        "failureCondition": "Any analysis, recording, or adjustment step fails",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify the category selection is based on actual spending-to-cap ratio calculation",
+        "Check that all 3 entries are in the same target category",
+        "Confirm the cap adjustment actually resolves the overBudget condition"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "comparison",
+        "form_filling",
+        "trend_analysis",
+        "alert_monitoring",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestRatioCategoryUnderCap()",
+        "successValidator": "assertCategoryAlertLifecycle()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Hard task involving ratio analysis, alert monitoring, and budget adjustment cycle.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "envelopeMoveCount",
+        "value": 0,
+        "description": "At least one envelope reallocation has been made"
+      }
+    },
+    {
+      "id": "budget__hard__003",
+      "appId": "budget",
+      "title": "Net Worth Management with Asset and Liability Operations",
+      "difficulty": "hard",
+      "instruction": "Navigate to the net worth page. Add 2 new assets with different values and 1 new liability. Capture a net worth snapshot. Then calculate the current net worth from assets minus liabilities manually and verify it matches the stored net worth value. After verification, add another asset whose value equals the current net worth (if positive) or zero (if negative). Capture a second net worth snapshot. Finally, compare the two snapshots to report the net worth change between them. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test net worth management including asset/liability operations, snapshot capture, manual calculation verification, and comparative analysis.",
+      "preconditions": {
+        "requires": [
+          "ledger_initialized"
+        ],
+        "resetGuarantee": "Net worth page is accessible, assets and liabilities can be added"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "asset_values",
+        "selectionRule": "choose asset and liability values such that the final net worth calculation is verifiable, with the last asset value equaling current net worth or zero",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "2 new assets were added to the assets list",
+        "1 new liability was added to the liabilities list",
+        "First net worth snapshot was captured and stored in netWorthSnapshots",
+        "The manually calculated net worth (assets - liabilities) matches the store netWorth getter",
+        "A third asset was added with value equal to current net worth (or 0 if negative)",
+        "Second net worth snapshot was captured",
+        "The difference between the two snapshot net worth values is correctly reported",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr027",
+            "eventName": "apps:budget:navigate_to_net_worth",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to net worth page"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:budget:add_assets_and_liability",
+            "reward": 20,
+            "once": true,
+            "label": "Added 2 assets and 1 liability"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:budget:capture_first_snapshot",
+            "reward": 15,
+            "once": true,
+            "label": "Captured first net worth snapshot"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:budget:verify_net_worth_calculation",
+            "reward": 20,
+            "once": true,
+            "label": "Verified net worth calculation"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:budget:add_third_asset",
+            "reward": 15,
+            "once": true,
+            "label": "Added third asset equal to net worth"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:budget:capture_second_snapshot",
+            "reward": 15,
+            "once": true,
+            "label": "Captured second net worth snapshot"
+          },
+          {
+            "id": "pr033",
+            "eventName": "apps:budget:compare_snapshots",
+            "reward": 15,
+            "once": true,
+            "label": "Compared snapshots and reported change"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:budget:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:budget:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "net_worth_mismatch",
+            "penalty": -20,
+            "condition": "Manually calculated net worth does not match store value"
+          },
+          {
+            "name": "wrong_third_asset_value",
+            "penalty": -15,
+            "condition": "Third asset value does not equal current net worth or 0"
+          },
+          {
+            "name": "snapshot_comparison_wrong",
+            "penalty": -15,
+            "condition": "Reported net worth change between snapshots is incorrect"
+          }
+        ],
+        "doneCondition": "Assets and liability added, snapshots captured, calculations verified, change reported and final state verified on overview page and history log",
+        "failureCondition": "Any asset/liability operation, snapshot, or calculation step fails",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify all assets and liability were actually added to the respective lists",
+        "Check the net worth calculation matches exactly (assets total - liabilities total)",
+        "Confirm the third asset value equals current net worth when positive, or 0 when negative"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "calculation",
+        "snapshot_management",
+        "comparison",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNetWorthManagementTargets()",
+        "successValidator": "assertNetWorthOperationsComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task covering net worth management with calculations and comparative analysis.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "monthlyLimit",
+            "value": 4000,
+            "description": "Monthly limit is set to 4000"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "categoryCaps.Entertainment",
+            "value": 300,
+            "description": "Entertainment category cap is 300"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1192 @@
+{
+  "appId": "contacts",
+  "appName": "Contacts",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "contacts__easy__001",
+      "appId": "contacts",
+      "title": "Search for a Contact by Name",
+      "difficulty": "easy",
+      "instruction": "Use the search bar to find a contact whose name contains the most common first letter among all contacts in the list. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can use the search functionality with a dynamically determined search term.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized"
+        ],
+        "resetGuarantee": "Contact list is freshly generated with random names and distribution"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "search_query",
+        "selectionRule": "count the first letter of every contact name and select the letter with the highest frequency, then use it as the search term",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "search state is not empty and matches the most common first letter",
+        "At least one contact is returned in the search results",
+        "All returned contacts have names starting with the searched letter",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:contacts:perform_search",
+            "reward": 15,
+            "once": true,
+            "label": "Performed contact search"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:contacts:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:contacts:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Search results show contacts whose names start with the most common first letter and result verified in detail view and list view",
+        "failureCondition": "Search yields no results or search term does not match the most common first letter",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Do not accept hardcoded name fragments",
+        "Verify the search term is dynamically computed from the actual contact list"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "search",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostCommonFirstNameLetter()",
+        "successValidator": "assertSearchResultsMatchLetter()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Easy task testing basic search capability with dynamic target selection.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "contacts.search"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "contacts.searchResults.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Search was performed and results exist"
+      }
+    },
+    {
+      "id": "contacts__easy__002",
+      "appId": "contacts",
+      "title": "Toggle Favorite on a Contact",
+      "difficulty": "easy",
+      "instruction": "Find the contact with the longest full name in the list and toggle their favorite status. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can identify a contact by a measurable attribute and perform a favorite toggle.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized"
+        ],
+        "resetGuarantee": "Contact list has varying name lengths"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "contact",
+        "selectionRule": "select the contact whose name.full has the maximum character length",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The contact with the longest name has its favorite status toggled from the initial state",
+        "favoriteOnly state is not activated during the operation",
+        "The toggle event was emitted with the correct contact id",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:contacts:toggle_favorite",
+            "reward": 15,
+            "once": true,
+            "label": "Toggled contact favorite"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:contacts:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:contacts:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_contact_toggled",
+            "penalty": -10,
+            "condition": "Favorite was toggled on a contact that does not have the longest name"
+          }
+        ],
+        "doneCondition": "The contact with the longest name has its favorite status changed and result verified in detail view and list view",
+        "failureCondition": "No favorite toggle occurred or the wrong contact was selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the selected contact truly has the longest name at runtime",
+        "Check the favorite state actually changed, not just navigation"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "favorite_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveContactWithLongestName()",
+        "successValidator": "assertFavoriteToggledOnCorrectContact()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Easy task testing comparison and favorite toggle.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.contacts.sort",
+        "expected": "recent",
+        "description": "Sort is in default state (not changed)"
+      }
+    },
+    {
+      "id": "contacts__easy__003",
+      "appId": "contacts",
+      "title": "Change Contact Sort Order",
+      "difficulty": "easy",
+      "instruction": "Navigate to the contacts list and change the sort order from the default to sort by name alphabetically. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can change the sort configuration of the contact list.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized"
+        ],
+        "resetGuarantee": "Sort options include at least name and recent"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "sort_option",
+        "selectionRule": "select the sort option that is NOT the current default sort value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "sort state is changed from the initial value",
+        "The new sort value is a valid sort option",
+        "Contact list is displayed in the new sort order",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:contacts:change_sort",
+            "reward": 15,
+            "once": true,
+            "label": "Changed contact sort order"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:contacts:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:contacts:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Sort order has been changed to a non-default option and result verified in detail view and list view",
+        "failureCondition": "Sort order remains unchanged or an invalid sort option was selected",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the sort state actually changed from the initial value",
+        "Do not accept navigation without an actual sort change"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNonDefaultSortOption()",
+        "successValidator": "assertSortOrderChanged()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Simple sort configuration change task.",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "target": "store.contacts.sort",
+        "value": "recent",
+        "description": "Sort has been changed from default 'recent'"
+      }
+    },
+    {
+      "id": "contacts__medium__001",
+      "appId": "contacts",
+      "title": "Create a New Contact with Full Details",
+      "difficulty": "medium",
+      "instruction": "Create a new contact with a name, phone number, email, company, and at least one tag. Fill in all available fields in the contact form. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test the complete contact creation flow with all fields populated.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized",
+          "tags_exist"
+        ],
+        "resetGuarantee": "At least one tag exists for assignment"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "tag_assignment",
+        "selectionRule": "assign the tag with the minimum number of currently assigned contacts (least used tag)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new contact exists in the contacts list that was not present before",
+        "The new contact has name, phone, email, and company fields all non-empty",
+        "The new contact has at least one tag assigned",
+        "The assigned tag is the one with the fewest existing assignments",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:contacts:navigate_to_new_contact",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to new contact form"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:contacts:fill_contact_details",
+            "reward": 15,
+            "once": true,
+            "label": "Filled contact details"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:contacts:assign_tag",
+            "reward": 10,
+            "once": true,
+            "label": "Assigned tag to contact"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:contacts:save_contact",
+            "reward": 15,
+            "once": true,
+            "label": "Saved new contact"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:contacts:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:contacts:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:contacts:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_fields",
+            "penalty": -10,
+            "condition": "Any of name, phone, email, or company fields are empty"
+          },
+          {
+            "name": "wrong_tag_assigned",
+            "penalty": -10,
+            "condition": "Assigned tag is not the least-used tag"
+          }
+        ],
+        "doneCondition": "New contact is saved with all fields populated and the least-used tag assigned and changes verified in detail view, overview, and history log",
+        "failureCondition": "Contact creation fails or any required field is empty",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the contact was actually created and persists in the list",
+        "Check all fields are non-empty, not just name",
+        "Confirm the tag assignment is the least-used one dynamically"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "tag_management",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLeastUsedTag()",
+        "successValidator": "assertNewContactCompleteWithTag()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium complexity full contact creation with tag assignment.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "contacts.search"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "contacts.searchResults.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Search was performed and results exist"
+      }
+    },
+    {
+      "id": "contacts__medium__002",
+      "appId": "contacts",
+      "title": "Filter Contacts by Tag and Sort by Name",
+      "difficulty": "medium",
+      "instruction": "Filter the contact list to show only contacts with a specific tag, then sort them by name. Report the name of the first contact in the filtered and sorted list. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test tag filtering combined with sorting and data reading.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized",
+          "tags_exist"
+        ],
+        "resetGuarantee": "Each tag has at least 2 contacts assigned"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "tag_filter",
+        "selectionRule": "select the tag that has the maximum number of contacts assigned to it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedTags state contains exactly one tag id",
+        "sort state is set to a name-based sort option",
+        "The filtered list only contains contacts with the selected tag",
+        "The first contact in the sorted filtered list is correctly identified",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:contacts:apply_tag_filter",
+            "reward": 15,
+            "once": true,
+            "label": "Applied tag filter"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:contacts:apply_sort",
+            "reward": 10,
+            "once": true,
+            "label": "Applied name sort"
+          },
+          {
+            "id": "pr010",
+            "eventName": "apps:contacts:read_first_contact",
+            "reward": 10,
+            "once": true,
+            "label": "Read first filtered contact name"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:contacts:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:contacts:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:contacts:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_tag_filter",
+            "penalty": -10,
+            "condition": "Selected tag is not the one with the most contacts"
+          }
+        ],
+        "doneCondition": "Contacts are filtered by the most populated tag and sorted by name and changes verified in detail view, overview, and history log",
+        "failureCondition": "Filter or sort not applied correctly, or wrong tag selected",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the tag filter is based on actual tag membership counts",
+        "Check the sort state changed and the first contact is correct"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "sorting",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostPopulatedTag()",
+        "successValidator": "assertFilteredAndSortedContacts()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Medium task combining tag filtering and sorting.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "contacts.search"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "contacts.searchResults.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Search was performed and results exist"
+      }
+    },
+    {
+      "id": "contacts__medium__003",
+      "appId": "contacts",
+      "title": "Edit an Existing Contact's Company and Tags",
+      "difficulty": "medium",
+      "instruction": "Find the contact who works at the company with the fewest employees, edit that contact to change their company name and add a new tag. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test contact editing with dynamic company selection based on employee count.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized",
+          "tags_exist"
+        ],
+        "resetGuarantee": "Contacts have varied company assignments and at least one tag available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "contact",
+        "selectionRule": "group contacts by company, select the contact whose company has the minimum member count, then edit that contact",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The edited contact's company field has been changed from its original value",
+        "The edited contact has at least one new tag that was not previously assigned",
+        "The contact was originally from the smallest company group",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr011",
+            "eventName": "apps:contacts:find_contact_by_company_size",
+            "reward": 15,
+            "once": true,
+            "label": "Identified contact from smallest company"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:contacts:navigate_to_edit",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to edit form"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:contacts:update_company_and_tags",
+            "reward": 15,
+            "once": true,
+            "label": "Updated company and tags"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:contacts:save_edit",
+            "reward": 10,
+            "once": true,
+            "label": "Saved contact edit"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:contacts:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:contacts:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:contacts:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_contact_edited",
+            "penalty": -15,
+            "condition": "The edited contact was not from the smallest company"
+          },
+          {
+            "name": "company_unchanged",
+            "penalty": -10,
+            "condition": "Company field was not actually changed"
+          }
+        ],
+        "doneCondition": "Contact from smallest company has been edited with new company and tag and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong contact edited or fields not actually changed",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the contact was correctly identified as belonging to the smallest company",
+        "Check that the company value actually changed from the original",
+        "Confirm at least one new tag was added"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "form_filling",
+        "editing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveContactFromSmallestCompany()",
+        "successValidator": "assertContactEditedWithNewCompanyAndTag()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Medium task requiring grouping and editing with dynamic target.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "contacts.search"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "contacts.searchResults.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Search was performed and results exist"
+      }
+    },
+    {
+      "id": "contacts__medium__004",
+      "appId": "contacts",
+      "title": "View Recent Contacts and Star the Most Recent One",
+      "difficulty": "medium",
+      "instruction": "Navigate to the recent contacts view, find the most recently contacted person, and mark them as a favorite. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test recent contacts navigation and favorite management based on temporal data.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized"
+        ],
+        "resetGuarantee": "At least 3 contacts have recentContactAt timestamps"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "contact",
+        "selectionRule": "select the contact with the most recent recentContactAt timestamp (latest date)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "recentOnly state was activated at some point during the task",
+        "The contact with the latest recentContactAt has its favorite set to true",
+        "The contact's favorite state changed from false to true during the operation",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 55,
+        "progressRewards": [
+          {
+            "id": "pr015",
+            "eventName": "apps:contacts:view_recent_contacts",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed recent contacts"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:contacts:identify_most_recent",
+            "reward": 15,
+            "once": true,
+            "label": "Identified most recent contact"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:contacts:star_recent_contact",
+            "reward": 15,
+            "once": true,
+            "label": "Starred most recent contact"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:contacts:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:contacts:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:contacts:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_recent_contact",
+            "penalty": -10,
+            "condition": "Favorited contact does not have the latest recentContactAt timestamp"
+          }
+        ],
+        "doneCondition": "Most recently contacted person is now a favorite and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong contact favorited or recent contacts not properly viewed",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the selected contact has the latest recentContactAt, not just any recent contact",
+        "Check favorite state actually changed from false to true"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "temporal_reasoning",
+        "favorite_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostRecentlyContactedContact()",
+        "successValidator": "assertMostRecentContactStarred()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task testing temporal reasoning and favorite management.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "contacts.search"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "contacts.searchResults.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Search was performed and results exist"
+      }
+    },
+    {
+      "id": "contacts__hard__001",
+      "appId": "contacts",
+      "title": "Full Contact Lifecycle: Create, Edit, Favorite, Tag, and Delete",
+      "difficulty": "hard",
+      "instruction": "Create a new contact with all fields filled. Then edit the contact to change their company. Mark the contact as a favorite. Add a second tag that is different from the initial one. Finally, search for this contact by name and delete them from the list. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test the complete contact lifecycle management across creation, modification, favoriting, multi-tagging, and deletion.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized",
+          "tags_exist"
+        ],
+        "resetGuarantee": "At least 3 tags exist for assignment"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "tag_pair",
+        "selectionRule": "for initial tag select the tag with the minimum count, for the second tag select the tag with the maximum count among remaining tags",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new contact was created and initially present in the list",
+        "The contact's company was successfully changed from the original value",
+        "The contact was favorited at some point",
+        "The contact has exactly 2 tags assigned after the edit",
+        "The contact was ultimately deleted and no longer appears in the list",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr018",
+            "eventName": "apps:contacts:create_full_contact",
+            "reward": 15,
+            "once": true,
+            "label": "Created contact with all fields"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:contacts:edit_company",
+            "reward": 10,
+            "once": true,
+            "label": "Edited company field"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:contacts:favorite_contact",
+            "reward": 10,
+            "once": true,
+            "label": "Favorited contact"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:contacts:add_second_tag",
+            "reward": 15,
+            "once": true,
+            "label": "Added second tag"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:contacts:search_and_delete",
+            "reward": 20,
+            "once": true,
+            "label": "Searched and deleted contact"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:contacts:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:contacts:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "contact_not_deleted",
+            "penalty": -30,
+            "condition": "Contact still exists in the list after deletion attempt"
+          },
+          {
+            "name": "only_one_tag",
+            "penalty": -15,
+            "condition": "Contact does not have exactly 2 tags before deletion"
+          },
+          {
+            "name": "company_not_changed",
+            "penalty": -10,
+            "condition": "Company field was never changed from original value"
+          }
+        ],
+        "doneCondition": "Contact was created, modified through all stages, and finally deleted and final state verified on overview page and history log",
+        "failureCondition": "Any lifecycle step fails or contact is not deleted at the end",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the contact was fully created before any modifications",
+        "Check that all intermediate states were reached before deletion",
+        "Confirm the contact is completely removed from the list"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "editing",
+        "favorite_management",
+        "tag_management",
+        "search",
+        "deletion",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTagPairForLifecycle()",
+        "successValidator": "assertCompleteContactLifecycle()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task covering full contact CRUD lifecycle with state tracking.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.contacts.contacts.length",
+        "operator": "==",
+        "compareTo": "initial_count",
+        "description": "Contact count returns to initial (deletion successful)"
+      }
+    },
+    {
+      "id": "contacts__hard__002",
+      "appId": "contacts",
+      "title": "Advanced Contact Analysis and Group Restructuring",
+      "difficulty": "hard",
+      "instruction": "Analyze all contacts to find the company with the most employees. For every contact in that company, change their group mode view to company, then for each one, toggle their favorite status to true. After that, switch the group mode to tag and identify which tag appears most frequently across the entire contact list. Finally, filter by that most common tag and sort the results by name. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test complex multi-step contact analysis involving grouping, batch operations, tag analysis, and combined filtering/sorting.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized",
+          "tags_exist"
+        ],
+        "resetGuarantee": "Contacts have varied company and tag assignments with clear distribution patterns"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "company_and_tag",
+        "selectionRule": "first identify the company with maximum contact count, then across ALL contacts identify the tag with maximum membership, apply operations in sequence",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "groupMode was set to 'company' at some point",
+        "All contacts from the largest company were favorited (favorite = true)",
+        "groupMode was then set to 'tag'",
+        "The identified most common tag is correctly determined from all contacts",
+        "selectedTags state contains the most common tag id",
+        "sort state is set to name-based sort after filtering",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr023",
+            "eventName": "apps:contacts:identify_largest_company",
+            "reward": 15,
+            "once": true,
+            "label": "Identified company with most employees"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:contacts:set_company_group_mode",
+            "reward": 10,
+            "once": true,
+            "label": "Switched to company group mode"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:contacts:batch_favorite_company_contacts",
+            "reward": 20,
+            "once": true,
+            "label": "Favorited all contacts from largest company"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:contacts:identify_most_common_tag",
+            "reward": 15,
+            "once": true,
+            "label": "Identified most common tag"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:contacts:filter_by_common_tag_and_sort",
+            "reward": 20,
+            "once": true,
+            "label": "Filtered by common tag and sorted"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:contacts:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:contacts:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_batch_favorite",
+            "penalty": -20,
+            "condition": "Not all contacts from the largest company were favorited"
+          },
+          {
+            "name": "wrong_tag_identified",
+            "penalty": -15,
+            "condition": "The identified most common tag does not match actual tag counts"
+          },
+          {
+            "name": "wrong_company",
+            "penalty": -15,
+            "condition": "The identified largest company does not match actual company counts"
+          }
+        ],
+        "doneCondition": "All contacts from largest company are favorited, then filtered by most common tag with name sort and final state verified on overview page and history log",
+        "failureCondition": "Any identification or batch operation step fails",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify the largest company identification is based on actual contact counts",
+        "Check every contact from that company was favorited, not just some",
+        "Confirm the most common tag is computed from the entire contact list"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "batch_operations",
+        "favorite_management",
+        "filtering",
+        "sorting",
+        "group_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLargestCompanyAndMostCommonTag()",
+        "successValidator": "assertBatchFavoriteAndTagFilter()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 20
+      },
+      "notes": "Hard task requiring multi-step analysis, batch operations, and dynamic target identification.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.contacts.contacts.length",
+        "operator": "==",
+        "compareTo": "initial_count",
+        "description": "Contact count returns to initial (deletion successful)"
+      }
+    },
+    {
+      "id": "contacts__hard__003",
+      "appId": "contacts",
+      "title": "Contact Data Migration and Reorganization",
+      "difficulty": "hard",
+      "instruction": "Create 3 new contacts, each assigned to a different company and each with a unique tag. Then group contacts by company and identify the company group with the most members. Move all contacts from the second-largest company to the largest company by editing each one. After reorganization, switch to tag group mode, find the tag that now has the fewest contacts, and delete one contact from that tag's group. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complex contact reorganization involving creation, group-based analysis, batch editing across groups, and targeted deletion.",
+      "preconditions": {
+        "requires": [
+          "contacts_initialized",
+          "tags_exist"
+        ],
+        "resetGuarantee": "At least 5 tags exist and contacts have varied company assignments"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "company_reorganization",
+        "selectionRule": "after creating 3 new contacts, identify largest and second-largest companies by member count, move all from second to largest, then find tag with minimum count and delete a contact from it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "3 new contacts were created with distinct companies and unique tags",
+        "The second-largest company no longer has any contacts (all moved)",
+        "The largest company now contains all contacts it originally had plus all from the second-largest",
+        "After reorganization, a contact from the least-populated tag group was deleted",
+        "The deleted contact no longer appears in the contact list",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr028",
+            "eventName": "apps:contacts:create_three_contacts",
+            "reward": 15,
+            "once": true,
+            "label": "Created 3 new contacts"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:contacts:identify_company_sizes",
+            "reward": 15,
+            "once": true,
+            "label": "Identified company size ranking"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:contacts:batch_move_contacts",
+            "reward": 25,
+            "once": true,
+            "label": "Moved all contacts from second-largest to largest company"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:contacts:switch_to_tag_mode",
+            "reward": 10,
+            "once": true,
+            "label": "Switched to tag group mode"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:contacts:identify_and_delete_least_tagged",
+            "reward": 20,
+            "once": true,
+            "label": "Identified least-populated tag and deleted contact"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:contacts:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:contacts:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_migration",
+            "penalty": -25,
+            "condition": "Not all contacts from second-largest company were moved"
+          },
+          {
+            "name": "wrong_contact_deleted",
+            "penalty": -20,
+            "condition": "Deleted contact was not from the least-populated tag group"
+          },
+          {
+            "name": "new_contacts_not_created",
+            "penalty": -15,
+            "condition": "Fewer than 3 new contacts were created"
+          }
+        ],
+        "doneCondition": "3 contacts created, company reorganization complete, contact from least-tagged group deleted and final state verified on overview page and history log",
+        "failureCondition": "Any major step fails or final state is incorrect",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify 3 distinct new contacts were created with unique companies and tags",
+        "Confirm all contacts from second-largest company were moved, not just some",
+        "Check the deleted contact was truly from the least-populated tag group after reorganization"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "creation",
+        "editing",
+        "deletion",
+        "batch_operations",
+        "group_management",
+        "comparison",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCompanyReorganizationTargets()",
+        "successValidator": "assertCompleteContactReorganization()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Hard task involving creation, batch migration, and targeted deletion with dynamic analysis.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.contacts.contacts.length",
+        "operator": "==",
+        "compareTo": "initial_count",
+        "description": "Contact count returns to initial (deletion successful)"
+      }
+    }
+  ]
+}

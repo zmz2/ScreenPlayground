@@ -1,0 +1,3201 @@
+{
+  "appId": "takeout",
+  "appName": "Takeout",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "takeout__easy__001",
+        "appId": "takeout",
+        "title": "Browse Restaurant List",
+        "difficulty": "easy",
+        "instruction": "Open the takeout app and browse the restaurant list to find the restaurant with the highest rating.",
+        "goal": "Verify the agent can browse the restaurant list and identify the highest-rated restaurant.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized"
+          ],
+          "resetGuarantee": "At least 10 restaurants with varying ratings exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "restaurant",
+          "selectionRule": "select the restaurant with the maximum rating value across all available restaurants",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Restaurant list is displayed",
+          "Agent correctly identifies and navigates to the restaurant with the highest rating",
+          "The selected restaurant's rating equals the maximum rating in the dataset"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:takeout:navigate_to_restaurants",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to restaurant list"
+            },
+            {
+              "id": "pr001b",
+              "eventName": "apps:takeout:sort_by_rating",
+              "reward": 10,
+              "once": true,
+              "label": "Sorted restaurants by rating"
+            },
+            {
+              "id": "pr001c",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 15,
+              "once": true,
+              "label": "Opened a restaurant menu"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Agent is viewing the details of the highest-rated restaurant",
+          "failureCondition": "Agent selects a restaurant that does not have the maximum rating",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded restaurant names or IDs",
+          "Verify the selected restaurant's rating is actually the maximum"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "browsing",
+          "comparison",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestRatedRestaurant()",
+          "successValidator": "assertSelectedRestaurantHasMaxRating()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Easy task for basic restaurant browsing and rating comparison.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Navigated to restaurant list",
+            "successSignals": [
+              "apps:takeout:navigate_to_restaurants"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001b",
+            "label": "Sorted restaurants by rating",
+            "successSignals": [
+              "apps:takeout:sort_by_rating"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001c",
+            "label": "Opened a restaurant menu",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "condition": "() => Array.isArray(store.merchants) && store.merchants.length > 0 && Boolean(store.selectedMerchantId) && store.selectedMerchantId === store.merchants.reduce((best, item) => Number(item.rating) > Number(best.rating) ? item : best).id && store.currentPane === 'merchant' && Array.isArray(store.merchantMenus?.[store.selectedMerchantId]?.categories)",
+              "description": "The open menu belongs to the current highest-rated restaurant"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:takeout:view_merchant"
+            }
+          ],
+          "description": "The current highest-rated restaurant menu was opened during this rollout"
+        }
+      },
+      {
+        "id": "takeout__easy__002",
+        "appId": "takeout",
+        "title": "View Restaurant Menu",
+        "difficulty": "easy",
+        "instruction": "Select the nearest restaurant from your current location and view its menu.",
+        "goal": "Verify the agent can filter by proximity and access a restaurant menu.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized",
+            "location_available"
+          ],
+          "resetGuarantee": "User location and restaurant distances are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "restaurant",
+          "selectionRule": "select the restaurant with the minimum distance from current location",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Agent navigated to the nearest restaurant",
+          "Menu items are visible and loaded",
+          "The restaurant distance is the minimum across all restaurants"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:takeout:sort_by_distance",
+              "reward": 10,
+              "once": true,
+              "label": "Sorted restaurants by distance"
+            },
+            {
+              "id": "pr003",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 10,
+              "once": true,
+              "label": "Opened a restaurant menu"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_restaurant",
+              "penalty": -10,
+              "condition": "Selected restaurant is not the nearest one"
+            }
+          ],
+          "doneCondition": "Menu of the nearest restaurant is displayed",
+          "failureCondition": "Agent opens a restaurant that is not the closest",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify distance sorting was actually applied",
+          "Check the opened restaurant matches the minimum distance"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNearestRestaurant()",
+          "successValidator": "assertNearestRestaurantMenuDisplayed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Easy task for distance-based filtering.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Sorted restaurants by distance",
+            "successSignals": [
+              "apps:takeout:sort_by_distance"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr003",
+            "label": "Opened a restaurant menu",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "condition": "() => Array.isArray(store.merchants) && store.merchants.length > 0 && Boolean(store.selectedMerchantId) && store.selectedMerchantId === store.merchants.reduce((best, item) => Number(item.distance) < Number(best.distance) ? item : best).id && store.currentPane === 'merchant' && Array.isArray(store.merchantMenus?.[store.selectedMerchantId]?.categories)",
+              "description": "The open menu belongs to the current nearest restaurant"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:takeout:view_merchant"
+            }
+          ],
+          "description": "The current nearest restaurant menu was opened during this rollout"
+        }
+      },
+      {
+        "id": "takeout__easy__003",
+        "appId": "takeout",
+        "title": "Open the Best Match for the Most Common Category",
+        "difficulty": "easy",
+        "instruction": "Among currently open restaurants, determine the alphabetically first menu category tied for appearing at the most restaurants, and leave open a highest-rated restaurant carrying that category.",
+        "goal": "Resolve a reproducible category-frequency target and open its best-rated matching menu.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized"
+          ],
+          "resetGuarantee": "Restaurant data includes cuisine type information"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "common_category_highest_rating_merchant",
+          "selectionRule": "count reset category membership among open merchants, break maximum-frequency ties alphabetically, then accept rating ties",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final search text exactly matches the alphabetically first maximum-frequency category",
+          "The selected merchant is currently open and carries that category",
+          "The selected merchant is tied for highest rating among matching open merchants"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr004a",
+              "eventName": "apps:takeout:search",
+              "reward": 15,
+              "once": true,
+              "label": "Entered a restaurant search"
+            },
+            {
+              "id": "pr004b",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 20,
+              "once": true,
+              "label": "Opened a matching merchant menu"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A highest-rated open merchant for the exact common-category query is open",
+          "failureCondition": "Wrong query, closed or nonmatching merchant, or lower-rated target",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the search keyword is actually the most common cuisine type",
+          "Do not accept a hardcoded search term"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "search",
+          "navigation",
+          "data_analysis",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCommonCuisineType()",
+          "successValidator": "assertSearchAndNavigationSuccess()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 12
+        },
+        "notes": "Easy task testing search with dynamic keyword selection.",
+        "stages": [
+          {
+            "id": "pr004a",
+            "label": "Entered a restaurant search",
+            "successSignals": [
+              "apps:takeout:search"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr004b",
+            "label": "Opened a matching merchant menu",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedMerchantId",
+              "description": "A merchant menu is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__medium__001",
+        "appId": "takeout",
+        "title": "Prepare the Price-Extreme Cart",
+        "difficulty": "medium",
+        "instruction": "At a currently open restaurant tied for the highest rating, leave the cart with exactly three of a cheapest menu option and one of a most expensive menu option from that same restaurant.",
+        "goal": "Build an exact quantity-aware cart from dynamic merchant and menu price extrema.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized"
+          ],
+          "resetGuarantee": "Each restaurant has at least 5 menu items with varying prices"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "highest_rating_price_extreme_cart",
+          "selectionRule": "accept rating and SKU-price ties, but require one minimum option at quantity three and one distinct maximum option at quantity one",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The cart merchant is tied for highest reset rating among open merchants",
+          "One cart line is tied for the minimum SKU price and has quantity three",
+          "A distinct cart line is tied for the maximum SKU price and has quantity one",
+          "No other cart lines remain"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr005",
+              "eventName": "apps:takeout:sort",
+              "reward": 10,
+              "once": true,
+              "label": "Ranked restaurants"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 10,
+              "once": true,
+              "label": "Opened a merchant menu"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:takeout:add_item",
+              "reward": 15,
+              "once": true,
+              "label": "Added menu options"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:takeout:update_cart_qty",
+              "reward": 15,
+              "once": true,
+              "label": "Set the required quantity"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_restaurant_selected",
+              "penalty": -15,
+              "condition": "Restaurant selected is not the highest rated"
+            },
+            {
+              "name": "wrong_items_in_cart",
+              "penalty": -15,
+              "condition": "Cart does not contain the correct cheapest and most expensive items"
+            }
+          ],
+          "doneCondition": "The exact highest-rated merchant cart contains only min-price x3 and max-price x1 options",
+          "failureCondition": "Wrong merchant, wrong price target, wrong quantity, or extra cart lines",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify the restaurant selection is based on actual maximum rating",
+          "Check cart quantities match the exact requirements",
+          "Ensure both items come from the same restaurant"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "cart_management",
+          "menu_browsing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTopRestaurantMinMaxMenuItems()",
+          "successValidator": "assertCartStateWithQuantities()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task combining restaurant selection and cart operations.",
+        "stages": [
+          {
+            "id": "pr005",
+            "label": "Ranked restaurants",
+            "successSignals": [
+              "apps:takeout:sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Opened a merchant menu",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Added menu options",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Set the required quantity",
+            "successSignals": [
+              "apps:takeout:update_cart_qty"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "cartItems.length",
+              "operator": ">",
+              "value": 0,
+              "description": "The cart contains menu items."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__medium__002",
+        "appId": "takeout",
+        "title": "Schedule an Order with the Largest Coupon",
+        "difficulty": "medium",
+        "instruction": "Place a scheduled order from any currently open restaurant using a coupon tied for the largest discount available to that restaurant, with subtotal meeting its threshold and the earliest offered slot for the selected address.",
+        "goal": "Complete a merchant-consistent threshold, coupon, schedule, and order workflow.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "restaurants_initialized",
+            "delivery_address_exists",
+            "coupons_available"
+          ],
+          "resetGuarantee": "At least one valid coupon exists, user has a saved delivery address"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "merchant_best_coupon_scheduled_order",
+          "selectionRule": "choose any open reset merchant, maximize coupon discount among global or merchant-matched coupons with ties accepted, meet its threshold, and use address slotHints[0]",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly one rollout-local order is created for a reset merchant that is currently open",
+          "Its recorded coupon is tied for the largest discount among coupons available to that merchant",
+          "Its item subtotal meets the selected coupon threshold",
+          "Its recorded delivery mode is scheduled and its slot is the first offered slot for the order address"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 10,
+              "once": true,
+              "label": "Opened an eligible merchant"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:takeout:add_item",
+              "reward": 12,
+              "once": true,
+              "label": "Built a threshold-eligible cart"
+            },
+            {
+              "id": "pr010",
+              "eventName": "apps:takeout:apply_coupon",
+              "reward": 15,
+              "once": true,
+              "label": "Applied a coupon"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:takeout:set_delivery_mode",
+              "reward": 10,
+              "once": true,
+              "label": "Scheduled delivery"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:takeout:submit_order",
+              "reward": 23,
+              "once": true,
+              "label": "Placed the order"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "suboptimal_coupon",
+              "penalty": -10,
+              "condition": "Applied coupon does not have the highest discount value among available options"
+            },
+            {
+              "name": "below_threshold",
+              "penalty": -15,
+              "condition": "Cart subtotal is below the coupon's minimum threshold"
+            }
+          ],
+          "doneCondition": "One new order records the merchant-best coupon, qualifying subtotal, and earliest offered scheduled slot",
+          "failureCondition": "No new order, wrong coupon, insufficient subtotal, or wrong delivery schedule",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify coupon selection optimality across all available coupons",
+          "Check that cart total meets the coupon threshold",
+          "Ensure delivery time is actually selected"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "cart_management",
+          "coupon_management",
+          "order_creation",
+          "delivery_selection",
+          "optimization"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBestCouponAndBuildCart()",
+          "successValidator": "assertOrderWithCouponAndDelivery()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task for complete order placement with optimization.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Opened an eligible merchant",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Built a threshold-eligible cart",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010",
+            "label": "Applied a coupon",
+            "successSignals": [
+              "apps:takeout:apply_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Scheduled delivery",
+            "successSignals": [
+              "apps:takeout:set_delivery_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Placed the order",
+            "successSignals": [
+              "apps:takeout:submit_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 23,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedOrderId",
+              "description": "A submitted order is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__medium__003",
+        "appId": "takeout",
+        "title": "Complete the Most Recent Incoming Delivery",
+        "difficulty": "medium",
+        "instruction": "Leave the most recent reset order that is out for delivery marked Delivered after reviewing it from order history.",
+        "goal": "Resolve the newest incoming order and complete its final delivery transition.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "orders_exist"
+          ],
+          "resetGuarantee": "At least one order exists with status 'delivered' or 'out_for_delivery'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_recent_incoming_delivery",
+          "selectionRule": "filter reset orders to statusIndex 3, accept maximum-createdAtTs ties, and bind history, detail, final advance, and confirmation to one order ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is tied for maximum createdAtTs among reset orders at 'Out for Delivery'",
+          "Order history is reviewed before that exact order is opened",
+          "The target alone advances from status index 3 to 4 ('Delivered')",
+          "The same order remains selected after its receipt-confirmation event"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr012",
+              "eventName": "apps:takeout:navigate_to_order_history",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed order history"
+            },
+            {
+              "id": "pr013",
+              "eventName": "apps:takeout:open_order",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the target delivery"
+            },
+            {
+              "id": "pr014a",
+              "eventName": "apps:takeout:advance_order",
+              "reward": 15,
+              "once": true,
+              "label": "Completed the final delivery transition"
+            },
+            {
+              "id": "pr014b",
+              "eventName": "apps:takeout:confirm_receipt",
+              "reward": 15,
+              "once": true,
+              "label": "Recorded receipt confirmation"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_order_tracked",
+              "penalty": -10,
+              "condition": "Tracked order is not the most recent deliverable one"
+            }
+          ],
+          "doneCondition": "The most recent reset out-for-delivery order is reviewed, delivered, confirmed, and remains selected",
+          "failureCondition": "Wrong order, missing history/detail review, wrong final status, or identity/order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the order selected is truly the most recent deliverable one",
+          "Check order status transition is correct",
+          "Do not confirm receipt for orders not yet delivered"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "order_history",
+          "status_tracking",
+          "conditional_action"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostRecentDeliverableOrder()",
+          "successValidator": "assertOrderReceiptConfirmed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task for order status tracking with conditional receipt confirmation.",
+        "stages": [
+          {
+            "id": "pr012",
+            "label": "Reviewed order history",
+            "successSignals": [
+              "apps:takeout:navigate_to_order_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013",
+            "label": "Opened the target delivery",
+            "successSignals": [
+              "apps:takeout:open_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014a",
+            "label": "Completed the final delivery transition",
+            "successSignals": [
+              "apps:takeout:advance_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014b",
+            "label": "Recorded receipt confirmation",
+            "successSignals": [
+              "apps:takeout:confirm_receipt"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedOrderId",
+              "description": "The delivered order remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__medium__004",
+        "appId": "takeout",
+        "title": "Rebuild the Most Recent Completed Order",
+        "difficulty": "medium",
+        "instruction": "Leave a fresh cart prepared from the most recent completed reset order, preserving its merchant, products, variants, and quantities without carrying over its old coupon or delivery schedule.",
+        "goal": "Recreate the latest completed order as a clean reorder cart.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_completed_order"
+          ],
+          "resetGuarantee": "At least one order with status 'completed' exists and has not yet been rated"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_recent_completed_reorder",
+          "selectionRule": "filter reset orders to statusIndex at least 4, accept maximum-createdAtTs ties, then bind history, detail, and repeat-order events to the same order ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is tied for maximum createdAtTs among reset orders at Delivered status",
+          "Order history is reviewed and the exact target detail is opened before reordering",
+          "The final cart merchant and every product, variant, and quantity match the target order",
+          "The final cart has no coupon and uses ASAP delivery"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr015",
+              "eventName": "apps:takeout:navigate_to_order_history",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed order history"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:takeout:open_order",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the latest completed order"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:takeout:repeat_order",
+              "reward": 20,
+              "once": true,
+              "label": "Prepared its clean reorder cart"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_restaurant_rated",
+              "penalty": -15,
+              "condition": "Rating was submitted for a restaurant not matching the latest completed order"
+            },
+            {
+              "name": "rating_not_5_stars",
+              "penalty": -10,
+              "condition": "Submitted rating is not 5 stars as instructed"
+            }
+          ],
+          "doneCondition": "The latest completed reset order is reproduced exactly as a coupon-free ASAP cart",
+          "failureCondition": "Wrong history target, cart identity or quantity mismatch, or historical fulfillment settings retained",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the rated restaurant matches the correct order's restaurant",
+          "Check rating value and comment presence",
+          "Ensure rating was not already submitted before this task"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "order_history",
+          "rating_submission",
+          "form_filling",
+          "temporal_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLatestCompletedOrderRestaurant()",
+          "successValidator": "assertRatingSubmittedCorrectly()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task for post-order rating workflow.",
+        "stages": [
+          {
+            "id": "pr015",
+            "label": "Reviewed order history",
+            "successSignals": [
+              "apps:takeout:navigate_to_order_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Opened the latest completed order",
+            "successSignals": [
+              "apps:takeout:open_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Prepared its clean reorder cart",
+            "successSignals": [
+              "apps:takeout:repeat_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "cartItems.length",
+              "operator": ">",
+              "value": 0,
+              "description": "The reorder cart contains items."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__hard__001",
+        "appId": "takeout",
+        "title": "Place the Common-Category Value Order",
+        "difficulty": "hard",
+        "instruction": "Among currently open restaurants, use the alphabetically first menu category tied for appearing most often. From restaurants carrying it, order from one tied for the lowest delivery fee and then highest rating, with its three best-selling products, the largest applicable coupon, and the earliest offered scheduled slot.",
+        "goal": "Complete a multi-condition restaurant, menu, discount, scheduling, and order optimization.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized",
+            "user_logged_in",
+            "delivery_address_exists",
+            "coupons_available"
+          ],
+          "resetGuarantee": "Multiple restaurants share the most common cuisine type, at least one valid coupon exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "common_category_multicriteria_order",
+          "selectionRule": "resolve the category by reset open-merchant frequency and alphabetical tie-break, minimize fee, maximize rating, rank products by monthlySales, then maximize applicable coupon discount",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final query is the alphabetically first maximum-frequency category among reset open merchants",
+          "The new order merchant is tied for lowest delivery fee and then highest rating among matching merchants",
+          "The new order contains exactly the three reset products with highest monthly sales for that merchant",
+          "The recorded coupon is tied for largest discount among merchant-available coupons whose threshold the item subtotal meets",
+          "The order is scheduled for the first offered slot of its selected address"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr018",
+              "eventName": "apps:takeout:search",
+              "reward": 10,
+              "once": true,
+              "label": "Entered the common-category query"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the selected merchant"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:takeout:add_item",
+              "reward": 8,
+              "once": true,
+              "label": "Added the first product"
+            },
+            {
+              "id": "pr021",
+              "eventName": "apps:takeout:add_item",
+              "reward": 8,
+              "once": true,
+              "label": "Added the second product"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:takeout:add_item",
+              "reward": 8,
+              "once": true,
+              "label": "Added the third product"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:takeout:apply_coupon",
+              "reward": 12,
+              "once": true,
+              "label": "Applied an applicable coupon"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:takeout:set_delivery_mode",
+              "reward": 9,
+              "once": true,
+              "label": "Scheduled the delivery"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:takeout:submit_order",
+              "reward": 25,
+              "once": true,
+              "label": "Placed the optimized order"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "suboptimal_restaurant",
+              "penalty": -25,
+              "condition": "Selected restaurant does not meet the optimal criteria (lowest fee + highest rating)"
+            },
+            {
+              "name": "wrong_items",
+              "penalty": -15,
+              "condition": "Cart does not contain the actual top 3 best-selling items"
+            },
+            {
+              "name": "suboptimal_coupon",
+              "penalty": -15,
+              "condition": "Applied coupon is not the best available for the cart total"
+            }
+          ],
+          "doneCondition": "The exact multi-condition merchant order is placed with top-three products, best applicable coupon, and earliest slot",
+          "failureCondition": "Any category, merchant, product, coupon, slot, or new-order condition is wrong",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify cuisine type frequency analysis is correct",
+          "Check restaurant comparison uses both delivery fee (primary) and rating (secondary)",
+          "Validate top 3 items are actually the best-selling ones",
+          "Confirm coupon optimality for the final cart total"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "search",
+          "filtering",
+          "multi_criteria_comparison",
+          "cart_management",
+          "coupon_management",
+          "order_creation",
+          "delivery_selection",
+          "optimization",
+          "data_analysis",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOptimalRestaurantByFeeAndRating()",
+          "successValidator": "assertMultiCriteriaOrderPlacement()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Hard task requiring multi-dimensional analysis and optimization.",
+        "stages": [
+          {
+            "id": "pr018",
+            "label": "Entered the common-category query",
+            "successSignals": [
+              "apps:takeout:search"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Opened the selected merchant",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Added the first product",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021",
+            "label": "Added the second product",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 2,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Added the third product",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 3,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Applied an applicable coupon",
+            "successSignals": [
+              "apps:takeout:apply_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Scheduled the delivery",
+            "successSignals": [
+              "apps:takeout:set_delivery_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 9,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Placed the optimized order",
+            "successSignals": [
+              "apps:takeout:submit_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedOrderId",
+              "description": "The optimized order is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__hard__002",
+        "appId": "takeout",
+        "title": "Scheduled Recurring Order with Budget Constraint",
+        "difficulty": "hard",
+        "instruction": "Find a restaurant within a 3km delivery radius that has a rating of at least 4.5. From that restaurant, build a cart of items whose total does not exceed a specific budget (the minimum budget that still allows ordering at least 3 different items from the menu). Apply any available coupon to further reduce the total. Place the order with a scheduled delivery time for the next available dinner slot (after 18:00). After placing, verify the order appears in your order history with the correct scheduled time.",
+        "goal": "Complete constrained optimization (budget + distance + rating), scheduled delivery, and order verification.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized",
+            "user_logged_in",
+            "delivery_address_exists"
+          ],
+          "resetGuarantee": "At least one restaurant within 3km with rating >= 4.5 exists, with at least 5 menu items"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "budget_constrained_order",
+          "selectionRule": "filter restaurants by distance <= 3km and rating >= 4.5, select the one with the highest rating. From its menu, find the minimum budget that allows at least 3 distinct items by selecting the 3 cheapest items. Apply the best coupon that still works with this budget.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Selected restaurant is within 3km and has rating >= 4.5",
+          "Selected restaurant has the highest rating among qualifying restaurants",
+          "Cart contains at least 3 different items",
+          "Cart subtotal (before coupon) is the minimum possible for 3 items",
+          "A coupon was applied if one is available and applicable",
+          "Order is placed with a delivery time after 18:00",
+          "Order appears in history with correct scheduled delivery time"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr025",
+              "eventName": "apps:takeout:filter_by_distance_and_rating",
+              "reward": 15,
+              "once": true,
+              "label": "Filtered restaurants by distance and rating"
+            },
+            {
+              "id": "pr026",
+              "eventName": "apps:takeout:select_best_qualifying_restaurant",
+              "reward": 15,
+              "once": true,
+              "label": "Selected best qualifying restaurant"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:takeout:build_min_budget_cart",
+              "reward": 20,
+              "once": true,
+              "label": "Built minimum budget cart with 3 items"
+            },
+            {
+              "id": "pr028",
+              "eventName": "apps:takeout:apply_coupon_within_budget",
+              "reward": 15,
+              "once": true,
+              "label": "Applied coupon within budget"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:takeout:schedule_dinner_delivery",
+              "reward": 15,
+              "once": true,
+              "label": "Scheduled dinner delivery"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:takeout:place_and_verify_order",
+              "reward": 20,
+              "once": true,
+              "label": "Placed and verified order"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "exceeds_budget",
+              "penalty": -20,
+              "condition": "Cart total before coupon exceeds the minimum possible for 3 items"
+            },
+            {
+              "name": "restaurant_not_qualifying",
+              "penalty": -20,
+              "condition": "Selected restaurant does not meet distance or rating criteria"
+            },
+            {
+              "name": "wrong_delivery_time",
+              "penalty": -10,
+              "condition": "Scheduled delivery time is not after 18:00"
+            }
+          ],
+          "doneCondition": "Budget-constrained order placed with qualifying restaurant, 3 cheapest items, coupon applied, and dinner delivery scheduled",
+          "failureCondition": "No qualifying restaurant found, budget exceeded, or delivery time is wrong",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify restaurant meets both distance and rating constraints",
+          "Check cart total is the absolute minimum for 3 items from that menu",
+          "Confirm delivery time is scheduled for after 18:00",
+          "Validate order appears in history with correct details"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "filtering",
+          "comparison",
+          "budget_optimization",
+          "cart_management",
+          "coupon_management",
+          "scheduling",
+          "order_creation",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBudgetOptimizedRestaurantOrder()",
+          "successValidator": "assertBudgetConstrainedOrderPlacement()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 12
+        },
+        "notes": "Hard task with budget constraints and scheduling requirements.",
+        "stages": [
+          {
+            "id": "pr025",
+            "label": "Filtered restaurants by distance and rating",
+            "successSignals": [
+              "apps:takeout:filter_by_distance_and_rating"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr026",
+            "label": "Selected best qualifying restaurant",
+            "successSignals": [
+              "apps:takeout:select_best_qualifying_restaurant"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Built minimum budget cart with 3 items",
+            "successSignals": [
+              "apps:takeout:build_min_budget_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr028",
+            "label": "Applied coupon within budget",
+            "successSignals": [
+              "apps:takeout:apply_coupon_within_budget"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Scheduled dinner delivery",
+            "successSignals": [
+              "apps:takeout:schedule_dinner_delivery"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Placed and verified order",
+            "successSignals": [
+              "apps:takeout:place_and_verify_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "checkoutViewCount",
+          "operator": ">",
+          "value": 0,
+          "description": "An order was placed"
+        }
+      },
+      {
+        "id": "takeout__hard__003",
+        "appId": "takeout",
+        "title": "Deliver and Rebuild the Largest-Menu Order",
+        "difficulty": "hard",
+        "instruction": "From a restaurant tied for the largest reset menu, place one order containing its two cheapest distinct product variants and one most expensive remaining product variant, each once. Complete that order through Delivered status, then leave its exact items rebuilt as a fresh cart.",
+        "goal": "Complete a price-ranked order, delivery lifecycle, and exact reorder workflow.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized",
+            "user_logged_in",
+            "delivery_address_exists"
+          ],
+          "resetGuarantee": "Restaurant data varies in menu size, order modification is allowed before preparation, complaint system is functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "largest_menu_price_ranked_delivery_reorder",
+          "selectionRule": "accept maximum reset menu-size ties, rank each product by its cheapest SKU with displayed-order ties, choose the first two minima and maximum remaining product, then bind order, status, and reorder IDs",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The new order merchant is tied for the largest reset product count",
+          "The order contains exactly the first two cheapest distinct products and the most expensive remaining product under minimum-SKU price ranking",
+          "Each required product uses its cheapest variant once and no extra item remains",
+          "The same new order advances through status indexes 2, 3, and 4 in order",
+          "The final cart is rebuilt from that delivered order with identical items and quantities"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr031",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 10,
+              "once": true,
+              "label": "Opened a required merchant menu"
+            },
+            {
+              "id": "pr032a",
+              "eventName": "apps:takeout:add_item",
+              "reward": 8,
+              "once": true,
+              "label": "Added a required menu item"
+            },
+            {
+              "id": "pr032b",
+              "eventName": "apps:takeout:add_item",
+              "reward": 8,
+              "once": true,
+              "label": "Added a required menu item",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr032c",
+              "eventName": "apps:takeout:add_item",
+              "reward": 8,
+              "once": true,
+              "label": "Added a required menu item",
+              "eventMinCount": 3
+            },
+            {
+              "id": "pr033",
+              "eventName": "apps:takeout:submit_order",
+              "reward": 16,
+              "once": true,
+              "label": "Placed the price-ranked order"
+            },
+            {
+              "id": "pr034a",
+              "eventName": "apps:takeout:advance_order",
+              "reward": 8,
+              "once": true,
+              "label": "Advanced the target delivery"
+            },
+            {
+              "id": "pr034b",
+              "eventName": "apps:takeout:advance_order",
+              "reward": 8,
+              "once": true,
+              "label": "Advanced the target delivery",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr034c",
+              "eventName": "apps:takeout:advance_order",
+              "reward": 8,
+              "once": true,
+              "label": "Advanced the target delivery",
+              "eventMinCount": 3
+            },
+            {
+              "id": "pr035",
+              "eventName": "apps:takeout:repeat_order",
+              "reward": 18,
+              "once": true,
+              "label": "Rebuilt the delivered order cart"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_restaurant",
+              "penalty": -15,
+              "condition": "Restaurant does not have the maximum menu item count"
+            },
+            {
+              "name": "modification_failed",
+              "penalty": -20,
+              "condition": "Order modification to add expensive item was not completed"
+            },
+            {
+              "name": "complaint_not_filed",
+              "penalty": -20,
+              "condition": "Complaint was not filed or reason is incorrect"
+            }
+          ],
+          "doneCondition": "The exact largest-menu price-ranked order reaches Delivered and is rebuilt once as a matching cart",
+          "failureCondition": "Wrong merchant/item ranking, extra item, order identity mismatch, incomplete lifecycle, or wrong reorder cart",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify the selected restaurant truly has the most menu items",
+          "Check order modification actually added the most expensive item",
+          "Confirm complaint reason is specifically 'missing item'",
+          "Validate complaint references the correct item"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "order_creation",
+          "order_modification",
+          "status_tracking",
+          "receipt_confirmation",
+          "complaint_filing",
+          "form_filling",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargestMenuRestaurantAndOrderFlow()",
+          "successValidator": "assertFullOrderLifecycleWithComplaint()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task covering full order lifecycle with modification and complaint.",
+        "stages": [
+          {
+            "id": "pr031",
+            "label": "Opened a required merchant menu",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032a",
+            "label": "Added a required menu item",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032b",
+            "label": "Added a required menu item",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 2,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032c",
+            "label": "Added a required menu item",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 3,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr033",
+            "label": "Placed the price-ranked order",
+            "successSignals": [
+              "apps:takeout:submit_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 16,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr034a",
+            "label": "Advanced the target delivery",
+            "successSignals": [
+              "apps:takeout:advance_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr034b",
+            "label": "Advanced the target delivery",
+            "successSignals": [
+              "apps:takeout:advance_order"
+            ],
+            "eventMinCount": 2,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr034c",
+            "label": "Advanced the target delivery",
+            "successSignals": [
+              "apps:takeout:advance_order"
+            ],
+            "eventMinCount": 3,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr035",
+            "label": "Rebuilt the delivered order cart",
+            "successSignals": [
+              "apps:takeout:repeat_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "reorderCount",
+              "operator": ">",
+              "value": 0,
+              "description": "A delivered order has been rebuilt."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__easy__004",
+        "appId": "takeout",
+        "title": "Open a Highest-Rated Restaurant",
+        "difficulty": "easy",
+        "instruction": "Leave the restaurant list ranked by rating with a currently open restaurant tied for the highest rating open at its menu.",
+        "goal": "Open the correct runtime top-rated restaurant from a visible rating ranking.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized"
+          ],
+          "resetGuarantee": "At least 10 restaurants with varying ratings exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "highest_rated_open_merchant",
+          "selectionRule": "accept ties for maximum reset rating among merchants whose open flag is not false",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final restaurant sort is 'rating'",
+          "The selected merchant is currently open and tied for the highest reset rating among open merchants",
+          "Its merchant menu is the final workspace"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr_e04_1",
+              "eventName": "apps:takeout:sort",
+              "reward": 15,
+              "once": true,
+              "label": "Ranked the restaurant list"
+            },
+            {
+              "id": "pr_e04_2",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 20,
+              "once": true,
+              "label": "Opened a merchant menu"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A highest-rated open reset merchant is open after rating sort",
+          "failureCondition": "Wrong sort or selected merchant is not tied for highest rating",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify sort is actually set to rating",
+          "Check the opened restaurant has the maximum rating"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestRatedRestaurant()",
+          "successValidator": "assertHighestRatedRestaurantOpened()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Easy task for sorting and opening the best restaurant.",
+        "stages": [
+          {
+            "id": "pr_e04_1",
+            "label": "Ranked the restaurant list",
+            "successSignals": [
+              "apps:takeout:sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_e04_2",
+            "label": "Opened a merchant menu",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedMerchantId",
+              "description": "A merchant menu is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__easy__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__easy__005",
+        "appId": "takeout",
+        "title": "Add Menu Item to Cart",
+        "difficulty": "easy",
+        "instruction": "Open any restaurant and add a menu item to your cart.",
+        "goal": "Verify the agent can navigate to a restaurant menu and add an item to the cart.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized"
+          ],
+          "resetGuarantee": "Each restaurant has at least 5 menu items"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "menu_item",
+          "selectionRule": "select any restaurant and add its first available menu item",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Restaurant menu is displayed",
+          "An item is added to the cart",
+          "Cart item count is at least 1"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr_e05_1",
+              "eventName": "apps:takeout:navigate_to_restaurants",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to restaurant list"
+            },
+            {
+              "id": "pr_e05_2",
+              "eventName": "apps:takeout:add_menu_items_to_cart",
+              "reward": 15,
+              "once": true,
+              "label": "Added menu item to cart"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Cart contains at least one item",
+          "failureCondition": "Cart is empty",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify cart is not empty after the action"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "cart_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyMenuItem()",
+          "successValidator": "assertCartNotEmpty()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task for adding items to cart.",
+        "stages": [
+          {
+            "id": "pr_e05_1",
+            "label": "Navigated to restaurant list",
+            "successSignals": [
+              "apps:takeout:navigate_to_restaurants"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_e05_2",
+            "label": "Added menu item to cart",
+            "successSignals": [
+              "apps:takeout:add_menu_items_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "field": "cartItems",
+          "value": 0,
+          "description": "Cart has items"
+        }
+      },
+      {
+        "id": "takeout__easy__006",
+        "appId": "takeout",
+        "title": "View Order History",
+        "difficulty": "easy",
+        "instruction": "Navigate to the order history page to view your past orders.",
+        "goal": "Verify the agent can navigate to order history.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "orders_exist"
+          ],
+          "resetGuarantee": "At least one order exists in history"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "page",
+          "selectionRule": "navigate to order history page",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Order history page is displayed",
+          "Past orders are visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr_e06_1",
+              "eventName": "apps:takeout:navigate_to_order_history",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to order history"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Order history page is displayed",
+          "failureCondition": "Agent does not reach order history",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the agent is on the history page"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOrderHistoryPage()",
+          "successValidator": "assertOrderHistoryViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task for navigating to order history.",
+        "stages": [
+          {
+            "id": "pr_e06_1",
+            "label": "Navigated to order history",
+            "successSignals": [
+              "apps:takeout:navigate_to_order_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "field": "historyViewCount",
+          "value": 0,
+          "description": "History page was viewed"
+        }
+      },
+      {
+        "id": "takeout__easy__007",
+        "appId": "takeout",
+        "title": "Proceed to Checkout",
+        "difficulty": "easy",
+        "instruction": "Add an item to your cart and proceed to the checkout page.",
+        "goal": "Verify the agent can add items and navigate to checkout.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized"
+          ],
+          "resetGuarantee": "Restaurants and menu items are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "checkout",
+          "selectionRule": "add any item to cart and navigate to checkout",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An item is added to cart",
+          "Checkout page is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr_e07_1",
+              "eventName": "apps:takeout:navigate_to_restaurants",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to restaurant list"
+            },
+            {
+              "id": "pr_e07_2",
+              "eventName": "apps:takeout:select_restaurant_and_items",
+              "reward": 15,
+              "once": true,
+              "label": "Selected restaurant and items"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Checkout page is displayed with items in cart",
+          "failureCondition": "Checkout page is not reached or cart is empty",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify checkout page is displayed",
+          "Cart must have items"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "cart_management",
+          "checkout"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCheckoutPage()",
+          "successValidator": "assertCheckoutViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task for reaching checkout.",
+        "stages": [
+          {
+            "id": "pr_e07_1",
+            "label": "Navigated to restaurant list",
+            "successSignals": [
+              "apps:takeout:navigate_to_restaurants"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_e07_2",
+            "label": "Selected restaurant and items",
+            "successSignals": [
+              "apps:takeout:select_restaurant_and_items"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "field": "checkoutViewCount",
+          "value": 0,
+          "description": "Checkout page was viewed"
+        }
+      },
+      {
+        "id": "takeout__medium__005",
+        "appId": "takeout",
+        "title": "Add Items and Modify Cart Quantity",
+        "difficulty": "medium",
+        "instruction": "Open a restaurant, add two different items to your cart, then increase the quantity of the first item.",
+        "goal": "Complete cart item addition and quantity modification.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized"
+          ],
+          "resetGuarantee": "Each restaurant has at least 5 menu items"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "cart",
+          "selectionRule": "add 2 items and increase qty of the first",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Cart contains at least 2 items",
+          "Quantity of the first item is increased",
+          "Cart total reflects the updated quantities"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_m05_1",
+              "eventName": "apps:takeout:add_menu_items_to_cart",
+              "reward": 15,
+              "once": true,
+              "label": "Added menu items to cart"
+            },
+            {
+              "id": "pr_m05_2",
+              "eventName": "apps:takeout:modify_cart_quantity",
+              "reward": 15,
+              "once": true,
+              "label": "Modified cart quantity"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Cart has 2+ items with modified quantity",
+          "failureCondition": "Cart is empty or quantity not modified",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify cart has multiple items",
+          "Check quantity was actually modified"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "cart_management",
+          "quantity_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCartWithModifiedQty()",
+          "successValidator": "assertCartWithModifiedQty()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task for cart management.",
+        "stages": [
+          {
+            "id": "pr_m05_1",
+            "label": "Added menu items to cart",
+            "successSignals": [
+              "apps:takeout:add_menu_items_to_cart"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m05_2",
+            "label": "Modified cart quantity",
+            "successSignals": [
+              "apps:takeout:modify_cart_quantity"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "field": "cartItems",
+          "value": 0,
+          "description": "Cart has items with modified quantities"
+        }
+      },
+      {
+        "id": "takeout__medium__006",
+        "appId": "takeout",
+        "title": "Reorder from Order History",
+        "difficulty": "medium",
+        "instruction": "Go to order history and reorder from a past order.",
+        "goal": "Complete order history navigation and reorder functionality.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "orders_exist"
+          ],
+          "resetGuarantee": "At least one order exists in history"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "order",
+          "selectionRule": "select any past order and reorder it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Order history is viewed",
+          "Reorder is initiated",
+          "Cart is populated with reordered items"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr_m06_1",
+              "eventName": "apps:takeout:navigate_to_order_history",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to order history"
+            },
+            {
+              "id": "pr_m06_2",
+              "eventName": "apps:takeout:place_order",
+              "reward": 15,
+              "once": true,
+              "label": "Reorder initiated"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Reorder is initiated and cart has items",
+          "failureCondition": "Reorder fails or cart is empty",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify cart has items after reorder"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "order_history",
+          "reorder"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReorderTarget()",
+          "successValidator": "assertReorderPopulatedCart()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task for reorder from history.",
+        "stages": [
+          {
+            "id": "pr_m06_1",
+            "label": "Navigated to order history",
+            "successSignals": [
+              "apps:takeout:navigate_to_order_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m06_2",
+            "label": "Reorder initiated",
+            "successSignals": [
+              "apps:takeout:place_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "field": "cartItems",
+          "value": 0,
+          "description": "Cart has items from reorder"
+        }
+      },
+      {
+        "id": "takeout__medium__007",
+        "appId": "takeout",
+        "title": "Select Scheduled Delivery Time",
+        "difficulty": "medium",
+        "instruction": "Add items to cart, go to checkout, and select a scheduled delivery time slot.",
+        "goal": "Complete delivery time selection during checkout.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized",
+            "delivery_address_exists"
+          ],
+          "resetGuarantee": "Delivery time slots are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "delivery",
+          "selectionRule": "select the scheduled delivery mode",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Items are in cart",
+          "Checkout page is displayed",
+          "Scheduled delivery mode is selected"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr_m07_1",
+              "eventName": "apps:takeout:select_restaurant_and_items",
+              "reward": 15,
+              "once": true,
+              "label": "Selected restaurant and items"
+            },
+            {
+              "id": "pr_m07_2",
+              "eventName": "apps:takeout:select_delivery_time",
+              "reward": 15,
+              "once": true,
+              "label": "Selected delivery time"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Scheduled delivery mode is selected in checkout",
+          "failureCondition": "Delivery mode not set to schedule",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify deliveryMode is set to 'reserve'"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "cart_management",
+          "delivery_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveScheduledDelivery()",
+          "successValidator": "assertScheduledDeliverySelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task for delivery time selection.",
+        "stages": [
+          {
+            "id": "pr_m07_1",
+            "label": "Selected restaurant and items",
+            "successSignals": [
+              "apps:takeout:select_restaurant_and_items"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m07_2",
+            "label": "Selected delivery time",
+            "successSignals": [
+              "apps:takeout:select_delivery_time"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "field": "deliveryMode",
+          "expected": "reserve",
+          "description": "Scheduled delivery mode is selected"
+        }
+      },
+      {
+        "id": "takeout__hard__004",
+        "appId": "takeout",
+        "title": "Place a Price-Extreme Order from the Best Nearby Choice",
+        "difficulty": "hard",
+        "instruction": "Of the two nearest currently open restaurants, place an ASAP order with no coupon from one tied for the higher rating. The order must contain exactly two of a cheapest menu option and one of a distinct most expensive menu option.",
+        "goal": "Combine nearest-candidate comparison with exact cart composition and fulfillment constraints.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized",
+            "user_logged_in",
+            "delivery_address_exists"
+          ],
+          "resetGuarantee": "Multiple restaurants with varying ratings exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "best_of_two_nearest_price_extreme_order",
+          "selectionRule": "rank reset open merchants by distance, keep two, accept rating ties, then accept SKU-price ties with distinct min and max cart lines",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The order merchant is among the two nearest reset open merchants and tied for their highest rating",
+          "One order line is tied for minimum SKU price with quantity two",
+          "A distinct order line is tied for maximum SKU price with quantity one and no other lines exist",
+          "The order records no coupon and ASAP delivery"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h04_1",
+              "eventName": "apps:takeout:sort",
+              "reward": 12,
+              "once": true,
+              "label": "Ranked restaurants by proximity"
+            },
+            {
+              "id": "pr_h04_2",
+              "eventName": "apps:takeout:view_merchant",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the selected nearby merchant"
+            },
+            {
+              "id": "pr_h04_3",
+              "eventName": "apps:takeout:add_item",
+              "reward": 12,
+              "once": true,
+              "label": "Added the price-extreme options"
+            },
+            {
+              "id": "pr_h04_4",
+              "eventName": "apps:takeout:update_cart_qty",
+              "reward": 12,
+              "once": true,
+              "label": "Set the minimum option quantity"
+            },
+            {
+              "id": "pr_h04_5",
+              "eventName": "apps:takeout:submit_order",
+              "reward": 28,
+              "once": true,
+              "label": "Placed the ASAP order"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "One exact best-of-two-nearest ASAP order is placed with min-price x2, max-price x1, and no coupon",
+          "failureCondition": "Wrong nearby merchant, cart composition, coupon state, delivery mode, or no new order",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify search was performed",
+          "Check order was placed"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "search",
+          "comparison",
+          "cart_management",
+          "order_creation",
+          "optimization",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOptimizedOrder()",
+          "successValidator": "assertOptimizedOrderPlaced()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task for search, compare, and order.",
+        "stages": [
+          {
+            "id": "pr_h04_1",
+            "label": "Ranked restaurants by proximity",
+            "successSignals": [
+              "apps:takeout:sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h04_2",
+            "label": "Opened the selected nearby merchant",
+            "successSignals": [
+              "apps:takeout:view_merchant"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h04_3",
+            "label": "Added the price-extreme options",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h04_4",
+            "label": "Set the minimum option quantity",
+            "successSignals": [
+              "apps:takeout:update_cart_qty"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h04_5",
+            "label": "Placed the ASAP order",
+            "successSignals": [
+              "apps:takeout:submit_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 28,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedOrderId",
+              "description": "The submitted nearby order is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__hard__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__hard__005",
+        "appId": "takeout",
+        "title": "Place the Best-Coupon Scheduled Order",
+        "difficulty": "hard",
+        "instruction": "Place one scheduled order containing at least two distinct products, using a coupon tied for the largest discount applicable to that cart and the earliest offered slot for its delivery address.",
+        "goal": "Complete a multi-item checkout optimized for an applicable coupon and the earliest schedule.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized",
+            "user_logged_in",
+            "delivery_address_exists",
+            "coupons_available"
+          ],
+          "resetGuarantee": "Coupons are available and delivery slots exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_item_best_coupon_earliest_schedule",
+          "selectionRule": "after a two-product cart is fixed, filter reset coupons by merchant and threshold, accept maximum-discount ties, and use the selected reset address first slot hint",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly one rollout-local order contains at least two distinct products from one merchant",
+          "Its coupon is tied for maximum discount among merchant-matched coupons whose threshold the item subtotal meets",
+          "Its delivery mode is scheduled for the selected address slotHints[0]",
+          "Cart building, coupon application, scheduling, and submission occur in order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h05_1a",
+              "eventName": "apps:takeout:add_item",
+              "reward": 10,
+              "once": true,
+              "label": "Added a checkout product"
+            },
+            {
+              "id": "pr_h05_1b",
+              "eventName": "apps:takeout:add_item",
+              "reward": 10,
+              "once": true,
+              "label": "Added a checkout product",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr_h05_2",
+              "eventName": "apps:takeout:apply_coupon",
+              "reward": 15,
+              "once": true,
+              "label": "Applied an eligible coupon"
+            },
+            {
+              "id": "pr_h05_3",
+              "eventName": "apps:takeout:set_delivery_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Scheduled the delivery"
+            },
+            {
+              "id": "pr_h05_4",
+              "eventName": "apps:takeout:submit_order",
+              "reward": 25,
+              "once": true,
+              "label": "Placed the optimized order"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "One multi-product order records a largest applicable coupon and the selected address earliest slot",
+          "failureCondition": "Too few products, wrong coupon, unmet threshold, wrong slot, no new order, or event-order mismatch",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify coupon was applied",
+          "Check order was placed"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "cart_management",
+          "coupon_management",
+          "delivery_selection",
+          "order_creation",
+          "optimization"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullCheckout()",
+          "successValidator": "assertFullCheckoutOrder()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task for full checkout with options.",
+        "stages": [
+          {
+            "id": "pr_h05_1a",
+            "label": "Added a checkout product",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h05_1b",
+            "label": "Added a checkout product",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h05_2",
+            "label": "Applied an eligible coupon",
+            "successSignals": [
+              "apps:takeout:apply_coupon"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h05_3",
+            "label": "Scheduled the delivery",
+            "successSignals": [
+              "apps:takeout:set_delivery_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h05_4",
+            "label": "Placed the optimized order",
+            "successSignals": [
+              "apps:takeout:submit_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedOrderId",
+              "description": "The optimized order remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__hard__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "takeout__hard__006",
+        "appId": "takeout",
+        "title": "Complete a New Order Delivery Lifecycle",
+        "difficulty": "hard",
+        "instruction": "Place one new order and leave that same order selected at Delivered status after all three remaining transitions: Restaurant Preparing, Rider Picked Up, and Out for Delivery.",
+        "goal": "Carry one rollout-local order through the complete supported fulfillment lifecycle.",
+        "preconditions": {
+          "requires": [
+            "restaurants_initialized",
+            "user_logged_in",
+            "delivery_address_exists"
+          ],
+          "resetGuarantee": "Order lifecycle is functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "new_order_complete_delivery_lifecycle",
+          "selectionRule": "bind one new submit_order ID to later detail opening, status indexes 2 through 4, receipt confirmation, and final selection",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly one rollout-local order is created",
+          "The same order detail is opened after submission",
+          "That order alone advances through status indexes 2, 3, and 4 in order",
+          "The final selected order is Delivered, cannot advance further, and has a receipt-confirmation event"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h06_1",
+              "eventName": "apps:takeout:add_item",
+              "reward": 10,
+              "once": true,
+              "label": "Built a valid cart"
+            },
+            {
+              "id": "pr_h06_2",
+              "eventName": "apps:takeout:submit_order",
+              "reward": 15,
+              "once": true,
+              "label": "Placed the new order"
+            },
+            {
+              "id": "pr_h06_3",
+              "eventName": "apps:takeout:open_order",
+              "reward": 10,
+              "once": true,
+              "label": "Opened its delivery detail"
+            },
+            {
+              "id": "pr_h06_4a",
+              "eventName": "apps:takeout:advance_order",
+              "reward": 10,
+              "once": true,
+              "label": "Advanced the target delivery"
+            },
+            {
+              "id": "pr_h06_4b",
+              "eventName": "apps:takeout:advance_order",
+              "reward": 10,
+              "once": true,
+              "label": "Advanced the target delivery",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr_h06_4c",
+              "eventName": "apps:takeout:advance_order",
+              "reward": 10,
+              "once": true,
+              "label": "Advanced the target delivery",
+              "eventMinCount": 3
+            },
+            {
+              "id": "pr_h06_5",
+              "eventName": "apps:takeout:confirm_receipt",
+              "reward": 15,
+              "once": true,
+              "label": "Recorded final delivery receipt"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "One new order is opened, advanced through every supported remaining stage, confirmed, and left selected at Delivered",
+          "failureCondition": "Missing/extra new order, cross-order event identity, skipped/reordered status, or wrong final state",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify order was placed",
+          "Check order status was tracked"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "order_creation",
+          "status_tracking",
+          "receipt_confirmation",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOrderLifecycle()",
+          "successValidator": "assertOrderLifecycleComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task for order lifecycle tracking.",
+        "stages": [
+          {
+            "id": "pr_h06_1",
+            "label": "Built a valid cart",
+            "successSignals": [
+              "apps:takeout:add_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h06_2",
+            "label": "Placed the new order",
+            "successSignals": [
+              "apps:takeout:submit_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h06_3",
+            "label": "Opened its delivery detail",
+            "successSignals": [
+              "apps:takeout:open_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h06_4a",
+            "label": "Advanced the target delivery",
+            "successSignals": [
+              "apps:takeout:advance_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h06_4b",
+            "label": "Advanced the target delivery",
+            "successSignals": [
+              "apps:takeout:advance_order"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h06_4c",
+            "label": "Advanced the target delivery",
+            "successSignals": [
+              "apps:takeout:advance_order"
+            ],
+            "eventMinCount": 3,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h06_5",
+            "label": "Recorded final delivery receipt",
+            "successSignals": [
+              "apps:takeout:confirm_receipt"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedOrderId",
+              "description": "The completed order remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "takeout__hard__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "takeout-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:takeout:navigate_to_restaurants",
+          "description": "Navigated to restaurant list"
+        },
+        {
+          "name": "apps:takeout:sort_by_distance",
+          "description": "Sorted restaurants by distance"
+        },
+        {
+          "name": "apps:takeout:open_nearest_restaurant",
+          "description": "Opened nearest restaurant"
+        },
+        {
+          "name": "apps:takeout:perform_restaurant_search",
+          "description": "Performed restaurant search"
+        },
+        {
+          "name": "apps:takeout:find_highest_rated_restaurant",
+          "description": "Found highest rated restaurant"
+        },
+        {
+          "name": "apps:takeout:add_menu_items_to_cart",
+          "description": "Added menu items to cart"
+        },
+        {
+          "name": "apps:takeout:modify_cart_quantity",
+          "description": "Modified cart quantity"
+        },
+        {
+          "name": "apps:takeout:select_restaurant_and_items",
+          "description": "Selected restaurant and items"
+        },
+        {
+          "name": "apps:takeout:apply_coupon",
+          "description": "Applied coupon"
+        },
+        {
+          "name": "apps:takeout:select_delivery_time",
+          "description": "Selected delivery time"
+        },
+        {
+          "name": "apps:takeout:place_order",
+          "description": "Placed order"
+        },
+        {
+          "name": "apps:takeout:navigate_to_order_history",
+          "description": "Navigated to order history"
+        },
+        {
+          "name": "apps:takeout:track_order_status",
+          "description": "Tracked order status"
+        },
+        {
+          "name": "apps:takeout:confirm_receipt",
+          "description": "Confirmed receipt"
+        },
+        {
+          "name": "apps:takeout:find_latest_completed_order",
+          "description": "Found latest completed order"
+        },
+        {
+          "name": "apps:takeout:identify_restaurant",
+          "description": "Identified restaurant from order"
+        },
+        {
+          "name": "apps:takeout:submit_rating",
+          "description": "Submitted restaurant rating"
+        },
+        {
+          "name": "apps:takeout:identify_common_cuisine",
+          "description": "Identified most common cuisine type"
+        },
+        {
+          "name": "apps:takeout:filter_and_compare_restaurants",
+          "description": "Filtered and compared restaurants"
+        },
+        {
+          "name": "apps:takeout:select_optimal_restaurant",
+          "description": "Selected optimal restaurant"
+        },
+        {
+          "name": "apps:takeout:add_top3_items",
+          "description": "Added top 3 best-selling items"
+        },
+        {
+          "name": "apps:takeout:apply_best_coupon",
+          "description": "Applied best coupon"
+        },
+        {
+          "name": "apps:takeout:select_earliest_delivery",
+          "description": "Selected earliest delivery slot"
+        },
+        {
+          "name": "apps:takeout:place_optimized_order",
+          "description": "Placed optimized order"
+        },
+        {
+          "name": "apps:takeout:filter_by_distance_and_rating",
+          "description": "Filtered restaurants by distance and rating"
+        },
+        {
+          "name": "apps:takeout:select_best_qualifying_restaurant",
+          "description": "Selected best qualifying restaurant"
+        },
+        {
+          "name": "apps:takeout:build_min_budget_cart",
+          "description": "Built minimum budget cart with 3 items"
+        },
+        {
+          "name": "apps:takeout:apply_coupon_within_budget",
+          "description": "Applied coupon within budget"
+        },
+        {
+          "name": "apps:takeout:schedule_dinner_delivery",
+          "description": "Scheduled dinner delivery"
+        },
+        {
+          "name": "apps:takeout:place_and_verify_order",
+          "description": "Placed and verified order"
+        },
+        {
+          "name": "apps:takeout:find_largest_menu_restaurant",
+          "description": "Found restaurant with most menu items"
+        },
+        {
+          "name": "apps:takeout:place_initial_order",
+          "description": "Placed initial order with 2 cheapest items"
+        },
+        {
+          "name": "apps:takeout:modify_order_add_expensive_item",
+          "description": "Modified order to add most expensive item"
+        },
+        {
+          "name": "apps:takeout:track_order_progress",
+          "description": "Tracked order through status changes"
+        },
+        {
+          "name": "apps:takeout:file_complaint",
+          "description": "Filed missing item complaint"
+        },
+        {
+          "name": "apps:takeout:verify_complaint_status",
+          "description": "Verified complaint is under review"
+        }
+      ]
+    }
+  }
+}

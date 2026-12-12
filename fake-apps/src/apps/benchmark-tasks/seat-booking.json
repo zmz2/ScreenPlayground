@@ -1,0 +1,1280 @@
+{
+  "appId": "seat-booking",
+  "appName": "Seat Booking",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "seat-booking__easy__001",
+      "appId": "seat-booking",
+      "title": "Select a Show and Report Its Details",
+      "difficulty": "easy",
+      "instruction": "From the home page, select the show that appears first in the filtered show list. Navigate to its show page and report the show's title, genre, and the number of available showtimes. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can select a show, navigate to its detail page, and read show information.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 3 shows exist with multiple showtimes each"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "show",
+        "selectionRule": "select the first show from the filteredShows getter (first in the array after genre/format/keyword filters are all 'all')",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedShowId matches the first show in filteredShows",
+        "Current pane is 'show'",
+        "The reported title, genre, and showtime count match the actual show data",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 30,
+        "progressRewards": [
+          {
+            "id": "pr_sb_e1_1",
+            "eventName": "apps:seat-booking:select_show",
+            "reward": 10,
+            "once": true,
+            "label": "Selected target show"
+          },
+          {
+            "id": "pr_sb_e1_2",
+            "eventName": "apps:seat-booking:view_show_details",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed show details"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:seat-booking:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:seat-booking:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Show selected and details correctly reported and result verified in detail view and list view",
+        "failureCondition": "Wrong show selected or details incorrect",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the agent selects from filteredShows with default filters (all 'all')",
+        "Show data varies per reset"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFirstShow()",
+        "successValidator": "assertShowDetailsCorrectlyReported()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 6
+      },
+      "notes": "Easy task testing basic show selection and detail reading.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats selected"
+      }
+    },
+    {
+      "id": "seat-booking__easy__002",
+      "appId": "seat-booking",
+      "title": "Filter Shows by Genre",
+      "difficulty": "easy",
+      "instruction": "On the home page, filter shows by the genre that has the most shows available. Report how many shows remain after applying the filter and list the title of the first filtered show. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can count shows per genre, apply a genre filter, and report filtered results.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 3 different genres exist, each with at least 1 show"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "genre",
+        "selectionRule": "count shows per genre, select the genre with the maximum show count, then report the first show in the filtered list",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The genre filter is set to the genre with the most shows",
+        "The reported count matches the actual number of filtered shows",
+        "The first filtered show's title matches filteredShows[0].title",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr_sb_e2_1",
+            "eventName": "apps:seat-booking:identify_dominant_genre",
+            "reward": 10,
+            "once": true,
+            "label": "Identified genre with most shows"
+          },
+          {
+            "id": "pr_sb_e2_2",
+            "eventName": "apps:seat-booking:set_genre_filter",
+            "reward": 10,
+            "once": true,
+            "label": "Applied genre filter"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:seat-booking:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:seat-booking:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_genre_selected",
+            "penalty": -10,
+            "condition": "Selected genre is not the one with the most shows"
+          }
+        ],
+        "doneCondition": "Most popular genre filtered and results correctly reported and result verified in detail view and list view",
+        "failureCondition": "Wrong genre selected or count mismatch",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the genre selection is based on actual show count per genre",
+        "Show genres vary per reset"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "counting",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDominantGenre()",
+        "successValidator": "assertGenreFilterResultsCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task testing genre filtering with dynamic genre selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats selected"
+      }
+    },
+    {
+      "id": "seat-booking__easy__003",
+      "appId": "seat-booking",
+      "title": "View Order History",
+      "difficulty": "easy",
+      "instruction": "Navigate to the order history page and report the total number of orders, the total amount spent (sum of all order totals), and the title of the most recent order's show. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can navigate to history, aggregate order data, and read order details.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 2 orders exist in the session"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "order_data",
+        "selectionRule": "use the orders array directly, calculate total from sum of order.totals.total, and identify the most recent order (last in the orders array since new orders are unshifted, so first element is most recent)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Current pane is 'history'",
+        "The reported order count matches orders.length",
+        "The reported total amount matches the sum of all order totals",
+        "The most recent order's show title matches orders[0].showTitle",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "pr_sb_e3_1",
+            "eventName": "apps:seat-booking:navigate_to_history",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to history"
+          },
+          {
+            "id": "pr_sb_e3_2",
+            "eventName": "apps:seat-booking:read_order_data",
+            "reward": 10,
+            "once": true,
+            "label": "Read and aggregated order data"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:seat-booking:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:seat-booking:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "History page reached with correct order count, total, and latest show title and result verified in detail view and list view",
+        "failureCondition": "Wrong page or incorrect data reported",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the agent reads actual order data, not hardcoded values",
+        "Order data varies per reset"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "calculation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOrderHistoryData()",
+        "successValidator": "assertOrderHistoryDataCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing history navigation and order data aggregation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats selected"
+      }
+    },
+    {
+      "id": "seat-booking__medium__001",
+      "appId": "seat-booking",
+      "title": "Select Consecutive Seats and Add Snacks",
+      "difficulty": "medium",
+      "instruction": "Select a show and date, then choose a showtime. Load the seat map for that showtime. Use the recommend seats function to get 2 consecutive seats. Then add 2 different snack items to the order. Apply the coupon code 'MOVIE10' and verify the discount is applied. Report the final total amount. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test seat selection with consecutive seat recommendation, snack addition, coupon application, and total verification.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least one showtime has a seat map with at least 2 consecutive available seats, at least 3 snack options exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "showtime_and_seats",
+        "selectionRule": "from the selected show's showtimes, pick the first showtime for the first available date. Use recommendSeats(2) to get 2 consecutive seats. From snackOptions, select the first 2 distinct snacks by id.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedShowtimeId is valid and seatMap is loaded",
+        "selectedSeats contains exactly 2 seats that are consecutive (same row, adjacent columns)",
+        "snacks array contains 2 different snack items with qty >= 1 each",
+        "coupon is set to 'MOVIE10' and couponValid is true",
+        "totals.discount includes the coupon discount value (10)",
+        "The reported final total matches totals.total",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr_sb_m1_1",
+            "eventName": "apps:seat-booking:select_showtime",
+            "reward": 10,
+            "once": true,
+            "label": "Selected showtime and loaded seat map"
+          },
+          {
+            "id": "pr_sb_m1_2",
+            "eventName": "apps:seat-booking:recommend_consecutive_seats",
+            "reward": 15,
+            "once": true,
+            "label": "Recommended 2 consecutive seats"
+          },
+          {
+            "id": "pr_sb_m1_3",
+            "eventName": "apps:seat-booking:add_snacks",
+            "reward": 10,
+            "once": true,
+            "label": "Added 2 snack items"
+          },
+          {
+            "id": "pr_sb_m1_4",
+            "eventName": "apps:seat-booking:apply_coupon",
+            "reward": 10,
+            "once": true,
+            "label": "Applied MOVIE10 coupon"
+          },
+          {
+            "id": "pr_sb_m1_5",
+            "eventName": "apps:seat-booking:verify_total",
+            "reward": 10,
+            "once": true,
+            "label": "Verified final total"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:seat-booking:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:seat-booking:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:seat-booking:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "seats_not_consecutive",
+            "penalty": -15,
+            "condition": "Selected seats are not consecutive (same row, adjacent columns)"
+          },
+          {
+            "name": "coupon_not_applied",
+            "penalty": -10,
+            "condition": "Coupon was not applied or couponValid is not true"
+          }
+        ],
+        "doneCondition": "Consecutive seats selected, snacks added, coupon applied, total verified and changes verified in detail view, overview, and history log",
+        "failureCondition": "Seats not consecutive or coupon not applied or total incorrect",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify seats are truly consecutive: same row, col difference = 1",
+        "Check couponValid = true after applying 'MOVIE10'"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "seat_selection",
+        "snack_management",
+        "coupon_application",
+        "calculation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveShowtimeAndConsecutiveSeats()",
+        "successValidator": "assertSeatSnackAndCouponCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task covering seat selection, snacks, and coupon workflow.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats selected"
+      }
+    },
+    {
+      "id": "seat-booking__medium__002",
+      "appId": "seat-booking",
+      "title": "Compare Benefit Packages and Select the Best Value",
+      "difficulty": "medium",
+      "instruction": "Select a show, date, showtime, and 2 seats. Load the seat map. Then compare all available benefit packages by calculating the value ratio for each: (discount - fee) / fee. Select the package with the highest positive value ratio. Apply a coupon code 'VIP20'. View the price breakdown. Report the selected package name, the final total, and the total discount amount. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test package comparison with value ratio calculation, coupon stacking, and price breakdown viewing.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 2 benefit packages exist with different fee and discount values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "bundle_package",
+        "selectionRule": "for each bundleOption where fee > 0, calculate valueRatio = (discount - fee) / fee. Select the bundle with the highest valueRatio that is positive. If no positive ratio exists, select the bundle with the minimum fee.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedSeats contains exactly 2 seats",
+        "The selected bundle has the highest (discount - fee) / fee ratio among bundles with positive ratio",
+        "coupon is 'VIP20' and couponValid is true",
+        "priceBreakdownViewed increased by 1",
+        "The reported package name, total, and discount match the actual values",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr_sb_m2_1",
+            "eventName": "apps:seat-booking:select_seats",
+            "reward": 10,
+            "once": true,
+            "label": "Selected 2 seats"
+          },
+          {
+            "id": "pr_sb_m2_2",
+            "eventName": "apps:seat-booking:compare_bundles",
+            "reward": 15,
+            "once": true,
+            "label": "Compared bundle packages"
+          },
+          {
+            "id": "pr_sb_m2_3",
+            "eventName": "apps:seat-booking:select_best_bundle",
+            "reward": 15,
+            "once": true,
+            "label": "Selected best value bundle"
+          },
+          {
+            "id": "pr_sb_m2_4",
+            "eventName": "apps:seat-booking:apply_coupon_and_view_breakdown",
+            "reward": 15,
+            "once": true,
+            "label": "Applied coupon and viewed price breakdown"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:seat-booking:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:seat-booking:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:seat-booking:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_bundle_selected",
+            "penalty": -15,
+            "condition": "Selected bundle does not have the highest value ratio"
+          },
+          {
+            "name": "coupon_not_valid",
+            "penalty": -10,
+            "condition": "VIP20 coupon was not applied or not valid"
+          }
+        ],
+        "doneCondition": "Best value bundle selected, coupon applied, price breakdown viewed, totals reported and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong bundle or coupon not applied or breakdown not viewed",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the value ratio formula: (discount - fee) / fee",
+        "Check priceBreakdownViewed counter increased"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "comparison",
+        "coupon_application",
+        "price_analysis"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBestValueBundle()",
+        "successValidator": "assertBundleComparisonAndPricingCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task testing bundle comparison with value ratio analysis.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats selected"
+      }
+    },
+    {
+      "id": "seat-booking__medium__003",
+      "appId": "seat-booking",
+      "title": "Set Seat Preference and Manually Select Seats by Zone",
+      "difficulty": "medium",
+      "instruction": "Select a show and showtime, then load the seat map. Set the seat preference to the zone type that has the most available seats (available status). Then manually select 3 seats from that preferred zone (use the zone with the highest available count). Report the zone name, the seat labels, and the seat total price. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test seat preference configuration, zone-based seat counting, and manual seat selection.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "Seat map has at least 3 zones with varying numbers of available seats, at least 3 seats available in the dominant zone"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "zone_and_seats",
+        "selectionRule": "count available seats per zone in the seatMap. Set seat preference to the zone with the maximum available count. Then select 3 available seats from that zone.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "seatPreference is set to the zone with the most available seats",
+        "selectedSeats contains exactly 3 seats all from the preferred zone",
+        "The reported zone name matches seatPreference",
+        "The reported seat labels match the selected seat labels",
+        "totals.seatTotal matches the sum of the 3 seat prices",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr_sb_m3_1",
+            "eventName": "apps:seat-booking:load_seat_map",
+            "reward": 10,
+            "once": true,
+            "label": "Loaded seat map"
+          },
+          {
+            "id": "pr_sb_m3_2",
+            "eventName": "apps:seat-booking:identify_dominant_zone",
+            "reward": 10,
+            "once": true,
+            "label": "Identified zone with most available seats"
+          },
+          {
+            "id": "pr_sb_m3_3",
+            "eventName": "apps:seat-booking:set_seat_preference",
+            "reward": 10,
+            "once": true,
+            "label": "Set seat preference"
+          },
+          {
+            "id": "pr_sb_m3_4",
+            "eventName": "apps:seat-booking:select_zone_seats",
+            "reward": 15,
+            "once": true,
+            "label": "Selected 3 seats from preferred zone"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:seat-booking:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:seat-booking:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:seat-booking:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_zone_selected",
+            "penalty": -10,
+            "condition": "Seat preference not set to the zone with most available seats"
+          },
+          {
+            "name": "seats_not_from_preferred_zone",
+            "penalty": -15,
+            "condition": "Selected seats are not all from the preferred zone"
+          }
+        ],
+        "doneCondition": "Dominant zone identified, preference set, 3 seats from that zone selected and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong zone or seats not from preferred zone",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify zone counting is based on seats with status 'available'",
+        "Check all 3 selected seats have the same zone as seatPreference"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "preference_setting",
+        "seat_selection",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDominantZoneAndSelectSeats()",
+        "successValidator": "assertZoneBasedSeatSelectionCorrect()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task testing zone analysis and manual seat selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats selected"
+      }
+    },
+    {
+      "id": "seat-booking__medium__004",
+      "appId": "seat-booking",
+      "title": "View Price Calendar and Select Cheapest Showtime",
+      "difficulty": "medium",
+      "instruction": "Select a show. View the price calendar to see all available dates. For the selected show, find the showtime with the lowest base price across all dates. Select that showtime and date. Then select 1 seat from the seat map. Report the date label, showtime, base price, and seat total. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test price calendar viewing, cross-date price comparison, cheapest showtime selection, and seat booking.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "Selected show has showtimes on at least 3 different dates with varying base prices"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "showtime",
+        "selectionRule": "from all showtimes of the selected show across all dates, select the showtime with the minimum basePrice value. Then select the corresponding dateKey.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "priceCalendarViewed increased by 1",
+        "selectedShowtimeId is the showtime with the minimum basePrice",
+        "selectedDateKey matches the dateKey of the cheapest showtime",
+        "selectedSeats contains exactly 1 seat",
+        "The reported date, showtime, base price, and seat total match actual values",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr_sb_m4_1",
+            "eventName": "apps:seat-booking:view_price_calendar",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed price calendar"
+          },
+          {
+            "id": "pr_sb_m4_2",
+            "eventName": "apps:seat-booking:identify_cheapest_showtime",
+            "reward": 15,
+            "once": true,
+            "label": "Identified cheapest showtime"
+          },
+          {
+            "id": "pr_sb_m4_3",
+            "eventName": "apps:seat-booking:select_cheapest_showtime_and_date",
+            "reward": 15,
+            "once": true,
+            "label": "Selected cheapest showtime and date"
+          },
+          {
+            "id": "pr_sb_m4_4",
+            "eventName": "apps:seat-booking:select_seat_and_report_price",
+            "reward": 10,
+            "once": true,
+            "label": "Selected seat and reported price"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:seat-booking:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:seat-booking:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:seat-booking:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "showtime_not_cheapest",
+            "penalty": -15,
+            "condition": "Selected showtime does not have the minimum basePrice"
+          }
+        ],
+        "doneCondition": "Price calendar viewed, cheapest showtime selected across all dates, seat booked and changes verified in detail view, overview, and history log",
+        "failureCondition": "Cheapest showtime not selected or seat not booked",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the agent checks basePrice across ALL showtimes of the show, not just one date",
+        "Check priceCalendarViewed counter increased"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "price_calendar",
+        "comparison",
+        "date_selection",
+        "seat_selection"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCheapestShowtimeAcrossDates()",
+        "successValidator": "assertCheapestShowtimeSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task testing cross-date price comparison.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats selected"
+      }
+    },
+    {
+      "id": "seat-booking__hard__001",
+      "appId": "seat-booking",
+      "title": "Complete Full Booking with Consecutive Seats, Optimal Bundle, and Order Verification",
+      "difficulty": "hard",
+      "instruction": "Start from the home page. Select the show with the most total showtimes across all dates. Choose the date that has the most showtimes for that show. Select the showtime with the most remaining seats. Load the seat map and use recommend seats to get 3 consecutive seats. Compare all bundles and select the one with the highest net benefit (discount - fee). Apply the 'VIP20' coupon. View the price breakdown. Navigate to checkout and submit the order. After the order is confirmed, view the order detail page and report the order ID, seat labels, total amount, and whether the seats are now marked as sold in the updated seat map. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test the complete booking flow from show selection through order confirmation with optimal choices at each step and post-order verification.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 3 shows with varying showtime counts, seat maps have 3+ consecutive available seats, at least 2 bundles exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "show_date_showtime_bundle",
+        "selectionRule": "find the show with the maximum total showtimes. For that show, find the date with the maximum showtime count. For that date, select the showtime with the maximum remainingSeats. For bundles, select the one with the maximum (discount - fee).",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedShowId is the show with the most total showtimes",
+        "selectedDateKey is the date with the most showtimes for that show",
+        "selectedShowtimeId has the maximum remainingSeats for the selected date",
+        "selectedSeats contains exactly 3 consecutive seats",
+        "selectedBundleId is the bundle with the highest (discount - fee)",
+        "coupon is 'VIP20' and couponValid is true",
+        "priceBreakdownViewed increased by 1",
+        "Order was successfully created (order is not null)",
+        "Current pane is 'order'",
+        "The seat map was refreshed and selected seats are no longer 'available'",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr_sb_h1_1",
+            "eventName": "apps:seat-booking:select_show_with_most_showtimes",
+            "reward": 15,
+            "once": true,
+            "label": "Selected show with most showtimes"
+          },
+          {
+            "id": "pr_sb_h1_2",
+            "eventName": "apps:seat-booking:select_date_with_most_showtimes",
+            "reward": 10,
+            "once": true,
+            "label": "Selected date with most showtimes"
+          },
+          {
+            "id": "pr_sb_h1_3",
+            "eventName": "apps:seat-booking:select_showtime_with_most_seats",
+            "reward": 15,
+            "once": true,
+            "label": "Selected showtime with most remaining seats"
+          },
+          {
+            "id": "pr_sb_h1_4",
+            "eventName": "apps:seat-booking:recommend_consecutive_seats",
+            "reward": 15,
+            "once": true,
+            "label": "Recommended 3 consecutive seats"
+          },
+          {
+            "id": "pr_sb_h1_5",
+            "eventName": "apps:seat-booking:select_optimal_bundle_and_coupon",
+            "reward": 20,
+            "once": true,
+            "label": "Selected best bundle and applied VIP20 coupon"
+          },
+          {
+            "id": "pr_sb_h1_6",
+            "eventName": "apps:seat-booking:view_breakdown_and_submit",
+            "reward": 25,
+            "once": true,
+            "label": "Viewed breakdown and submitted order"
+          },
+          {
+            "id": "pr_sb_h1_7",
+            "eventName": "apps:seat-booking:verify_order_and_seat_status",
+            "reward": 15,
+            "once": true,
+            "label": "Verified order and seat status"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:seat-booking:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:seat-booking:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_show_selected",
+            "penalty": -15,
+            "condition": "Selected show is not the one with the most showtimes"
+          },
+          {
+            "name": "wrong_showtime_selected",
+            "penalty": -15,
+            "condition": "Selected showtime does not have the most remaining seats"
+          },
+          {
+            "name": "seats_not_consecutive",
+            "penalty": -15,
+            "condition": "Selected seats are not 3 consecutive seats"
+          },
+          {
+            "name": "wrong_bundle_selected",
+            "penalty": -10,
+            "condition": "Selected bundle does not have the highest net benefit"
+          },
+          {
+            "name": "order_not_confirmed",
+            "penalty": -20,
+            "condition": "Order was not successfully created"
+          }
+        ],
+        "doneCondition": "Complete booking flow from show selection to order confirmation with optimal choices and verification and final state verified on overview page and history log",
+        "failureCondition": "Any selection step used wrong criteria or order not confirmed",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify each selection step uses the correct dynamic criteria",
+        "Check seat map refresh after order confirms seats are sold",
+        "Confirm the bundle net benefit = discount - fee"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "comparison",
+        "seat_selection",
+        "bundle_management",
+        "coupon_application",
+        "order_submission",
+        "verification",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOptimalShowDateShowtimeBundle()",
+        "successValidator": "assertCompleteBookingWithOptimalChoices()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task covering complete booking with optimal selection at each decision point.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats are selected"
+      }
+    },
+    {
+      "id": "seat-booking__hard__002",
+      "appId": "seat-booking",
+      "title": "Reschedule Order and Compare Seat Preferences",
+      "difficulty": "hard",
+      "instruction": "Create an initial booking: select a show, date, showtime, and 2 seats using the seat preference '中区' (center zone). Submit the order. Then initiate a rebook for this order. Change the seat preference to '后排' (rear zone) and load a different showtime for the same show but on a different date. Load the seat map for the new showtime. Recommend 2 consecutive seats with the new preference. View the price calendar to compare prices between the original and new showtime. If the new showtime is more expensive, confirm the price change. Apply a different coupon than the one used in the original booking (if the original used none, use 'MOVIE10'; if the original used 'MOVIE10', use 'VIP20'). Submit the new order. Finally, view both orders in history and report the price difference between them. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test order rescheduling with seat preference change, cross-date price comparison, price change confirmation, and order comparison.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "Selected show has showtimes on at least 2 different dates with different base prices, seat maps have 2+ consecutive available seats in different zones"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "reschedule_showtime",
+        "selectionRule": "for the original booking's show, find showtimes on a different date from the original. Select the showtime with the minimum basePrice among different-date showtimes. For the coupon, determine the original booking's coupon and use the opposite one.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Original order was successfully created with 2 seats from '中区'",
+        "rebookCount increased by 1",
+        "seatPreference changed to '后排'",
+        "New showtime is on a different date from the original",
+        "New selected seats are 2 consecutive seats from the rear zone",
+        "priceCalendarViewed increased",
+        "If new price > original price, priceChangeConfirmCount increased",
+        "New coupon is different from the original booking's coupon",
+        "New order was successfully created",
+        "The reported price difference matches the absolute difference between the two order totals",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 145,
+        "progressRewards": [
+          {
+            "id": "pr_sb_h2_1",
+            "eventName": "apps:seat-booking:create_initial_order",
+            "reward": 20,
+            "once": true,
+            "label": "Created initial order with center zone seats"
+          },
+          {
+            "id": "pr_sb_h2_2",
+            "eventName": "apps:seat-booking:initiate_rebook",
+            "reward": 10,
+            "once": true,
+            "label": "Initiated rebook"
+          },
+          {
+            "id": "pr_sb_h2_3",
+            "eventName": "apps:seat-booking:change_preference_and_showtime",
+            "reward": 20,
+            "once": true,
+            "label": "Changed seat preference and selected different-date showtime"
+          },
+          {
+            "id": "pr_sb_h2_4",
+            "eventName": "apps:seat-booking:recommend_rear_seats",
+            "reward": 15,
+            "once": true,
+            "label": "Recommended rear zone consecutive seats"
+          },
+          {
+            "id": "pr_sb_h2_5",
+            "eventName": "apps:seat-booking:compare_prices_and_confirm",
+            "reward": 15,
+            "once": true,
+            "label": "Compared prices and confirmed if needed"
+          },
+          {
+            "id": "pr_sb_h2_6",
+            "eventName": "apps:seat-booking:apply_different_coupon_and_submit",
+            "reward": 25,
+            "once": true,
+            "label": "Applied different coupon and submitted new order"
+          },
+          {
+            "id": "pr_sb_h2_7",
+            "eventName": "apps:seat-booking:compare_order_prices",
+            "reward": 15,
+            "once": true,
+            "label": "Compared both order prices and reported difference"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:seat-booking:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:seat-booking:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "same_date_rescheduled",
+            "penalty": -20,
+            "condition": "New showtime is on the same date as the original"
+          },
+          {
+            "name": "same_coupon_used",
+            "penalty": -10,
+            "condition": "Same coupon was used in the new booking"
+          },
+          {
+            "name": "new_order_not_created",
+            "penalty": -20,
+            "condition": "New order was not successfully created"
+          },
+          {
+            "name": "seats_not_from_rear",
+            "penalty": -15,
+            "condition": "New seats are not from the rear zone"
+          }
+        ],
+        "doneCondition": "Initial order created, rescheduled with different preference/date/coupon, price difference reported and final state verified on overview page and history log",
+        "failureCondition": "Any rescheduling step failed or criteria not met",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify new showtime dateKey differs from original dateKey",
+        "Check the new coupon is different from the original booking's coupon",
+        "Confirm priceChangeConfirmCount increased only if new price > original price"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "order_creation",
+        "reschedule",
+        "preference_change",
+        "seat_selection",
+        "price_comparison",
+        "coupon_application",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveRescheduleTargets()",
+        "successValidator": "assertRescheduleWithPreferenceAndCouponChange()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task covering rescheduling with preference, date, and coupon changes.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedSeats.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 seats selected"
+      }
+    },
+    {
+      "id": "seat-booking__hard__003",
+      "appId": "seat-booking",
+      "title": "Multi-Show Analysis, Split Payment, and Order History Management",
+      "difficulty": "hard",
+      "instruction": "From the home page, analyze all available shows. For each show, calculate the total remaining capacity (sum of remainingSeats across all showtimes). Identify the show with the highest total capacity and the show with the lowest total capacity. For the highest capacity show, select the cheapest showtime and book 1 seat. For the lowest capacity show, select the showtime with the most remaining seats and book 2 consecutive seats. For the second booking, use split wallet payment with 3 parts and view the split payment details. For the first booking, join the hold waitlist. Submit both orders. Then navigate to order history, view both orders, and report: the two show titles, their total capacities, each order's total amount, the per-part split payment amount for the second order, and the total combined spending. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complex multi-show capacity analysis, dual booking with different strategies, split payment, waitlist management, order history review, and cross-order financial analysis.",
+      "preconditions": {
+        "requires": [
+          "session_initialized"
+        ],
+        "resetGuarantee": "At least 3 shows with varying total capacities, seat maps have 2+ consecutive available seats for the lowest capacity show"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "show_pair",
+        "selectionRule": "for each show, sum remainingSeats across all showtimes. Select the show with the maximum sum (highest capacity) and the show with the minimum sum (lowest capacity). For the highest capacity show, select the showtime with the minimum basePrice. For the lowest capacity show, select the showtime with the maximum remainingSeats.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The agent correctly identified the show with the highest total remaining capacity",
+        "The agent correctly identified the show with the lowest total remaining capacity",
+        "First booking: cheapest showtime of highest capacity show with 1 seat",
+        "Second booking: showtime with most remaining seats of lowest capacity show with 2 consecutive seats",
+        "waitlistJoinCount increased by 1 (for first booking)",
+        "splitPaymentCount increased by 1 with 3 parts",
+        "Both orders were successfully created",
+        "Order history shows both orders",
+        "The reported show titles, capacities, order amounts, split payment per-part amount, and total spending are all correct",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 160,
+        "progressRewards": [
+          {
+            "id": "pr_sb_h3_1",
+            "eventName": "apps:seat-booking:analyze_show_capacities",
+            "reward": 20,
+            "once": true,
+            "label": "Analyzed total capacity for all shows"
+          },
+          {
+            "id": "pr_sb_h3_2",
+            "eventName": "apps:seat-booking:book_highest_capacity_show",
+            "reward": 20,
+            "once": true,
+            "label": "Booked cheapest showtime of highest capacity show"
+          },
+          {
+            "id": "pr_sb_h3_3",
+            "eventName": "apps:seat-booking:join_waitlist",
+            "reward": 10,
+            "once": true,
+            "label": "Joined hold waitlist"
+          },
+          {
+            "id": "pr_sb_h3_4",
+            "eventName": "apps:seat-booking:book_lowest_capacity_show",
+            "reward": 20,
+            "once": true,
+            "label": "Booked most available showtime of lowest capacity show"
+          },
+          {
+            "id": "pr_sb_h3_5",
+            "eventName": "apps:seat-booking:split_payment",
+            "reward": 15,
+            "once": true,
+            "label": "Applied split payment with 3 parts"
+          },
+          {
+            "id": "pr_sb_h3_6",
+            "eventName": "apps:seat-booking:submit_both_orders",
+            "reward": 25,
+            "once": true,
+            "label": "Submitted both orders"
+          },
+          {
+            "id": "pr_sb_h3_7",
+            "eventName": "apps:seat-booking:review_history_and_report",
+            "reward": 25,
+            "once": true,
+            "label": "Reviewed history and reported complete analysis"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:seat-booking:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:seat-booking:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_highest_capacity_show",
+            "penalty": -20,
+            "condition": "Identified highest capacity show is incorrect"
+          },
+          {
+            "name": "wrong_lowest_capacity_show",
+            "penalty": -20,
+            "condition": "Identified lowest capacity show is incorrect"
+          },
+          {
+            "name": "orders_not_both_created",
+            "penalty": -20,
+            "condition": "Both orders were not successfully created"
+          },
+          {
+            "name": "split_payment_wrong",
+            "penalty": -10,
+            "condition": "Split payment was not applied with 3 parts"
+          },
+          {
+            "name": "report_incorrect",
+            "penalty": -15,
+            "condition": "Reported analysis data does not match actual values"
+          }
+        ],
+        "doneCondition": "Both shows booked with different strategies, split payment applied, complete analysis reported from history and final state verified on overview page and history log",
+        "failureCondition": "Any capacity analysis, booking, payment, or reporting step failed",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify total capacity is calculated as sum of remainingSeats across ALL showtimes for each show",
+        "Check the split payment per-part amount = total / 3 (rounded to 2 decimal places)",
+        "Confirm both orders exist in the orders array"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "capacity_analysis",
+        "calculation",
+        "seat_selection",
+        "waitlist",
+        "split_payment",
+        "order_history",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestAndLowestCapacityShows()",
+        "successValidator": "assertMultiShowBookingAndAnalysisComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 12
+      },
+      "notes": "Hard task covering multi-show analysis, dual booking with split payment, and comprehensive reporting.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.selectedSeats.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 seats are selected"
+      }
+    }
+  ]
+}

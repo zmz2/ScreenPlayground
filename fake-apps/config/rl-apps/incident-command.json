@@ -1,0 +1,2670 @@
+{
+  "appId": "incident-command",
+  "appName": "Incident Command",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "incident-command__easy__001",
+        "appId": "incident-command",
+        "title": "View Highest-Severity Incident Event",
+        "difficulty": "easy",
+        "instruction": "Navigate to the events list and open the incident event with the highest severity grade (I is highest, IV is lowest).",
+        "goal": "Verify the agent can identify and select the most critical incident from the event list using the severity ordering.",
+        "preconditions": {
+          "requires": [
+            "events_initialized"
+          ],
+          "resetGuarantee": "At least 3 events exist with varying severity grades"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "event",
+          "selectionRule": "select the event with the minimum grade value (I < II < III < IV), i.e., the highest severity event",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedEventId matches the event with the highest severity grade",
+          "Event detail view is displayed for the selected event",
+          "The event's current grade is the highest among all events"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:incident-command:view_event",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed an event"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_event_selected",
+              "penalty": -10,
+              "condition": "The selected event is not the highest severity event"
+            }
+          ],
+          "doneCondition": "The highest severity event is selected and displayed",
+          "failureCondition": "Wrong event selected or navigation never reached events page",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded event IDs or titles",
+          "Verify the selected event actually has the highest severity at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestSeverityEvent()",
+          "successValidator": "assertHighestSeverityEventSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing basic event selection with severity comparison.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Viewed an event",
+            "successSignals": [
+              "apps:incident-command:view_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "actionFeed.length",
+                  "operator": ">=",
+                  "value": 2,
+                  "description": "At least 2 actions performed"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "incident-command__easy__001",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:view_event"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__easy__002",
+        "appId": "incident-command",
+        "title": "Create a Handover Log Entry",
+        "difficulty": "easy",
+        "instruction": "Navigate to the shifts page and create a new handover log entry with a title, detail description, and at least one checklist item.",
+        "goal": "Verify the agent can create a handover log entry through the shifts interface.",
+        "preconditions": {
+          "requires": [
+            "shifts_initialized"
+          ],
+          "resetGuarantee": "Current shift is active and handover log form is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "handover_log",
+          "selectionRule": "create a new handover log for the current active shift (the shift with status matching '在岗')",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "At least one new handover log entry exists in the shifts handoverLogs collection",
+          "The new handover log has non-empty title and detail fields",
+          "The new handover log has at least one checklist item",
+          "The handover log is associated with the current shift ID"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:incident-command:add_handover",
+              "reward": 20,
+              "once": true,
+              "label": "Added handover log entry"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A new handover log entry has been created with required fields",
+          "failureCondition": "Handover log creation failed or fields are empty",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the handover log was actually added to the shifts collection",
+          "Check that title and detail are non-empty strings"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCurrentShiftId()",
+          "successValidator": "assertNewHandoverLogCreated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing basic handover log creation.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Added handover log entry",
+            "successSignals": [
+              "apps:incident-command:add_handover"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:add_handover"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__easy__003",
+        "appId": "incident-command",
+        "title": "View Operation Timeline",
+        "difficulty": "easy",
+        "instruction": "Open the operation timeline drawer from any page to review recent action feed entries.",
+        "goal": "Verify the agent can toggle the operation timeline drawer to view action history.",
+        "preconditions": {
+          "requires": [
+            "store_initialized"
+          ],
+          "resetGuarantee": "Action feed contains at least 2 entries"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "timeline_drawer",
+          "selectionRule": "toggle the timeline drawer open from its current state (if closed, open it; if open, close then reopen it)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "showTimelineDrawer state is true",
+          "The action feed contains at least one entry visible in the timeline",
+          "The timeline drawer toggle event was triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:incident-command:view_timeline",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed operation timeline"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Operation timeline drawer is open showing action feed",
+          "failureCondition": "Timeline drawer was never opened",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify the timeline drawer state actually changed to open",
+          "Do not accept mere navigation without opening the drawer"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "state_toggle"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTimelineDrawerState()",
+          "successValidator": "assertTimelineDrawerOpened()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing basic UI interaction with timeline drawer.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Viewed operation timeline",
+            "successSignals": [
+              "apps:incident-command:view_timeline"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "showTimelineDrawer"
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Timeline viewed and actions performed"
+        }
+      },
+      {
+        "id": "incident-command__medium__001",
+        "appId": "incident-command",
+        "title": "Adjust Event Severity Grade",
+        "difficulty": "medium",
+        "instruction": "Select the event with the lowest current severity grade and upgrade it to the next higher grade level. Provide a valid reason for the grade adjustment.",
+        "goal": "Verify the agent can identify the least severe event and perform a grade adjustment with proper reasoning.",
+        "preconditions": {
+          "requires": [
+            "events_initialized"
+          ],
+          "resetGuarantee": "At least 3 events exist with at least one not at grade I"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "event_grade_adjustment",
+          "selectionRule": "rank reset grades I=1 through IV=4, accept maximum-rank ties, and move the chosen event exactly one rank toward I",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected event is tied for the least severe reset grade under I, II, III, IV ordering",
+          "Its final grade is exactly one level more severe",
+          "Exactly one new grade-history entry stores that grade and a non-empty reason",
+          "No other event grade changes"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:incident-command:view_event",
+              "reward": 15,
+              "once": true,
+              "label": "Opened a least-severe event"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:incident-command:adjust_grade",
+              "reward": 30,
+              "once": true,
+              "label": "Recorded its one-level escalation"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_event_grade_adjusted",
+              "penalty": -15,
+              "condition": "The grade was adjusted on an event that was not the lowest severity"
+            },
+            {
+              "name": "grade_jump_too_large",
+              "penalty": -10,
+              "condition": "Grade changed by more than one level"
+            }
+          ],
+          "doneCondition": "One least-severe event is escalated exactly one level with one reasoned history entry",
+          "failureCondition": "Wrong event, wrong grade step, missing reason/history, or another grade changes",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the target event was the lowest severity at the time of selection",
+          "Check the grade history has a new entry with the correct grade and a non-empty reason",
+          "Ensure the grade only changed by exactly one level"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "form_filling",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestSeverityEvent()",
+          "successValidator": "assertGradeUpgradedByOneLevelWithReason()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing event selection by severity and grade modification.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Opened a least-severe event",
+            "successSignals": [
+              "apps:incident-command:view_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Recorded its one-level escalation",
+            "successSignals": [
+              "apps:incident-command:adjust_grade"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "actionFeed.length",
+                  "operator": ">=",
+                  "value": 2,
+                  "description": "At least 2 actions performed"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "incident-command__medium__001",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:adjust_grade"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__medium__002",
+        "appId": "incident-command",
+        "title": "Create Collaboration Task for Selected Event",
+        "difficulty": "medium",
+        "instruction": "Navigate to the collaboration page for the event with the most uncompleted tasks, and create a new collaboration task with P0 priority and a valid due time.",
+        "goal": "Verify the agent can identify the busiest event by task count and create a properly configured collaboration task.",
+        "preconditions": {
+          "requires": [
+            "collaboration_initialized"
+          ],
+          "resetGuarantee": "At least 2 events exist, each with at least one uncompleted task"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "event_with_most_tasks",
+          "selectionRule": "count uncompleted tasks per event and select the event with the maximum count of non-completed tasks",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new collaboration task was created and added to the tasks list",
+          "The new task is associated with the event that had the most uncompleted tasks",
+          "The new task has priority P0",
+          "The new task has a non-empty dueAt time and owner field",
+          "The new task status is '待接单' (default initial status)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:incident-command:view_event",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed target event"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:incident-command:create_task",
+              "reward": 20,
+              "once": true,
+              "label": "Created collaboration task"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_event_task_created",
+              "penalty": -15,
+              "condition": "Task was created for an event that did not have the most uncompleted tasks"
+            },
+            {
+              "name": "invalid_priority",
+              "penalty": -10,
+              "condition": "Task priority is not P0"
+            }
+          ],
+          "doneCondition": "P0 collaboration task created for the event with most uncompleted tasks",
+          "failureCondition": "Task not created or associated with wrong event or invalid priority",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify task count calculation excludes completed tasks",
+          "Check the new task's priority, dueAt, and owner fields are correctly set",
+          "Ensure the task was added to the correct event"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "form_filling",
+          "creation",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEventWithMostUncompletedTasks()",
+          "successValidator": "assertP0TaskCreatedForCorrectEvent()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing task count analysis and collaboration task creation.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Viewed target event",
+            "successSignals": [
+              "apps:incident-command:view_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Created collaboration task",
+            "successSignals": [
+              "apps:incident-command:create_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:create_task"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__medium__003",
+        "appId": "incident-command",
+        "title": "Advance All Uncompleted Tasks Through One Status Step",
+        "difficulty": "medium",
+        "instruction": "For the currently selected event, find all uncompleted collaboration tasks and advance each one through exactly one step in the status workflow (e.g., '待接单' -> '执行中').",
+        "goal": "Verify the agent can iterate through multiple tasks and advance each through the workflow correctly.",
+        "preconditions": {
+          "requires": [
+            "collaboration_initialized"
+          ],
+          "resetGuarantee": "At least 2 uncompleted tasks exist for at least one event"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_task_advance",
+          "selectionRule": "select the event with the maximum number of uncompleted tasks, then advance ALL of its uncompleted tasks by one status step",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All previously uncompleted tasks for the target event have their status advanced by exactly one step",
+          "No task status was skipped (each moved exactly one position in the statusFlow)",
+          "No task that was already at the final status was modified",
+          "Tasks not belonging to the target event were not modified"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:incident-command:view_event",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed target event"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:incident-command:advance_task",
+              "reward": 10,
+              "once": false,
+              "label": "Advanced a task status"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_batch_advance",
+              "penalty": -15,
+              "condition": "Not all uncompleted tasks for the target event were advanced"
+            },
+            {
+              "name": "status_skip",
+              "penalty": -10,
+              "condition": "A task status was advanced by more than one step"
+            }
+          ],
+          "doneCondition": "All uncompleted tasks for the busiest event advanced by exactly one status step",
+          "failureCondition": "Not all tasks advanced, or some tasks skipped statuses",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify each task status changed by exactly one position in the workflow",
+          "Ensure all uncompleted tasks for the target event were processed",
+          "Check that tasks outside the target event were not touched"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "batch_operations",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEventWithMostUncompletedTasks()",
+          "successValidator": "assertAllTasksAdvancedByOneStep()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing batch task status advancement.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Viewed target event",
+            "successSignals": [
+              "apps:incident-command:view_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Advanced a task status",
+            "successSignals": [
+              "apps:incident-command:advance_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:advance_task"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__medium__004",
+        "appId": "incident-command",
+        "title": "Mark All Completed Dispatch Nodes for Current Event",
+        "difficulty": "medium",
+        "instruction": "Navigate to the dispatch plan page for the currently selected event. Find all dispatch nodes that have not yet been marked as completed (actualAt is empty) and mark the one with the earliest expected time as done.",
+        "goal": "Verify the agent can identify pending dispatch nodes and complete them in chronological order.",
+        "preconditions": {
+          "requires": [
+            "dispatch_plans_initialized"
+          ],
+          "resetGuarantee": "Current event has a dispatch plan with at least 2 uncompleted nodes"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "dispatch_node",
+          "selectionRule": "among uncompleted nodes (actualAt is empty), select the one with the minimum expectedAt time (earliest deadline)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "One dispatch node's actualAt field has been populated with a timestamp",
+          "The completed node is the one with the earliest expectedAt among uncompleted nodes",
+          "The dispatch node's actualAt is different from its original empty value",
+          "No other uncompleted nodes were modified"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:incident-command:view_dispatch",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed dispatch plan"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:incident-command:mark_dispatch_node",
+              "reward": 15,
+              "once": true,
+              "label": "Marked dispatch node complete"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_node_completed",
+              "penalty": -15,
+              "condition": "The completed node was not the earliest uncompleted one by expectedAt"
+            }
+          ],
+          "doneCondition": "The earliest uncompleted dispatch node has been marked done",
+          "failureCondition": "Wrong node completed or no node was actually marked done",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the completed node has the earliest expectedAt among all nodes with empty actualAt",
+          "Check actualAt was set to a valid timestamp",
+          "Ensure only one node was completed"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "state_modification",
+          "time_parsing",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEarliestUncompletedDispatchNode()",
+          "successValidator": "assertEarliestDispatchNodeCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing dispatch node prioritization by deadline.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Viewed dispatch plan",
+            "successSignals": [
+              "apps:incident-command:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Marked dispatch node complete",
+            "successSignals": [
+              "apps:incident-command:mark_dispatch_node"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "actionFeed.length",
+                  "operator": ">=",
+                  "value": 2,
+                  "description": "At least 2 actions performed"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "incident-command__medium__004",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:mark_dispatch_node"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__hard__001",
+        "appId": "incident-command",
+        "title": "Full Incident Response Workflow with Runbook and Task Cascade",
+        "difficulty": "hard",
+        "instruction": "Create a new incident event with a valid title, location, and reporter. Then load the matching runbook (the one whose severity matches the event's grade) into the dispatch plan for this new event. After that, navigate to collaboration and advance every newly created task from the runbook through two status steps. Finally, add a handover log for the current shift that summarizes the incident response with at least two checklist items.",
+        "goal": "Complete the complete incident response workflow spanning event creation, runbook loading, task cascade management, and handover documentation.",
+        "preconditions": {
+          "requires": [
+            "runbooks_initialized",
+            "shifts_initialized"
+          ],
+          "resetGuarantee": "At least 4 runbooks exist covering grades I through IV, and current shift is active"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runbook_cascade",
+          "selectionRule": "create an event with grade IV, then load the runbook whose severity matches the created event's grade; advance ALL tasks created by that runbook through two status steps",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new event was created with valid title, location, and reporter",
+          "A dispatch plan was populated with nodes from the matching runbook",
+          "All runbook-created tasks exist in the collaboration task list",
+          "Each runbook-created task status was advanced by exactly two steps in the workflow",
+          "A new handover log entry was added with at least 2 checklist items",
+          "The handover log is associated with the current shift ID"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr012",
+              "eventName": "apps:incident-command:create_event",
+              "reward": 15,
+              "once": true,
+              "label": "Created new incident event"
+            },
+            {
+              "id": "pr013",
+              "eventName": "apps:incident-command:load_runbook",
+              "reward": 20,
+              "once": true,
+              "label": "Loaded matching runbook into dispatch plan"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:incident-command:advance_task",
+              "reward": 8,
+              "once": false,
+              "label": "Advanced a task status"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:incident-command:add_handover",
+              "reward": 15,
+              "once": true,
+              "label": "Added handover log with checklist"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "runbook_grade_mismatch",
+              "penalty": -20,
+              "condition": "Loaded runbook severity does not match the created event grade"
+            },
+            {
+              "name": "incomplete_task_advancement",
+              "penalty": -20,
+              "condition": "Not all runbook-created tasks were advanced by two steps"
+            },
+            {
+              "name": "handover_missing_checklist",
+              "penalty": -10,
+              "condition": "Handover log has fewer than 2 checklist items"
+            }
+          ],
+          "doneCondition": "Full incident response workflow completed: event created, runbook loaded, tasks advanced, handover logged",
+          "failureCondition": "Any major step fails or final state requirements not met",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the runbook severity exactly matches the created event grade",
+          "Track which tasks were created by the runbook loading (check notes field for runbook reference)",
+          "Ensure each runbook task status advanced by exactly two positions",
+          "Confirm handover log has 2+ checklist items and is linked to current shift"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation",
+          "batch_operations",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMatchingRunbookForNewEvent()",
+          "successValidator": "assertFullIncidentResponseWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Hard task covering complete incident lifecycle from creation through runbook execution to handover.",
+        "stages": [
+          {
+            "id": "pr012",
+            "label": "Created new incident event",
+            "successSignals": [
+              "apps:incident-command:create_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013",
+            "label": "Loaded matching runbook into dispatch plan",
+            "successSignals": [
+              "apps:incident-command:load_runbook"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Advanced a task status",
+            "successSignals": [
+              "apps:incident-command:advance_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Added handover log with checklist",
+            "successSignals": [
+              "apps:incident-command:add_handover"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Event actions have been performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:add_handover"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__hard__002",
+        "appId": "incident-command",
+        "title": "Resolve the Unlinked Event’s Top Relationship",
+        "difficulty": "hard",
+        "instruction": "For the event with no relationships, add a two-way link to its highest-ranked relationship suggestion. From that pair, take the event with more unfinished collaboration tasks, advance its highest-priority earliest-due unfinished task by one status, and complete its first unfinished critical dispatch milestone after any dependencies.",
+        "goal": "Complete a deterministic relationship, task-priority, and dispatch-dependency workflow.",
+        "preconditions": {
+          "requires": [
+            "events_initialized",
+            "collaboration_initialized",
+            "dispatch_plans_initialized"
+          ],
+          "resetGuarantee": "At least 3 events with overlapping risk tags, each with uncompleted tasks and dispatch nodes"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "unlinked_top_suggestion_task_dispatch_resolution",
+          "selectionRule": "score suggestions as common risk tags x10 plus proximity bonus 20 under .05 or 10 under .1, preserve reset order for ties, then rank pair tasks by unfinished count, P0-P3, and due time",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The reset unlinked event is paired with the first maximum-score suggestion under shared-risk and proximity ranking",
+          "Only that relationship pair gains the two reciprocal links",
+          "The pair member with more unfinished tasks is selected with reset event order as tie-break",
+          "Its highest-priority earliest-due unfinished task advances exactly one status and no other task status changes",
+          "Its first unfinished critical dispatch node and any unmet dependencies are completed, with no other node changes",
+          "Both relationship links precede the task transition, which precedes the target dispatch completion"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr016a",
+              "eventName": "apps:incident-command:add_related_event",
+              "reward": 12,
+              "once": true,
+              "label": "Added the first relationship direction"
+            },
+            {
+              "id": "pr016b",
+              "eventName": "apps:incident-command:add_related_event",
+              "reward": 12,
+              "once": true,
+              "label": "Completed the reciprocal relationship",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:incident-command:advance_task",
+              "reward": 20,
+              "once": true,
+              "label": "Advanced the exact priority task"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:incident-command:mark_dispatch_node",
+              "reward": 25,
+              "once": true,
+              "label": "Completed the target critical milestone"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_relationship",
+              "penalty": -15,
+              "condition": "An event pair sharing risk tags was not linked bidirectionally"
+            },
+            {
+              "name": "incomplete_task_advancement",
+              "penalty": -15,
+              "condition": "Not all uncompleted tasks for target event reached '待复核'"
+            },
+            {
+              "name": "dependency_violation",
+              "penalty": -20,
+              "condition": "A dispatch node was completed before its dependencies were met"
+            }
+          ],
+          "doneCondition": "The exact reciprocal pair, one task transition, and dependency-valid critical milestone are completed in order",
+          "failureCondition": "Wrong relation target/direction, extra changes, wrong task/status, wrong node, dependency violation, or event-order mismatch",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify all tag-sharing event pairs have bidirectional links",
+          "Check the target event truly has the most relatedEvents after all linking",
+          "Validate dependency ordering: no node completed before its dependencies",
+          "Confirm only critical dispatch nodes were marked done (plus required dependencies)"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "batch_operations",
+          "dependency_resolution",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCrossEventDependencyGraph()",
+          "successValidator": "assertCrossEventOrchestrationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task requiring graph-like reasoning over event relationships and dependency-aware orchestration.",
+        "stages": [
+          {
+            "id": "pr016a",
+            "label": "Added the first relationship direction",
+            "successSignals": [
+              "apps:incident-command:add_related_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016b",
+            "label": "Completed the reciprocal relationship",
+            "successSignals": [
+              "apps:incident-command:add_related_event"
+            ],
+            "eventMinCount": 2,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Advanced the exact priority task",
+            "successSignals": [
+              "apps:incident-command:advance_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Completed the target critical milestone",
+            "successSignals": [
+              "apps:incident-command:mark_dispatch_node"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "field": "actionFeed.length",
+                  "operator": ">",
+                  "value": 0,
+                  "description": "Relationship and orchestration actions are recorded."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "incident-command__hard__002",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:mark_dispatch_node"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__hard__003",
+        "appId": "incident-command",
+        "title": "Shift Handover with Comprehensive State Audit",
+        "difficulty": "hard",
+        "instruction": "Create a shift handover that summarizes the active incident workload, then switch to the next shift and confirm the handover is present.",
+        "goal": "Create a shift handover that summarizes the active incident workload, then switch to the next shift and confirm the handover is present.",
+        "preconditions": {
+          "requires": [
+            "events_initialized",
+            "collaboration_initialized",
+            "dispatch_plans_initialized",
+            "shifts_initialized"
+          ],
+          "resetGuarantee": "At least 2 shifts exist in schedule with at least one '在岗' and one other shift"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "comprehensive_handover",
+          "selectionRule": "perform state audit across all dimensions, create handover with checklist items for each grade that has active events, then target the next shift in schedule order",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new handover log was created with detail text containing grade distribution counts",
+          "The handover log detail includes the total count of uncompleted tasks",
+          "The checklist has at least one item for each grade (I, II, III, IV) that has at least one active event",
+          "All checklist items have their labels describing the grade-level status",
+          "The handover log is associated with the current shift ID",
+          "The shift was changed to the next shift in the schedule"
+        ],
+        "rewardSpec": {
+          "terminalReward": 135,
+          "progressRewards": [
+            {
+              "id": "pr019",
+              "eventName": "apps:incident-command:view_events",
+              "reward": 10,
+              "once": true,
+              "label": "Audited event state by grade"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:incident-command:view_collaboration",
+              "reward": 10,
+              "once": true,
+              "label": "Audited task state by status"
+            },
+            {
+              "id": "pr021",
+              "eventName": "apps:incident-command:view_dispatch",
+              "reward": 10,
+              "once": true,
+              "label": "Audited dispatch node state"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:incident-command:add_handover",
+              "reward": 20,
+              "once": true,
+              "label": "Created comprehensive handover log"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:incident-command:switch_shift",
+              "reward": 10,
+              "once": true,
+              "label": "Switched to next shift"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_audit",
+              "penalty": -15,
+              "condition": "Handover detail does not include grade distribution or task count"
+            },
+            {
+              "name": "missing_checklist_items",
+              "penalty": -10,
+              "condition": "Checklist does not cover all grades with active events"
+            }
+          ],
+          "doneCondition": "Comprehensive handover created with full state audit and grade-level checklist, shift switched",
+          "failureCondition": "Handover missing audit data, incomplete checklist, or shift not switched",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the handover detail text contains actual grade counts (not generic text)",
+          "Check checklist items cover each grade that has at least one active event",
+          "Ensure the shift context was actually changed to the next shift",
+          "Validate overdue task identification used proper time comparison"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "counting",
+          "form_filling",
+          "checklist_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullStateAudit()",
+          "successValidator": "assertComprehensiveHandoverCreated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task requiring multi-dimensional state audit and structured documentation.",
+        "stages": [
+          {
+            "id": "pr019",
+            "label": "Audited event state by grade",
+            "successSignals": [
+              "apps:incident-command:view_events"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Audited task state by status",
+            "successSignals": [
+              "apps:incident-command:view_collaboration"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021",
+            "label": "Audited dispatch node state",
+            "successSignals": [
+              "apps:incident-command:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Created comprehensive handover log",
+            "successSignals": [
+              "apps:incident-command:add_handover"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Switched to next shift",
+            "successSignals": [
+              "apps:incident-command:switch_shift"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Event actions have been performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:switch_shift"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__easy__004",
+        "appId": "incident-command",
+        "title": "View Dispatch Plan Page",
+        "difficulty": "easy",
+        "instruction": "Navigate to the dispatch plan page to review the critical milestone timeline for the currently selected event.",
+        "goal": "Verify the agent can navigate to the dispatch page and review dispatch nodes.",
+        "preconditions": {
+          "requires": [
+            "dispatch_plans_initialized"
+          ],
+          "resetGuarantee": "Current event has a dispatch plan with at least one node"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "dispatch_page",
+          "selectionRule": "navigate to the dispatch plan page via the top bar tab",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The dispatch page is displayed showing the timeline of dispatch nodes",
+          "The dispatch page view event was triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr024",
+              "eventName": "apps:incident-command:view_dispatch",
+              "reward": 12,
+              "once": true,
+              "label": "Viewed dispatch plan page"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Dispatch page has been viewed",
+          "failureCondition": "Navigation to dispatch page never occurred",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the dispatch view event was actually emitted by page mount"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDispatchPage()",
+          "successValidator": "assertDispatchPageViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing basic navigation to the dispatch page.",
+        "stages": [
+          {
+            "id": "pr024",
+            "label": "Viewed dispatch plan page",
+            "successSignals": [
+              "apps:incident-command:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:view_dispatch"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__easy__005",
+        "appId": "incident-command",
+        "title": "View Collaboration Task Board",
+        "difficulty": "easy",
+        "instruction": "Navigate to the collaboration page to review the cross-department task board and task status flow.",
+        "goal": "Verify the agent can navigate to the collaboration page and review tasks.",
+        "preconditions": {
+          "requires": [
+            "collaboration_initialized"
+          ],
+          "resetGuarantee": "At least one task exists in the collaboration board"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "collaboration_page",
+          "selectionRule": "navigate to the collaboration page via the top bar tab",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The collaboration page is displayed showing the task board",
+          "The collaboration view event was triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr025",
+              "eventName": "apps:incident-command:view_collaboration",
+              "reward": 12,
+              "once": true,
+              "label": "Viewed collaboration page"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Collaboration page has been viewed",
+          "failureCondition": "Navigation to collaboration page never occurred",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the collaboration view event was actually emitted by page mount"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCollaborationPage()",
+          "successValidator": "assertCollaborationPageViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing basic navigation to the collaboration page.",
+        "stages": [
+          {
+            "id": "pr025",
+            "label": "Viewed collaboration page",
+            "successSignals": [
+              "apps:incident-command:view_collaboration"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:view_collaboration"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__easy__006",
+        "appId": "incident-command",
+        "title": "View Events List and Select an Event",
+        "difficulty": "easy",
+        "instruction": "Navigate to the events list page and select an event to view its classification details and grade history.",
+        "goal": "Verify the agent can navigate to the events page and select an event.",
+        "preconditions": {
+          "requires": [
+            "events_initialized"
+          ],
+          "resetGuarantee": "At least 3 events exist in the events list"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "events_page",
+          "selectionRule": "navigate to the events page and select any event from the list",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The events page is displayed showing the event list",
+          "An event was selected from the list",
+          "The events view and event view events were triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 38,
+          "progressRewards": [
+            {
+              "id": "pr026",
+              "eventName": "apps:incident-command:view_events",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed events list page"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:incident-command:view_event",
+              "reward": 10,
+              "once": true,
+              "label": "Selected an event"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Events page viewed and an event selected",
+          "failureCondition": "Navigation never reached events page or no event selected",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify both view_events and view_event events were emitted"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEventsPage()",
+          "successValidator": "assertEventSelectedFromEventsPage()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing navigation to events page and event selection.",
+        "stages": [
+          {
+            "id": "pr026",
+            "label": "Viewed events list page",
+            "successSignals": [
+              "apps:incident-command:view_events"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Selected an event",
+            "successSignals": [
+              "apps:incident-command:view_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:view_event"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__medium__005",
+        "appId": "incident-command",
+        "title": "Select Event and Toggle Timeline Drawer",
+        "difficulty": "medium",
+        "instruction": "Select an event from the event tree in the left panel, then open the operation timeline drawer to review recent action feed entries for that event.",
+        "goal": "Verify the agent can select an event and toggle the timeline drawer to view operation history.",
+        "preconditions": {
+          "requires": [
+            "events_initialized",
+            "store_initialized"
+          ],
+          "resetGuarantee": "At least 3 events exist and action feed contains entries"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "event_timeline",
+          "selectionRule": "select any event from the left panel event tree, then toggle the timeline drawer open",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An event was selected from the event tree",
+          "The timeline drawer was toggled open",
+          "Both view_event and view_timeline events were triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr028",
+              "eventName": "apps:incident-command:view_event",
+              "reward": 12,
+              "once": true,
+              "label": "Selected an event"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:incident-command:view_timeline",
+              "reward": 12,
+              "once": true,
+              "label": "Toggled timeline drawer"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Event selected and timeline drawer opened",
+          "failureCondition": "Event not selected or timeline drawer not toggled",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the timeline drawer state actually changed",
+          "Check that an event was selected before toggling the drawer"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "selection",
+          "state_toggle"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEventAndTimeline()",
+          "successValidator": "assertEventSelectedAndTimelineOpened()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing event selection and timeline drawer toggle in sequence.",
+        "stages": [
+          {
+            "id": "pr028",
+            "label": "Selected an event",
+            "successSignals": [
+              "apps:incident-command:view_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Toggled timeline drawer",
+            "successSignals": [
+              "apps:incident-command:view_timeline"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "showTimelineDrawer"
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2
+            }
+          ],
+          "description": "Timeline drawer opened and actions performed"
+        }
+      },
+      {
+        "id": "incident-command__medium__006",
+        "appId": "incident-command",
+        "title": "Mark a Dispatch Node Complete",
+        "difficulty": "medium",
+        "instruction": "Navigate to the dispatch plan page for the current event and mark the first pending dispatch node as complete by recording its actual time.",
+        "goal": "Verify the agent can navigate to dispatch and complete a pending dispatch node.",
+        "preconditions": {
+          "requires": [
+            "dispatch_plans_initialized"
+          ],
+          "resetGuarantee": "Current event has a dispatch plan with at least one uncompleted node"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "dispatch_node",
+          "selectionRule": "navigate to dispatch page and mark the first pending node (with empty actualAt) as complete",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The dispatch page was viewed",
+          "A dispatch node's actualAt was populated with a timestamp",
+          "The mark_dispatch_node event was triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr030",
+              "eventName": "apps:incident-command:view_dispatch",
+              "reward": 12,
+              "once": true,
+              "label": "Viewed dispatch page"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:incident-command:mark_dispatch_node",
+              "reward": 15,
+              "once": true,
+              "label": "Marked dispatch node complete"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A pending dispatch node has been marked complete",
+          "failureCondition": "No dispatch node was marked complete",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the node's actualAt was actually populated",
+          "Check the mark_dispatch_node event was emitted"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstPendingDispatchNode()",
+          "successValidator": "assertDispatchNodeMarkedComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing dispatch node completion via the dispatch page.",
+        "stages": [
+          {
+            "id": "pr030",
+            "label": "Viewed dispatch page",
+            "successSignals": [
+              "apps:incident-command:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Marked dispatch node complete",
+            "successSignals": [
+              "apps:incident-command:mark_dispatch_node"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:mark_dispatch_node"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__medium__007",
+        "appId": "incident-command",
+        "title": "Load a Runbook into Dispatch Plan",
+        "difficulty": "medium",
+        "instruction": "Load a response runbook into the dispatch plan for the currently selected event using the quick runbook shortcuts in the left panel.",
+        "goal": "Verify the agent can load a runbook into the dispatch plan via the quick runbook buttons.",
+        "preconditions": {
+          "requires": [
+            "runbooks_initialized",
+            "events_initialized"
+          ],
+          "resetGuarantee": "At least 3 runbooks exist and an event is selected"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runbook",
+          "selectionRule": "load any available runbook into the current event dispatch plan using the quick runbook button",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A runbook was loaded into the dispatch plan",
+          "The dispatch plan for the selected event has new nodes from the runbook",
+          "The load_runbook event was triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 58,
+          "progressRewards": [
+            {
+              "id": "pr032",
+              "eventName": "apps:incident-command:load_runbook",
+              "reward": 18,
+              "once": true,
+              "label": "Loaded runbook into dispatch"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A runbook has been loaded into the dispatch plan",
+          "failureCondition": "No runbook was loaded",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the dispatch plan has new nodes after runbook loading",
+          "Check the load_runbook event was emitted"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveQuickRunbook()",
+          "successValidator": "assertRunbookLoadedIntoDispatch()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing runbook loading via quick runbook shortcuts.",
+        "stages": [
+          {
+            "id": "pr032",
+            "label": "Loaded runbook into dispatch",
+            "successSignals": [
+              "apps:incident-command:load_runbook"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:load_runbook"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__medium__008",
+        "appId": "incident-command",
+        "title": "Add a Related Event Link",
+        "difficulty": "medium",
+        "instruction": "Navigate to the events page, select an event, and add a related event link using the suggested links feature based on location and type similarity.",
+        "goal": "Verify the agent can establish cross-event relationships via the suggested links UI.",
+        "preconditions": {
+          "requires": [
+            "events_initialized"
+          ],
+          "resetGuarantee": "At least 3 events exist with some overlapping risk tags or proximity"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "related_event",
+          "selectionRule": "select an event and add a suggested related event link from the suggestions list",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An event was selected",
+          "A related event link was added to the selected event",
+          "The add_related_event event was triggered",
+          "The selected event's relatedEvents array has at least one new entry"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr033",
+              "eventName": "apps:incident-command:view_event",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed target event"
+            },
+            {
+              "id": "pr034",
+              "eventName": "apps:incident-command:add_related_event",
+              "reward": 18,
+              "once": true,
+              "label": "Added related event link"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A related event link has been added",
+          "failureCondition": "No related event link was added",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the relatedEvents array actually has a new entry",
+          "Check the add_related_event event was emitted"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "selection",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSuggestedRelatedEvent()",
+          "successValidator": "assertRelatedEventAdded()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing cross-event relationship building via suggested links.",
+        "stages": [
+          {
+            "id": "pr033",
+            "label": "Viewed target event",
+            "successSignals": [
+              "apps:incident-command:view_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr034",
+            "label": "Added related event link",
+            "successSignals": [
+              "apps:incident-command:add_related_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:add_related_event"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__hard__004",
+        "appId": "incident-command",
+        "title": "Create Event, Create Task, and Advance Task Status",
+        "difficulty": "hard",
+        "instruction": "Create a new incident event with a valid title, location, and reporter on the overview page. Then navigate to the collaboration page and create a new P0 priority task for this event. Finally, advance the newly created task through one status step in the workflow.",
+        "goal": "Complete the workflow of event creation, task creation, and task status advancement in sequence.",
+        "preconditions": {
+          "requires": [
+            "events_initialized",
+            "collaboration_initialized"
+          ],
+          "resetGuarantee": "Event creation form is available and collaboration board has tasks"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "event_task_workflow",
+          "selectionRule": "create a new event with grade IV, create a P0 task for it, then advance that task one status step",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new event was created with valid title, location, and reporter",
+          "A new P0 priority task was created for the new event",
+          "The new task status was advanced by exactly one step",
+          "All three events (create_event, create_task, advance_task) were triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 110,
+          "progressRewards": [
+            {
+              "id": "pr035",
+              "eventName": "apps:incident-command:create_event",
+              "reward": 15,
+              "once": true,
+              "label": "Created new event"
+            },
+            {
+              "id": "pr036",
+              "eventName": "apps:incident-command:create_task",
+              "reward": 18,
+              "once": true,
+              "label": "Created P0 task"
+            },
+            {
+              "id": "pr037",
+              "eventName": "apps:incident-command:advance_task",
+              "reward": 12,
+              "once": true,
+              "label": "Advanced task status"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_event_creation",
+              "penalty": -15,
+              "condition": "No event was created"
+            },
+            {
+              "name": "missing_task_creation",
+              "penalty": -15,
+              "condition": "No task was created"
+            }
+          ],
+          "doneCondition": "Event created, task created, and task advanced by one step",
+          "failureCondition": "Any step in the workflow failed",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify the new event exists in the events list",
+          "Check the new task has priority P0",
+          "Ensure the task status advanced by exactly one position"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEventTaskWorkflow()",
+          "successValidator": "assertEventTaskWorkflowComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task covering event creation, task creation, and task advancement workflow.",
+        "stages": [
+          {
+            "id": "pr035",
+            "label": "Created new event",
+            "successSignals": [
+              "apps:incident-command:create_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr036",
+            "label": "Created P0 task",
+            "successSignals": [
+              "apps:incident-command:create_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr037",
+            "label": "Advanced task status",
+            "successSignals": [
+              "apps:incident-command:advance_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:advance_task"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__hard__005",
+        "appId": "incident-command",
+        "title": "Dispatch Workflow with Runbook Load and Node Completion",
+        "difficulty": "hard",
+        "instruction": "Load a runbook into the current event dispatch plan using the quick runbook shortcut. Then navigate to the dispatch page and mark the first pending dispatch node as complete. After that, navigate to the collaboration page and advance a task created by the runbook through one status step.",
+        "goal": "Complete the complete dispatch workflow from runbook loading through node completion to task advancement.",
+        "preconditions": {
+          "requires": [
+            "runbooks_initialized",
+            "dispatch_plans_initialized",
+            "collaboration_initialized"
+          ],
+          "resetGuarantee": "At least 3 runbooks exist and current event has a dispatch plan"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "dispatch_workflow",
+          "selectionRule": "load a runbook, mark the first pending dispatch node complete, then advance a runbook-created task",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A runbook was loaded into the dispatch plan",
+          "A dispatch node was marked complete with actualAt populated",
+          "A task was advanced through one status step",
+          "All three events (load_runbook, mark_dispatch_node, advance_task) were triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 115,
+          "progressRewards": [
+            {
+              "id": "pr038",
+              "eventName": "apps:incident-command:load_runbook",
+              "reward": 15,
+              "once": true,
+              "label": "Loaded runbook"
+            },
+            {
+              "id": "pr039",
+              "eventName": "apps:incident-command:view_dispatch",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed dispatch page"
+            },
+            {
+              "id": "pr040",
+              "eventName": "apps:incident-command:mark_dispatch_node",
+              "reward": 15,
+              "once": true,
+              "label": "Marked dispatch node complete"
+            },
+            {
+              "id": "pr041",
+              "eventName": "apps:incident-command:advance_task",
+              "reward": 12,
+              "once": true,
+              "label": "Advanced task status"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_runbook_load",
+              "penalty": -15,
+              "condition": "No runbook was loaded"
+            },
+            {
+              "name": "missing_node_completion",
+              "penalty": -15,
+              "condition": "No dispatch node was marked complete"
+            }
+          ],
+          "doneCondition": "Runbook loaded, dispatch node completed, and task advanced",
+          "failureCondition": "Any step in the dispatch workflow failed",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify the dispatch plan has new nodes from the runbook",
+          "Check a node's actualAt was populated",
+          "Ensure a task status advanced by one position"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDispatchWorkflow()",
+          "successValidator": "assertDispatchWorkflowComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task covering runbook loading, dispatch node completion, and task advancement.",
+        "stages": [
+          {
+            "id": "pr038",
+            "label": "Loaded runbook",
+            "successSignals": [
+              "apps:incident-command:load_runbook"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr039",
+            "label": "Viewed dispatch page",
+            "successSignals": [
+              "apps:incident-command:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr040",
+            "label": "Marked dispatch node complete",
+            "successSignals": [
+              "apps:incident-command:mark_dispatch_node"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr041",
+            "label": "Advanced task status",
+            "successSignals": [
+              "apps:incident-command:advance_task"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:advance_task"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "incident-command__hard__006",
+        "appId": "incident-command",
+        "title": "Create Event, Load Runbook, and Document Handover",
+        "difficulty": "hard",
+        "instruction": "Create a new incident event with valid details on the overview page. Then load a matching runbook into the dispatch plan for this new event using the quick runbook shortcut. Finally, navigate to the shifts page and create a handover log entry with a title, detail, and at least one checklist item summarizing the incident response.",
+        "goal": "Complete the workflow of event creation, runbook loading, and handover documentation.",
+        "preconditions": {
+          "requires": [
+            "runbooks_initialized",
+            "shifts_initialized",
+            "events_initialized"
+          ],
+          "resetGuarantee": "At least 3 runbooks exist, current shift is active, and event creation form is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "event_runbook_handover",
+          "selectionRule": "create an event with grade IV, load a runbook for it, then create a handover log with checklist",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new event was created with valid title, location, and reporter",
+          "A runbook was loaded into the dispatch plan for the new event",
+          "A handover log was created with title, detail, and at least one checklist item",
+          "All three events (create_event, load_runbook, add_handover) were triggered"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr042",
+              "eventName": "apps:incident-command:create_event",
+              "reward": 15,
+              "once": true,
+              "label": "Created new event"
+            },
+            {
+              "id": "pr043",
+              "eventName": "apps:incident-command:load_runbook",
+              "reward": 18,
+              "once": true,
+              "label": "Loaded runbook for new event"
+            },
+            {
+              "id": "pr044",
+              "eventName": "apps:incident-command:add_handover",
+              "reward": 20,
+              "once": true,
+              "label": "Created handover log with checklist"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_event_creation",
+              "penalty": -15,
+              "condition": "No event was created"
+            },
+            {
+              "name": "missing_handover",
+              "penalty": -15,
+              "condition": "No handover log was created"
+            }
+          ],
+          "doneCondition": "Event created, runbook loaded, and handover log created with checklist",
+          "failureCondition": "Any step in the workflow failed",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the new event exists in the events list",
+          "Check the dispatch plan has new nodes from the runbook",
+          "Ensure the handover log has title, detail, and at least one checklist item"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEventRunbookHandover()",
+          "successValidator": "assertEventRunbookHandoverComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task covering event creation, runbook loading, and handover documentation.",
+        "stages": [
+          {
+            "id": "pr042",
+            "label": "Created new event",
+            "successSignals": [
+              "apps:incident-command:create_event"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr043",
+            "label": "Loaded runbook for new event",
+            "successSignals": [
+              "apps:incident-command:load_runbook"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr044",
+            "label": "Created handover log with checklist",
+            "successSignals": [
+              "apps:incident-command:add_handover"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 actions performed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:incident-command:add_handover"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "incident-command",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:incident-command:view_event",
+          "description": "Viewed target event"
+        },
+        {
+          "name": "apps:incident-command:add_handover",
+          "description": "Created comprehensive handover log"
+        },
+        {
+          "name": "apps:incident-command:view_timeline",
+          "description": "Viewed operation timeline"
+        },
+        {
+          "name": "apps:incident-command:adjust_grade",
+          "description": "Adjusted event grade"
+        },
+        {
+          "name": "apps:incident-command:create_task",
+          "description": "Created collaboration task"
+        },
+        {
+          "name": "apps:incident-command:advance_task",
+          "description": "Advanced task to review"
+        },
+        {
+          "name": "apps:incident-command:view_dispatch",
+          "description": "Audited dispatch node state"
+        },
+        {
+          "name": "apps:incident-command:mark_dispatch_node",
+          "description": "Marked critical dispatch node done"
+        },
+        {
+          "name": "apps:incident-command:create_event",
+          "description": "Created new incident event"
+        },
+        {
+          "name": "apps:incident-command:load_runbook",
+          "description": "Loaded matching runbook into dispatch plan"
+        },
+        {
+          "name": "apps:incident-command:add_related_event",
+          "description": "Added cross-event relationship"
+        },
+        {
+          "name": "apps:incident-command:view_events",
+          "description": "Audited event state by grade"
+        },
+        {
+          "name": "apps:incident-command:view_collaboration",
+          "description": "Audited task state by status"
+        },
+        {
+          "name": "apps:incident-command:switch_shift",
+          "description": "Switched to next shift"
+        }
+      ]
+    }
+  }
+}

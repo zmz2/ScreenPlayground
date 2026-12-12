@@ -1,0 +1,1130 @@
+{
+  "appId": "museum-flow",
+  "appName": "Museum Flow",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "museum-flow__easy__001",
+      "appId": "museum-flow",
+      "title": "View Zone with Highest Occupancy Ratio",
+      "difficulty": "easy",
+      "instruction": "Navigate to the capacity page and select the zone with the highest current occupancy percentage (current divided by capacity) to review its details. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can calculate occupancy ratio per zone and identify the most crowded one.",
+      "preconditions": {
+        "requires": [
+          "zones_initialized"
+        ],
+        "resetGuarantee": "At least 4 zones exist with varying occupancy percentages"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "zone",
+        "selectionRule": "for each zone calculate (current / capacity * 100), select the zone with the maximum percentage",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selected.zoneId matches the zone with the highest occupancy percentage",
+        "The capacity page is currently displayed",
+        "The selected zone's occupancy ratio is the maximum among all zones",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:museum-flow:view_capacity",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to capacity page"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:museum-flow:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:museum-flow:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_zone_selected",
+            "penalty": -10,
+            "condition": "The selected zone does not have the highest occupancy ratio"
+          }
+        ],
+        "doneCondition": "The zone with the highest occupancy ratio is selected on the capacity page and result verified in detail view and list view",
+        "failureCondition": "Wrong zone selected or never reached capacity page",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Occupancy ratio = current / capacity * 100, do not compare raw current values",
+        "Verify the selected zone actually has the max ratio at runtime"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveZoneWithMaxOccupancy()",
+        "successValidator": "assertMaxOccupancyZoneSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 4
+      },
+      "notes": "Easy task testing basic occupancy ratio calculation and comparison.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.toastState",
+        "field": "visible",
+        "operator": "==",
+        "value": true,
+        "description": "A zone action has been performed (toast shown)"
+      }
+    },
+    {
+      "id": "museum-flow__easy__002",
+      "appId": "museum-flow",
+      "title": "View Exhibit with Lowest Health Score",
+      "difficulty": "easy",
+      "instruction": "Navigate to the exhibit health page and identify the exhibit with the lowest health score. Review its sensor readings and health status. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can find the exhibit in worst health condition by score.",
+      "preconditions": {
+        "requires": [
+          "exhibits_initialized"
+        ],
+        "resetGuarantee": "At least 3 exhibits exist with varying healthScore values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "exhibit",
+        "selectionRule": "select the exhibit with the minimum healthScore value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selected.exhibitId matches the exhibit with the lowest healthScore",
+        "The exhibit health page is currently displayed",
+        "The selected exhibit's sensor readings are visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:museum-flow:view_exhibit_health",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to exhibit health page"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:museum-flow:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:museum-flow:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_exhibit_selected",
+            "penalty": -10,
+            "condition": "The selected exhibit does not have the lowest healthScore"
+          }
+        ],
+        "doneCondition": "The exhibit with the lowest health score is selected with details visible and result verified in detail view and list view",
+        "failureCondition": "Wrong exhibit selected or never reached exhibit health page",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify healthScore comparison across all exhibits at runtime",
+        "Do not accept hardcoded exhibit codes like E-221"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveExhibitWithMinHealth()",
+        "successValidator": "assertLowestHealthExhibitSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing health score prioritization.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "unifiedTasks.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 tasks exist"
+      }
+    },
+    {
+      "id": "museum-flow__easy__003",
+      "appId": "museum-flow",
+      "title": "View Tour Batch Starting Soonest",
+      "difficulty": "easy",
+      "instruction": "Navigate to the tour batch page and identify the tour that starts earliest (closest startAt time). Review its route steps and guide information. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can identify the next upcoming tour by start time.",
+      "preconditions": {
+        "requires": [
+          "tours_initialized"
+        ],
+        "resetGuarantee": "At least 2 tours exist with different startAt times"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "tour",
+        "selectionRule": "select the tour with the minimum startAt time (earliest starting tour)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selected.tourId matches the tour with the earliest startAt",
+        "The tour batch page is currently displayed",
+        "The selected tour's route steps are visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:museum-flow:view_tour_batch",
+            "reward": 12,
+            "once": true,
+            "label": "Navigated to tour batch page"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:museum-flow:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:museum-flow:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_tour_selected",
+            "penalty": -10,
+            "condition": "The selected tour is not the one with the earliest startAt"
+          }
+        ],
+        "doneCondition": "The earliest-starting tour is selected with route details visible and result verified in detail view and list view",
+        "failureCondition": "Wrong tour selected or never reached tour batch page",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Compare startAt times as parsed timestamps, not string comparison",
+        "Verify route steps are displayed for the selected tour"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "time_parsing",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveEarliestTour()",
+        "successValidator": "assertEarliestTourSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Easy task testing time-based tour prioritization.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "unifiedTasks.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 tasks exist"
+      }
+    },
+    {
+      "id": "museum-flow__medium__001",
+      "appId": "museum-flow",
+      "title": "Advance Tour Status for Busiest Route",
+      "difficulty": "medium",
+      "instruction": "On the tour batch page, identify the tour with the largest groupSize. Advance this tour's status by exactly one step in the workflow (待开始 -> 进行中 -> 已结束). Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Verify the agent can find the busiest tour by group size and perform a single workflow advancement.",
+      "preconditions": {
+        "requires": [
+          "tours_initialized"
+        ],
+        "resetGuarantee": "At least 2 tours exist with different groupSize values, and at least one is not already '已结束'"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "tour_advance",
+        "selectionRule": "select the tour with the maximum groupSize, then advance its status one step",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted tour was the one with the largest groupSize",
+        "The tour's status advanced by exactly one step in the workflow",
+        "No other tour had its status changed",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:museum-flow:view_tour_batch",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to tour batch page"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:museum-flow:advance_tour",
+            "reward": 20,
+            "once": true,
+            "label": "Advanced tour status"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:museum-flow:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:museum-flow:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:museum-flow:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_tour_advanced",
+            "penalty": -15,
+            "condition": "The advanced tour was not the one with the largest groupSize"
+          },
+          {
+            "name": "overskipped_status",
+            "penalty": -10,
+            "condition": "The tour status advanced by more than one step"
+          }
+        ],
+        "doneCondition": "The tour with the largest groupSize advanced exactly one status step and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong tour advanced or status skipped multiple steps",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify groupSize comparison across all tours",
+        "Check only one status transition occurred in the workflow flow",
+        "No other tours should be modified"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "state_modification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTourWithMaxGroupSize()",
+        "successValidator": "assertCorrectTourAdvancedOneStep()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing group-size-based tour selection and workflow advancement with verification.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "unifiedTasks.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 tasks exist"
+      }
+    },
+    {
+      "id": "museum-flow__medium__002",
+      "appId": "museum-flow",
+      "title": "Create Work Order for Exhibits in Warning Status",
+      "difficulty": "medium",
+      "instruction": "Navigate to the exhibit health page and identify all exhibits with status '预警' (warning). For the exhibit with the highest humidity sensor reading among them, create a new work order with priority 'P1', title describing the humidity concern, and a due time 4 hours from now. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Verify the agent can filter exhibits by status, compare sensor data, and create a properly configured work order.",
+      "preconditions": {
+        "requires": [
+          "exhibits_initialized"
+        ],
+        "resetGuarantee": "At least 2 exhibits exist with status '预警' and different humidity readings"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "work_order_creation",
+        "selectionRule": "filter exhibits by status '预警', select the one with maximum sensors.humidity, then create a work order for it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new work order was added to the workOrders array",
+        "The new work order's exhibitId matches the '预警' exhibit with highest humidity",
+        "The work order priority is 'P1'",
+        "The work order status is '待接单' (default)",
+        "The work order has 4 default steps",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr006",
+            "eventName": "apps:museum-flow:view_exhibit_health",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to exhibit health page"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:museum-flow:create_work_order",
+            "reward": 25,
+            "once": true,
+            "label": "Created work order"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:museum-flow:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:museum-flow:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:museum-flow:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_exhibit_targeted",
+            "penalty": -15,
+            "condition": "Work order created for an exhibit that was not the highest-humidity warning exhibit"
+          },
+          {
+            "name": "wrong_priority",
+            "penalty": -10,
+            "condition": "Work order priority is not P1"
+          }
+        ],
+        "doneCondition": "P1 work order created for the warning exhibit with highest humidity and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong exhibit, wrong priority, or work order not created",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Filter only exhibits with status '预警', then compare humidity",
+        "Verify the new work order was added to workOrders array",
+        "Default steps should be created by the work order creation action"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "comparison",
+        "form_filling",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveWarningExhibitWithMaxHumidity()",
+        "successValidator": "assertValidWorkOrderCreated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing status-filtered exhibit selection and work order creation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "unifiedTasks.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 tasks exist"
+      }
+    },
+    {
+      "id": "museum-flow__medium__003",
+      "appId": "museum-flow",
+      "title": "Advance Rectification for Lowest-Scoring Drill",
+      "difficulty": "medium",
+      "instruction": "Navigate to the drill scoring page and identify the drill session with the lowest totalScore. Among its rectification items, find the one with severity 'warning' and advance it by exactly one step in its workflow (待开始 -> 进行中 -> 待复核 -> 已完成). Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Verify the agent can identify the lowest-scoring drill and advance a specific rectification item.",
+      "preconditions": {
+        "requires": [
+          "drill_sessions_initialized"
+        ],
+        "resetGuarantee": "At least 2 drill sessions exist, and the lowest-scoring one has at least one rectification with severity 'warning'"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "rectification_advance",
+        "selectionRule": "select the drill session with the minimum totalScore, then among its rectifications find the one with severity 'warning' and advance it one step",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted drill session has the minimum totalScore",
+        "The targeted rectification has severity 'warning'",
+        "The rectification status advanced by exactly one step",
+        "The corresponding unifiedTask status was also updated",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:museum-flow:view_drill_score",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to drill score page"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:museum-flow:advance_rectification",
+            "reward": 20,
+            "once": true,
+            "label": "Advanced rectification status"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:museum-flow:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:museum-flow:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:museum-flow:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_drill_targeted",
+            "penalty": -15,
+            "condition": "The rectification was not from the lowest-scoring drill"
+          },
+          {
+            "name": "wrong_severity",
+            "penalty": -10,
+            "condition": "The rectification severity is not 'warning'"
+          }
+        ],
+        "doneCondition": "Warning rectification from the lowest-scoring drill advanced one step and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong drill or wrong severity rectification advanced",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Compare totalScore across all drill sessions to find minimum",
+        "Only consider rectifications with severity 'warning'",
+        "Check unifiedTasks was also updated to reflect status change"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "filtering",
+        "state_modification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLowestDrillWarningRectification()",
+        "successValidator": "assertWarningRectificationAdvanced()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing drill score comparison and rectification workflow advancement.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "unifiedTasks.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 tasks exist"
+      }
+    },
+    {
+      "id": "museum-flow__medium__004",
+      "appId": "museum-flow",
+      "title": "Use Command Palette to Navigate to Specific Exhibit",
+      "difficulty": "medium",
+      "instruction": "Open the command palette and use it to navigate to the exhibit with the lowest health score by typing a search query that matches the exhibit name or code. Verify that the navigation lands on the exhibit health page with the correct exhibit selected. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Verify the agent can use the command palette for targeted exhibit navigation.",
+      "preconditions": {
+        "requires": [
+          "exhibits_initialized"
+        ],
+        "resetGuarantee": "At least 3 exhibits exist with distinct names and codes"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "command_palette_navigation",
+        "selectionRule": "open command palette, type a query matching the exhibit with minimum healthScore (use its name or code), execute navigation",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "showCommandPalette was toggled to true",
+        "commandQuery contains a search term matching an exhibit's name or code",
+        "selected.exhibitId matches the exhibit with the lowest healthScore",
+        "The navigation returned the exhibit health page path",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 55,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:museum-flow:toggle_command_palette",
+            "reward": 12,
+            "once": true,
+            "label": "Opened command palette"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:museum-flow:handle_command",
+            "reward": 20,
+            "once": true,
+            "label": "Executed exhibit search command"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:museum-flow:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:museum-flow:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:museum-flow:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_exhibit_navigated",
+            "penalty": -15,
+            "condition": "The selected exhibit is not the one with the lowest healthScore"
+          }
+        ],
+        "doneCondition": "Command palette used to navigate to the lowest-health exhibit and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong exhibit selected or command palette not used",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify command palette was actually opened and a query entered",
+        "The search term must match the target exhibit's name or code",
+        "Check selected.exhibitId is set correctly after command execution"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "search",
+        "state_modification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLowestHealthExhibitForSearch()",
+        "successValidator": "assertCommandPaletteNavigationSuccess()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing command palette exhibit search and navigation with verification.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "unifiedTasks.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 tasks exist"
+      }
+    },
+    {
+      "id": "museum-flow__hard__001",
+      "appId": "museum-flow",
+      "title": "Full Exhibition Switch Task Completion with Work Order Coordination",
+      "difficulty": "hard",
+      "instruction": "Navigate to the exhibition switch page and identify the switch plan with the most incomplete tasks (tasks with status not '已完成'). For this plan, mark all incomplete tasks as '已完成' in order of their dueAt (earliest first). After completing all tasks, navigate to the exhibit health page and identify any exhibit in the temporary exhibition hall (zoneId 'z-special') that has status '关注' or '预警'. For each such exhibit, advance the most recently created work order for that exhibit by one workflow step. Finally, navigate back to the overview page and verify the switch plan task count in the nav badge has decreased to zero. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test complete exhibition switch task lifecycle with cross-page work order coordination and state verification.",
+      "preconditions": {
+        "requires": [
+          "switch_plans_initialized",
+          "exhibits_initialized",
+          "work_orders_initialized"
+        ],
+        "resetGuarantee": "At least 2 switch plans exist, and at least one exhibit in z-special has status '关注' or '预警'"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "switch_plan_completion",
+        "selectionRule": "find the switch plan with maximum incomplete tasks, complete all its tasks sorted by dueAt, then find exhibits in z-special with warning status and advance their work orders",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted switch plan had the most incomplete tasks initially",
+        "All incomplete tasks for the target plan now have status '已完成'",
+        "Tasks were completed in dueAt ascending order",
+        "All exhibits in z-special with status '关注' or '预警' had their work orders advanced",
+        "The nav badge for switch tasks reflects zero incomplete tasks for the target plan",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr012",
+            "eventName": "apps:museum-flow:view_exhibition_switch",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to exhibition switch page"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:museum-flow:toggle_switch_task",
+            "reward": 8,
+            "once": false,
+            "label": "Completed a switch task"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:museum-flow:view_exhibit_health",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to exhibit health for work orders"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:museum-flow:advance_work_order",
+            "reward": 12,
+            "once": false,
+            "label": "Advanced a work order step"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:museum-flow:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:museum-flow:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_plan_selected",
+            "penalty": -15,
+            "condition": "The selected plan did not have the most incomplete tasks"
+          },
+          {
+            "name": "wrong_task_order",
+            "penalty": -10,
+            "condition": "Tasks were not completed in dueAt ascending order"
+          },
+          {
+            "name": "missed_exhibit_work_order",
+            "penalty": -15,
+            "condition": "An exhibit in z-special with warning status had its work order not advanced"
+          }
+        ],
+        "doneCondition": "All tasks for the busiest switch plan completed in order, all warning exhibits in z-special had work orders advanced and final state verified on overview page and history log",
+        "failureCondition": "Wrong plan, wrong task order, or missed work orders",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Count incomplete tasks (status !== '已完成') for each plan",
+        "Tasks must be completed in dueAt ascending order",
+        "Only check exhibits with zoneId 'z-special' and status '关注' or '预警'",
+        "Advance the most recently created work order for each matching exhibit"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "sorting",
+        "batch_operations",
+        "cross_referencing",
+        "state_modification",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBusiestSwitchPlanAndWarningExhibits()",
+        "successValidator": "assertSwitchPlanCompletionWithWorkOrderCoordination()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Hard task covering switch plan task lifecycle with exhibit work order coordination.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "unifiedTasks.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 tasks exist"
+      }
+    },
+    {
+      "id": "museum-flow__hard__002",
+      "appId": "museum-flow",
+      "title": "Capacity Management with Threshold Adjustment and Tour Route Risk Analysis",
+      "difficulty": "hard",
+      "instruction": "Navigate to the capacity page. For all zones currently at or above their warning threshold (current/capacity >= warnPct), reduce the current visitor count by bumping each zone with a negative delta equal to 10% of its capacity. Then adjust the warning threshold (warnPct) for the zone that was closest to its critical threshold (critPct - current/capacity is minimum) by increasing it by 5 percentage points. Apply the thresholds. Next, navigate to the tour batch page and for each tour that includes a previously-over-warning zone in its route steps, advance the tour status by one step. Finally, verify on the overview page that the capacity warning badge count has decreased. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test capacity management with threshold adjustment, cross-page tour impact analysis, and state verification.",
+      "preconditions": {
+        "requires": [
+          "zones_initialized",
+          "tours_initialized"
+        ],
+        "resetGuarantee": "At least 2 zones are at or above warning threshold, at least one tour passes through a warning zone"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "capacity_management",
+        "selectionRule": "find all zones at or above warnPct, bump each by -10% capacity; find zone closest to critPct, increase its warnPct by 5; apply thresholds; for tours passing through previously-warning zones, advance status",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All zones at or above warnPct had their current reduced by 10% of capacity",
+        "The zone closest to critPct had its warnPct increased by 5",
+        "Thresholds were applied (applyThresholds action called)",
+        "All tours passing through previously-over-warning zones advanced by one step",
+        "The capacity warning badge count on the overview page decreased",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:museum-flow:view_capacity",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to capacity page"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:museum-flow:bump_zone",
+            "reward": 8,
+            "once": false,
+            "label": "Bumped a zone's current count"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:museum-flow:update_thresholds",
+            "reward": 15,
+            "once": true,
+            "label": "Adjusted zone thresholds"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:museum-flow:advance_tour",
+            "reward": 10,
+            "once": false,
+            "label": "Advanced affected tour status"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:museum-flow:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:museum-flow:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_bump",
+            "penalty": -15,
+            "condition": "Not all zones at or above warnPct were bumped"
+          },
+          {
+            "name": "wrong_threshold_zone",
+            "penalty": -15,
+            "condition": "Threshold adjusted for a zone not closest to critPct"
+          },
+          {
+            "name": "missed_tour",
+            "penalty": -10,
+            "condition": "A tour passing through a previously-warning zone was not advanced"
+          }
+        ],
+        "doneCondition": "All warning zones bumped, closest-to-crit threshold adjusted, affected tours advanced, badge count decreased and final state verified on overview page and history log",
+        "failureCondition": "Incomplete bumping, wrong threshold zone, or missed tours",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Delta = -10% of zone.capacity (negative value to reduce current)",
+        "Closest to critPct = minimum (critPct - current/capacity) among warning zones",
+        "warnPct increase = +5 percentage points (e.g., 78 -> 83)",
+        "Tour passes through warning zone if any step.zoneId matches a previously-over-warning zone",
+        "Record which zones were over warning BEFORE bumping to check tour impact"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "batch_operations",
+        "cross_referencing",
+        "state_modification",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveWarningZonesAndAffectedTours()",
+        "successValidator": "assertCapacityManagementComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Hard task combining capacity management with threshold adjustment and tour impact analysis.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.switchPlans.every(p => p.tasks.every(t => t.status === 'Completed'))",
+        "operator": "==",
+        "value": true,
+        "description": "All switch plan tasks are marked completed"
+      }
+    },
+    {
+      "id": "museum-flow__hard__003",
+      "appId": "museum-flow",
+      "title": "Cross-Dimensional Operations Audit with Rectification Cascade",
+      "difficulty": "hard",
+      "instruction": "Perform a comprehensive operations audit across all dimensions. First, count all unified tasks by status (pending, inProgress, reviewing, completed). Second, count all exhibits by health status. Third, identify the zone with the highest occupancy ratio and note its warning and critical thresholds. Fourth, find the drill session with the lowest score in any single dimension (response, coordination, safety, comms). Based on this audit, create a new todo item on the overview page with severity 'critical', title summarizing the most critical finding, and path to the most relevant page. Then navigate to the drill scoring page and for the identified lowest-dimension drill, add a new rectification item with the audit finding as the title, owner set to '运营值班', severity 'warning', and dueAt set to 3 days from now. Finally, advance this new rectification from '待开始' to '进行中'. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test comprehensive multi-dimensional data audit, critical finding synthesis, and cross-page rectification creation with immediate workflow advancement.",
+      "preconditions": {
+        "requires": [
+          "unified_tasks_initialized",
+          "exhibits_initialized",
+          "zones_initialized",
+          "drill_sessions_initialized"
+        ],
+        "resetGuarantee": "At least 3 unified tasks with varying statuses, at least 2 drill sessions, at least one zone above warning"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "comprehensive_audit",
+        "selectionRule": "audit all dimensions (task status counts, exhibit health counts, zone occupancy, drill dimension scores), identify lowest single dimension score across all drills, create critical todo, add rectification to that drill, advance rectification one step",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Task status counts are correctly tallied across all statuses",
+        "Exhibit health counts are correctly tallied across all statuses",
+        "The zone with highest occupancy ratio is identified with its thresholds",
+        "The drill session and dimension with the lowest single score is identified",
+        "A new critical-severity todo was created with a title referencing the most critical finding",
+        "A new rectification was added to the identified drill session with correct owner and severity",
+        "The new rectification was advanced from '待开始' to '进行中'",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 145,
+        "progressRewards": [
+          {
+            "id": "pr020",
+            "eventName": "apps:museum-flow:view_overview",
+            "reward": 10,
+            "once": true,
+            "label": "Started audit on overview page"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:museum-flow:view_exhibit_health",
+            "reward": 10,
+            "once": true,
+            "label": "Audited exhibit health"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:museum-flow:view_capacity",
+            "reward": 10,
+            "once": true,
+            "label": "Audited capacity data"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:museum-flow:view_drill_score",
+            "reward": 10,
+            "once": true,
+            "label": "Audited drill scores"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:museum-flow:create_todo",
+            "reward": 20,
+            "once": true,
+            "label": "Created critical todo with audit findings"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:museum-flow:add_rectification",
+            "reward": 15,
+            "once": true,
+            "label": "Added rectification from audit"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:museum-flow:advance_rectification",
+            "reward": 10,
+            "once": true,
+            "label": "Advanced new rectification"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:museum-flow:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:museum-flow:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_audit",
+            "penalty": -15,
+            "condition": "Not all four dimensions were audited (tasks, exhibits, zones, drills)"
+          },
+          {
+            "name": "wrong_drill_identified",
+            "penalty": -15,
+            "condition": "The drill identified does not have the lowest single dimension score"
+          },
+          {
+            "name": "wrong_todo_severity",
+            "penalty": -10,
+            "condition": "The created todo severity is not 'critical'"
+          }
+        ],
+        "doneCondition": "Full audit completed across all dimensions, critical todo created, rectification added and advanced and final state verified on overview page and history log",
+        "failureCondition": "Incomplete audit, wrong drill, or wrong todo severity",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Audit 4 dimensions: unifiedTasks by status, exhibits by status, zone occupancy ratios, drill dimension scores",
+        "Lowest dimension = minimum value across all drills' dims (response, coordination, safety, comms)",
+        "Todo severity must be 'critical'",
+        "Rectification owner = '运营值班', severity = 'warning', dueAt = now + 3 days",
+        "New rectification must be advanced from '待开始' to '进行中'"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "data_analysis",
+        "counting",
+        "comparison",
+        "creation",
+        "form_filling",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFullAuditAndLowestDimensionDrill()",
+        "successValidator": "assertComprehensiveAuditComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task requiring full cross-dimensional audit and synthesis-driven rectification creation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "unifiedTasks.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 tasks exist"
+      }
+    }
+  ]
+}

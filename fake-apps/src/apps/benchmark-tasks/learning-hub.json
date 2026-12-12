@@ -1,0 +1,1193 @@
+{
+  "appId": "learning-hub",
+  "appName": "知行学苑",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "learning-hub__easy__001",
+      "appId": "learning-hub",
+      "title": "Browse the Course List and Read the First Course Title",
+      "difficulty": "easy",
+      "instruction": "Navigate to the learning hub main page and read the title of the first course displayed in the course list. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can navigate to the course list and extract course information.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "Course list is freshly loaded with at least 3 courses"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "course",
+        "selectionRule": "read the title of the course that appears first in the sorted course list (after store sorting logic applies)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Courses array is loaded and non-empty",
+        "The agent correctly identifies the first course in the sorted list",
+        "The reported title matches courses[0].title",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:learning-hub:load_courses",
+            "reward": 15,
+            "once": true,
+            "label": "Loaded course list"
+          },
+          {
+            "id": "pr002",
+            "eventName": "apps:learning-hub:read_first_course",
+            "reward": 10,
+            "once": true,
+            "label": "Read first course title"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:learning-hub:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:learning-hub:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Course list loaded and first course title correctly read and result verified in detail view and list view",
+        "failureCondition": "Agent reports wrong title or cannot load course list",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the agent reads the actual first course after sorting is applied",
+        "Course order varies by studyPath setting per reset"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFirstSortedCourse()",
+        "successValidator": "assertFirstCourseTitleRead()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing basic course list browsing.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "explanationViewedCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 explanations viewed"
+      }
+    },
+    {
+      "id": "learning-hub__easy__002",
+      "appId": "learning-hub",
+      "title": "Set a Daily Learning Goal",
+      "difficulty": "easy",
+      "instruction": "Set a daily learning time goal to a value that is higher than the current goal setting. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can modify the learning goal configuration.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "Learning hub loaded with a current goal value set"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "goal_value",
+        "selectionRule": "set a goal value that is strictly greater than the current store.goal value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "goal state changed from its initial value",
+        "The new goal value is greater than the original goal",
+        "The set_goal event was emitted with the new value",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 45,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:learning-hub:set_goal",
+            "reward": 20,
+            "once": true,
+            "label": "Set learning goal"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:learning-hub:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:learning-hub:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "goal_not_increased",
+            "penalty": -15,
+            "condition": "New goal is not greater than the original goal"
+          }
+        ],
+        "doneCondition": "Learning goal successfully increased from its original value and result verified in detail view and list view",
+        "failureCondition": "Goal unchanged or decreased",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the new goal is strictly greater than the initial value",
+        "Check the set_goal event carries the correct new value"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "configuration"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHigherGoal()",
+        "successValidator": "assertGoalIncreased()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing goal configuration change.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "goal",
+        "operator": ">",
+        "value": 60,
+        "description": "Learning goal has been increased above default"
+      }
+    },
+    {
+      "id": "learning-hub__easy__003",
+      "appId": "learning-hub",
+      "title": "Switch Learning Path",
+      "difficulty": "easy",
+      "instruction": "Switch the learning path to a path that is different from the current study path setting. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can change the study path configuration.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "Learning hub loaded with a current studyPath value and multiple paths available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "study_path",
+        "selectionRule": "select any study path option that is different from the current store.studyPath value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "studyPath state changed from its initial value",
+        "The new path is a valid non-empty string",
+        "The select_path event was emitted",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 45,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:learning-hub:select_path",
+            "reward": 20,
+            "once": true,
+            "label": "Switched learning path"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:learning-hub:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:learning-hub:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "path_unchanged",
+            "penalty": -15,
+            "condition": "Study path did not change from initial value"
+          }
+        ],
+        "doneCondition": "Study path successfully changed to a different valid value and result verified in detail view and list view",
+        "failureCondition": "Path unchanged or invalid value",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify studyPath actually differs from its initial value",
+        "Check the select_path event was emitted"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "configuration"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDifferentStudyPath()",
+        "successValidator": "assertStudyPathChanged()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing study path configuration.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "Object.keys(store.notes).length",
+        "operator": ">",
+        "value": 0,
+        "description": "Notes page is accessible and at least one note exists"
+      }
+    },
+    {
+      "id": "learning-hub__medium__001",
+      "appId": "learning-hub",
+      "title": "Start a Course, Complete a Module, and Take a Note",
+      "difficulty": "medium",
+      "instruction": "Find the course with the highest current progress percentage. Start that course, complete the first incomplete module in it, and add a note for that module. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test course start, module completion, and note-taking workflow.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "At least 2 courses with varying progress levels, each with at least one incomplete module"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "course_and_module",
+        "selectionRule": "select the course with the maximum progress percentage, find its first module where status is not 'done', complete it, and add a note",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected course has the highest progress among all courses",
+        "activeCourseId is set to the selected course",
+        "The targeted module's status changed to 'done'",
+        "A note was saved for the completed module (notes object contains an entry for the moduleId)",
+        "The complete_module event and add_note event were emitted",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 80,
+        "progressRewards": [
+          {
+            "id": "pr005",
+            "eventName": "apps:learning-hub:identify_highest_progress_course",
+            "reward": 15,
+            "once": true,
+            "label": "Identified course with highest progress"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:learning-hub:start_course",
+            "reward": 10,
+            "once": true,
+            "label": "Started the course"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:learning-hub:complete_module",
+            "reward": 20,
+            "once": true,
+            "label": "Completed first incomplete module"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:learning-hub:add_note",
+            "reward": 15,
+            "once": true,
+            "label": "Added note for completed module"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:learning-hub:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:learning-hub:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:learning-hub:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_course",
+            "penalty": -20,
+            "condition": "Selected course does not have the highest progress"
+          },
+          {
+            "name": "note_not_added",
+            "penalty": -15,
+            "condition": "No note was saved for the completed module"
+          }
+        ],
+        "doneCondition": "Highest-progress course started, first incomplete module completed, note added and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong course selected, module not completed, or note not saved",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the selected course truly has the highest progress percentage",
+        "Check the module status changed to 'done' in store state",
+        "Confirm notes object has an entry for the completed module's ID"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "course_management",
+        "module_completion",
+        "note_taking"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestProgressCourseAndFirstIncompleteModule()",
+        "successValidator": "assertCourseStartedModuleCompletedAndNoteAdded()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing course progression and note-taking.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "completedModuleCount",
+        "value": 0,
+        "description": "At least one module was completed"
+      }
+    },
+    {
+      "id": "learning-hub__medium__002",
+      "appId": "learning-hub",
+      "title": "Take a Quiz, Submit It, and View the Study Suggestion",
+      "difficulty": "medium",
+      "instruction": "Load a quiz for the course that has the fewest total modules. Answer at least one question, submit the quiz, and then view the study suggestion that appears after submission. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test quiz workflow including loading, answering, submitting, and reading suggestions.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "At least 2 courses with varying module counts, each with quiz capability"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "course",
+        "selectionRule": "select the course with the minimum number of modules (modules.length), load its quiz, answer at least one question, submit, and view suggestion",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected course has the fewest modules among all courses",
+        "quiz.loaded is true after loading",
+        "At least one question has an answer recorded in quiz.answers",
+        "quiz.score is computed (non-zero or zero but set)",
+        "studySuggestion is non-empty after submission",
+        "The submit_quiz event was emitted",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr009",
+            "eventName": "apps:learning-hub:identify_smallest_course",
+            "reward": 10,
+            "once": true,
+            "label": "Identified course with fewest modules"
+          },
+          {
+            "id": "pr010",
+            "eventName": "apps:learning-hub:load_quiz",
+            "reward": 10,
+            "once": true,
+            "label": "Loaded quiz"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:learning-hub:answer_question",
+            "reward": 10,
+            "once": true,
+            "label": "Answered at least one question"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:learning-hub:submit_quiz",
+            "reward": 20,
+            "once": true,
+            "label": "Submitted quiz"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:learning-hub:view_study_suggestion",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed study suggestion"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:learning-hub:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:learning-hub:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:learning-hub:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_course",
+            "penalty": -20,
+            "condition": "Selected course does not have the fewest modules"
+          },
+          {
+            "name": "no_answers",
+            "penalty": -15,
+            "condition": "No questions were answered before submission"
+          }
+        ],
+        "doneCondition": "Smallest-course quiz loaded, at least one question answered, quiz submitted, suggestion viewed and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong course, no answers, or suggestion not viewed",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the selected course has the minimum module count",
+        "Check quiz.answers has at least one entry before submission",
+        "Confirm studySuggestion is populated after submission"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "quiz_management",
+        "answering",
+        "suggestion_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCourseWithFewestModules()",
+        "successValidator": "assertQuizTakenAndSuggestionViewed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing quiz lifecycle.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "lastQuizResult"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "quizCompletedCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Quiz result exists and quiz was completed"
+      }
+    },
+    {
+      "id": "learning-hub__medium__003",
+      "appId": "learning-hub",
+      "title": "Complete a Review Item and Generate Flashcards",
+      "difficulty": "medium",
+      "instruction": "Find the first review item in the review queue that is not yet done. Complete that review item, then generate flashcards for the modules of the course associated with that review item. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test review completion and flashcard generation workflow.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "Review queue contains at least 2 items with at least one not done"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "review_item",
+        "selectionRule": "select the first review item in the queue where status is not 'done', complete it, then generate flashcards for its associated course modules",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected review item's status changed from 'todo' to 'done'",
+        "reviewCompletedCount increased by at least 1",
+        "flashcardCount increased (flashcards were generated)",
+        "The complete_review event and generate_flashcards event were emitted",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr014",
+            "eventName": "apps:learning-hub:identify_pending_review",
+            "reward": 10,
+            "once": true,
+            "label": "Identified pending review item"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:learning-hub:complete_review",
+            "reward": 20,
+            "once": true,
+            "label": "Completed review item"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:learning-hub:generate_flashcards",
+            "reward": 15,
+            "once": true,
+            "label": "Generated flashcards"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:learning-hub:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:learning-hub:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:learning-hub:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "review_not_completed",
+            "penalty": -15,
+            "condition": "Review item status did not change to 'done'"
+          },
+          {
+            "name": "flashcards_not_generated",
+            "penalty": -15,
+            "condition": "flashcardCount did not increase"
+          }
+        ],
+        "doneCondition": "Pending review completed and flashcards generated for associated course and changes verified in detail view, overview, and history log",
+        "failureCondition": "Review not completed or flashcards not generated",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify the review item's status changed to 'done'",
+        "Check flashcardCount actually increased",
+        "Confirm the review item was not already done before the task"
+      ],
+      "estimatedSteps": 9,
+      "requiredCapabilities": [
+        "navigation",
+        "review_management",
+        "flashcard_generation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFirstPendingReview()",
+        "successValidator": "assertReviewCompletedAndFlashcardsGenerated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing review and flashcard workflows.",
+      "finalCheck": {
+        "type": "field_greater_than",
+        "target": "store",
+        "field": "completedModuleCount",
+        "value": 0,
+        "description": "At least one module was completed"
+      }
+    },
+    {
+      "id": "learning-hub__medium__004",
+      "appId": "learning-hub",
+      "title": "Post a Discussion Topic and Reply to It",
+      "difficulty": "medium",
+      "instruction": "Navigate to the discussions page. Create a new discussion topic with a title and content. Then find that topic in the discussion list and post a reply to it. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test discussion creation and reply workflow.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "Discussions feature is available and functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "discussion",
+        "selectionRule": "create a discussion topic with a unique title, find it in the list (it should be the most recently posted), and reply to it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new discussion topic was added to discussionTopics array",
+        "The topic has a non-empty title and content",
+        "The topic has at least one reply in its replies array",
+        "The reply was posted after the topic was created",
+        "The post_discussion and post_discussion_reply events were emitted",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr017",
+            "eventName": "apps:learning-hub:post_discussion",
+            "reward": 20,
+            "once": true,
+            "label": "Posted discussion topic"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:learning-hub:post_discussion_reply",
+            "reward": 20,
+            "once": true,
+            "label": "Replied to own topic"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:learning-hub:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:learning-hub:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:learning-hub:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "no_reply",
+            "penalty": -15,
+            "condition": "Topic was posted but has no replies"
+          },
+          {
+            "name": "topic_not_found",
+            "penalty": -15,
+            "condition": "Posted topic is not in discussionTopics list"
+          }
+        ],
+        "doneCondition": "Discussion topic posted and at least one reply added to it and changes verified in detail view, overview, and history log",
+        "failureCondition": "Topic not posted or no reply found",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the posted topic appears in discussionTopics array",
+        "Check the topic has at least one reply in its replies array",
+        "Confirm the reply content is non-empty"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "discussion_management",
+        "form_filling"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewlyPostedDiscussion()",
+        "successValidator": "assertDiscussionPostedAndReplied()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing discussion creation and reply.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "reviewCompletedCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 reviews completed"
+      }
+    },
+    {
+      "id": "learning-hub__hard__001",
+      "appId": "learning-hub",
+      "title": "Complete a Full Learning Cycle: Course Progression, Quiz, Review, and Challenge",
+      "difficulty": "hard",
+      "instruction": "Find the course with the lowest progress percentage. Start it and complete all its remaining incomplete modules one by one (in order). After all modules are done, load the quiz for this course, answer all questions, and submit it. Then complete all pending review items in the queue. Finally, submit the weekly challenge. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test a complete end-to-end learning workflow spanning course progression, assessment, review, and challenge submission.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "At least 2 courses with varying progress levels; the lowest-progress course has at least 2 incomplete modules; review queue has pending items; challenge exists"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "full_cycle",
+        "selectionRule": "select the course with minimum progress, complete ALL its incomplete modules in order, take and submit its quiz, complete ALL pending reviews, submit challenge",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected course has the lowest progress among all courses",
+        "All modules in the selected course have status 'done'",
+        "quiz.loaded is true and quiz.score is computed",
+        "quiz.answers has entries for all quiz questions",
+        "All previously pending review items now have status 'done'",
+        "challengeStatus changed to a submitted state (not 'pending')",
+        "challenge.submit_challenge event was emitted",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr019",
+            "eventName": "apps:learning-hub:identify_lowest_progress_course",
+            "reward": 10,
+            "once": true,
+            "label": "Identified course with lowest progress"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:learning-hub:complete_all_modules",
+            "reward": 30,
+            "once": true,
+            "label": "Completed all remaining modules"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:learning-hub:load_and_submit_quiz",
+            "reward": 25,
+            "once": true,
+            "label": "Loaded quiz and submitted it"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:learning-hub:complete_all_reviews",
+            "reward": 20,
+            "once": true,
+            "label": "Completed all pending reviews"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:learning-hub:submit_challenge",
+            "reward": 25,
+            "once": true,
+            "label": "Submitted weekly challenge"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:learning-hub:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:learning-hub:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_course",
+            "penalty": -25,
+            "condition": "Selected course does not have the lowest progress"
+          },
+          {
+            "name": "modules_incomplete",
+            "penalty": -20,
+            "condition": "Not all modules in the selected course are done"
+          },
+          {
+            "name": "quiz_not_submitted",
+            "penalty": -15,
+            "condition": "Quiz was loaded but not submitted"
+          },
+          {
+            "name": "reviews_incomplete",
+            "penalty": -15,
+            "condition": "Not all pending reviews were completed"
+          }
+        ],
+        "doneCondition": "Lowest-progress course fully completed (all modules done), quiz submitted, all reviews done, challenge submitted and final state verified on overview page and history log",
+        "failureCondition": "Any step in the full cycle fails or incomplete",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the selected course truly has the minimum progress percentage",
+        "Check ALL modules in that course are marked 'done', not just some",
+        "Confirm all review items that were pending are now done",
+        "Verify challengeStatus reflects submission"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "course_management",
+        "module_completion",
+        "quiz_management",
+        "review_management",
+        "challenge_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLowestProgressCourseAndCompleteCycle()",
+        "successValidator": "assertFullLearningCycleComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task testing complete end-to-end learning lifecycle.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.focusCourse.progress",
+        "operator": ">",
+        "value": 0,
+        "description": "Course progress is greater than 0"
+      }
+    },
+    {
+      "id": "learning-hub__hard__002",
+      "appId": "learning-hub",
+      "title": "Create a Custom Course, Add a Note, and Build a Week Plan",
+      "difficulty": "hard",
+      "instruction": "Create a custom course with a title and at least 2 modules. After creation, start the new course, add a note for its first module, then build a weekly learning plan that references the new course. Finally, generate flashcards based on the completed module. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test custom course creation, note-taking, weekly planning, and flashcard generation in an integrated workflow.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "Custom course creation is available and functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "custom_course",
+        "selectionRule": "create a course with a unique title and at least 2 modules, start it, add note for first module, build week plan referencing it, generate flashcards",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new course was added to the courses array (custom course creation succeeded)",
+        "The new course has at least 2 modules",
+        "activeCourseId was set to the new course's id",
+        "A note was saved for the first module (notes contains entry for first module id)",
+        "weekPlan was built with at least one task referencing the new course",
+        "flashcardCount increased after generateFlashcards was called",
+        "The add_custom_course, add_note, build_week_plan, and generate_flashcards events were emitted",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr024",
+            "eventName": "apps:learning-hub:add_custom_course",
+            "reward": 20,
+            "once": true,
+            "label": "Created custom course"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:learning-hub:start_course",
+            "reward": 10,
+            "once": true,
+            "label": "Started new course"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:learning-hub:add_note",
+            "reward": 15,
+            "once": true,
+            "label": "Added note for first module"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:learning-hub:build_week_plan",
+            "reward": 15,
+            "once": true,
+            "label": "Built weekly plan"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:learning-hub:generate_flashcards",
+            "reward": 15,
+            "once": true,
+            "label": "Generated flashcards"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:learning-hub:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:learning-hub:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "insufficient_modules",
+            "penalty": -20,
+            "condition": "Custom course has fewer than 2 modules"
+          },
+          {
+            "name": "note_not_added",
+            "penalty": -15,
+            "condition": "No note was saved for any module"
+          },
+          {
+            "name": "plan_not_built",
+            "penalty": -15,
+            "condition": "Week plan was not created"
+          }
+        ],
+        "doneCondition": "Custom course created with 2+ modules, note added, week plan built, flashcards generated and final state verified on overview page and history log",
+        "failureCondition": "Any step in the creation-to-planning workflow fails",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify the custom course appears in the courses array",
+        "Check the course has at least 2 modules",
+        "Confirm notes object has an entry for the first module's ID",
+        "Verify flashcardCount increased from its pre-task value"
+      ],
+      "estimatedSteps": 17,
+      "requiredCapabilities": [
+        "navigation",
+        "course_creation",
+        "note_taking",
+        "planning",
+        "flashcard_generation",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCustomCourseCreationFlow()",
+        "successValidator": "assertCustomCourseWithNoteAndPlan()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Hard task testing custom course creation and follow-up actions.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.completedModules",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 modules are completed"
+      }
+    },
+    {
+      "id": "learning-hub__hard__003",
+      "appId": "learning-hub",
+      "title": "Analyze Course Mastery, Take Quiz, Retry Wrong Answers, and Apply Study Suggestion",
+      "difficulty": "hard",
+      "instruction": "Find the course with the highest mastery score. Load its quiz and answer all questions. Submit the quiz. Identify the wrong answers, retry those wrong questions. After retry, view the study suggestion and apply it to the week plan. Then rate mastery for at least one module in the course. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test advanced learning analytics, quiz iteration, wrong-question retry, suggestion application, and mastery rating in a complex workflow.",
+      "preconditions": {
+        "requires": [
+          "learning_hub_initialized"
+        ],
+        "resetGuarantee": "At least 2 courses with varying mastery scores; the highest-mastery course has a quiz available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "mastery_based_quiz_flow",
+        "selectionRule": "select the course with maximum mastery score, take its quiz, identify wrong answers, retry them, apply suggestion, rate mastery",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The selected course has the highest mastery score among all courses",
+        "quiz.loaded is true and all questions have answers in quiz.answers",
+        "quiz.score is computed after submission",
+        "Wrong questions were identified (questions where answer != correct)",
+        "retryWrongQuestions was called with the wrong question IDs",
+        "studySuggestion is non-empty and was applied (appliedSuggestionCount increased)",
+        "weekPlan was updated with the suggestion task",
+        "rateMastery was called for at least one module in the course",
+        "masteryByModule has at least one new entry",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 145,
+        "progressRewards": [
+          {
+            "id": "pr029",
+            "eventName": "apps:learning-hub:identify_highest_mastery_course",
+            "reward": 10,
+            "once": true,
+            "label": "Identified course with highest mastery"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:learning-hub:load_and_submit_quiz",
+            "reward": 20,
+            "once": true,
+            "label": "Loaded and submitted quiz"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:learning-hub:retry_wrong_questions",
+            "reward": 25,
+            "once": true,
+            "label": "Retried wrong questions"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:learning-hub:apply_study_suggestion",
+            "reward": 20,
+            "once": true,
+            "label": "Applied study suggestion to week plan"
+          },
+          {
+            "id": "pr033",
+            "eventName": "apps:learning-hub:rate_mastery",
+            "reward": 15,
+            "once": true,
+            "label": "Rated module mastery"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:learning-hub:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:learning-hub:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_course",
+            "penalty": -20,
+            "condition": "Selected course does not have the highest mastery"
+          },
+          {
+            "name": "wrong_questions_not_retried",
+            "penalty": -20,
+            "condition": "Wrong questions were not retried after quiz submission"
+          },
+          {
+            "name": "suggestion_not_applied",
+            "penalty": -15,
+            "condition": "Study suggestion was not applied to week plan"
+          },
+          {
+            "name": "mastery_not_rated",
+            "penalty": -15,
+            "condition": "No mastery rating was given for any module"
+          }
+        ],
+        "doneCondition": "Highest-mastery course quiz taken, wrong questions retried, suggestion applied, mastery rated and final state verified on overview page and history log",
+        "failureCondition": "Wrong course, no retry, suggestion not applied, or mastery not rated",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Verify the selected course truly has the highest mastery score",
+        "Check retryWrongQuestions was called with actual wrong question IDs",
+        "Confirm appliedSuggestionCount increased and weekPlan was updated",
+        "Verify masteryByModule has at least one new entry"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "quiz_management",
+        "retry_workflow",
+        "suggestion_application",
+        "mastery_rating",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestMasteryCourseAndQuizFlow()",
+        "successValidator": "assertQuizRetryAndSuggestionApplied()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task testing advanced quiz iteration and suggestion application.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.focusCourse.progress",
+        "operator": ">",
+        "value": 0,
+        "description": "Course progress is greater than 0"
+      }
+    }
+  ]
+}

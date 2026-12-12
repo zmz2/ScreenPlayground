@@ -1,0 +1,2878 @@
+{
+  "appId": "editor",
+  "appName": "ScreenMd",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "editor__easy__001",
+        "appId": "editor",
+        "title": "Create a New Document with Title",
+        "difficulty": "easy",
+        "instruction": "Create a new document by focusing the title field and enter a title. Do not save the document, just set the title.",
+        "goal": "Verify the agent can create a document and set its title without requiring a save.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document store is freshly loaded with a clean draft"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "document_title",
+          "selectionRule": "use any non-empty title string that does not match any existing seeded document title",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.title is non-empty and differs from all seed document titles",
+          "doc.dirty is true indicating unsaved changes exist",
+          "The setTitle event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:editor:set_title",
+              "reward": 20,
+              "once": true,
+              "label": "Set document title"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "empty_title",
+              "penalty": -15,
+              "condition": "Document title is empty or only whitespace"
+            }
+          ],
+          "doneCondition": "Document title is set to a non-empty value different from existing seeds",
+          "failureCondition": "Title is empty or matches an existing seed document title",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify the title does not match any seed document title",
+          "Check doc.dirty flag is true after title change"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveUniqueDocumentTitle()",
+          "successValidator": "assertDocumentTitleSet()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing basic document title setting.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Set document title",
+            "successSignals": [
+              "apps:editor:set_title"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store.doc.dirty",
+          "expected": true,
+          "description": "Document has unsaved changes"
+        }
+      },
+      {
+        "id": "editor__easy__002",
+        "appId": "editor",
+        "title": "Toggle to Preview Mode",
+        "difficulty": "easy",
+        "instruction": "Switch the document editor from source mode to preview mode with the mode toggle.",
+        "goal": "Verify the agent can toggle between source and preview modes.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document mode starts in source mode"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "mode_toggle",
+          "selectionRule": "toggle from current mode to the opposite mode (source becomes preview, preview becomes source)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "mode state changed from initial value to the opposite mode",
+          "The toggle_mode event was emitted with the new mode value",
+          "Document content remains unchanged during mode switch"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:editor:toggle_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled to preview mode"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Editor mode successfully changed from source to preview or vice versa",
+          "failureCondition": "Mode did not change or changed to an invalid value",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify mode actually changed from its initial state",
+          "Check the toggle_mode event carries the correct new mode"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "mode_switching"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOppositeMode()",
+          "successValidator": "assertModeToggled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Simple mode toggle task.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Toggled to preview mode",
+            "successSignals": [
+              "apps:editor:toggle_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store.mode",
+          "expected": "preview",
+          "description": "Mode is set to preview"
+        }
+      },
+      {
+        "id": "editor__easy__003",
+        "appId": "editor",
+        "title": "Insert a Heading into Document",
+        "difficulty": "easy",
+        "instruction": "Add a level-2 heading with custom text to the current document with the heading insertion feature.",
+        "goal": "Verify the agent can insert a markdown heading into the document.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has some existing content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "heading_text",
+          "selectionRule": "use any heading text that does not already appear in the document's existing headings",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Document content contains a new '## ' heading line",
+          "The heading text is not empty",
+          "The add_heading event was emitted with level 2"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:editor:add_heading",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted heading"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "duplicate_heading",
+              "penalty": -10,
+              "condition": "Heading text already exists in the document"
+            }
+          ],
+          "doneCondition": "A new unique level-2 heading was added to the document",
+          "failureCondition": "Heading not inserted or text duplicates existing heading",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the heading text is unique within the document",
+          "Check the heading uses correct markdown syntax (## prefix)"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "markdown_insertion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveUniqueHeadingText()",
+          "successValidator": "assertHeadingInserted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing markdown heading insertion.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Inserted heading",
+            "successSignals": [
+              "apps:editor:add_heading"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_contains",
+          "target": "store.doc.content",
+          "expected": "## ",
+          "description": "Content contains level-2 heading"
+        }
+      },
+      {
+        "id": "editor__medium__001",
+        "appId": "editor",
+        "title": "Write and Save a Document with Multiple Sections",
+        "difficulty": "medium",
+        "instruction": "Complete the draft and save it without leaving the editor workspace.",
+        "goal": "Complete and save the draft in the editor workspace.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Clean draft available for editing"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "document_structure",
+          "selectionRule": "create 3 headings at levels 2, 3, and 4 with unique text for each, add at least one line of content under each heading",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.title is non-empty",
+          "Document content contains at least one h2, one h3, and one h4 heading",
+          "Each heading has at least one line of non-heading content following it",
+          "doc.dirty is false after save completes",
+          "The save_doc event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:editor:set_title",
+              "reward": 10,
+              "once": true,
+              "label": "Set document title"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:editor:add_heading",
+              "reward": 15,
+              "once": true,
+              "label": "Added three headings at different levels"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:editor:insert_content",
+              "reward": 15,
+              "once": true,
+              "label": "Added content under each heading"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:editor:save_doc",
+              "reward": 20,
+              "once": true,
+              "label": "Saved document"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_heading_level",
+              "penalty": -15,
+              "condition": "Document does not contain all three required heading levels"
+            },
+            {
+              "name": "unsaved_document",
+              "penalty": -20,
+              "condition": "Document still has dirty flag set at end of task"
+            }
+          ],
+          "doneCondition": "Document with title, 3+ headings at different levels, content under each, saved successfully",
+          "failureCondition": "Missing required heading levels or document not saved",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify headings are at levels 2, 3, and 4 specifically",
+          "Check each heading has actual content beneath it, not just headings",
+          "Confirm doc.dirty is false after save"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "markdown_insertion",
+          "saving",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiLevelHeadings()",
+          "successValidator": "assertStructuredDocumentSaved()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing document structure creation and save flow.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Set document title",
+            "successSignals": [
+              "apps:editor:set_title"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Added three headings at different levels",
+            "successSignals": [
+              "apps:editor:add_heading"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Added content under each heading",
+            "successSignals": [
+              "apps:editor:insert_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:editor:save_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.doc.dirty",
+              "expected": false,
+              "description": "Document is saved"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:editor:save_doc"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "editor__medium__002",
+        "appId": "editor",
+        "title": "Insert a Markdown Table into Document",
+        "difficulty": "medium",
+        "instruction": "Type or insert a markdown table with at least 3 rows and 3 columns into the editor, save it, then toggle to preview mode to verify the table renders correctly.",
+        "goal": "Complete table insertion capability and preview verification.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has existing content with at least one heading"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "table_dimensions",
+          "selectionRule": "insert a table where both rows and columns are at least 3, using values different from any existing table in the document",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Document content contains a valid markdown table with at least 3 rows and 3 columns",
+          "Table has a header row with separator line (---)",
+          "Mode was switched to preview after table insertion",
+          "The insert_table event was emitted with correct dimensions"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:editor:insert_table",
+              "reward": 25,
+              "once": true,
+              "label": "Inserted markdown table"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:editor:toggle_mode",
+              "reward": 10,
+              "once": true,
+              "label": "Toggled to preview mode"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "table_too_small",
+              "penalty": -15,
+              "condition": "Table has fewer than 3 rows or fewer than 3 columns"
+            },
+            {
+              "name": "invalid_table_syntax",
+              "penalty": -15,
+              "condition": "Table markdown syntax is invalid (missing separator line)"
+            }
+          ],
+          "doneCondition": "Table with 3+ rows and 3+ columns inserted, preview mode verified",
+          "failureCondition": "Table too small, invalid syntax, or preview not checked",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify table has proper markdown syntax including header separator",
+          "Check the table dimensions match the requirement of 3x3 minimum",
+          "Confirm mode was toggled to preview after insertion"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "markdown_insertion",
+          "mode_switching",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTableDimensions()",
+          "successValidator": "assertTableInsertedAndPreviewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing table insertion and preview.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Inserted markdown table",
+            "successSignals": [
+              "apps:editor:insert_table"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Toggled to preview mode",
+            "successSignals": [
+              "apps:editor:toggle_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store.doc.dirty",
+          "expected": true,
+          "description": "Document has unsaved changes"
+        }
+      },
+      {
+        "id": "editor__medium__003",
+        "appId": "editor",
+        "title": "Load a Reference and Read Its Outline",
+        "difficulty": "medium",
+        "instruction": "Navigate to the references panel, load the list of available references, select the reference whose title is alphabetically first, and read its outline (the h2 headings from the reference markdown).",
+        "goal": "Complete reference panel navigation, dynamic selection, and outline reading.",
+        "preconditions": {
+          "requires": [
+            "reference_store_ready"
+          ],
+          "resetGuarantee": "Reference list contains at least 3 references with varying titles"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "reference",
+          "selectionRule": "select the reference whose title comes first in alphabetical order (lexicographic minimum)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "References list is loaded (references array is non-empty)",
+          "The selected reference's title is the alphabetically first among all loaded references",
+          "current reference is set to the selected reference",
+          "The outline getter returns h2 headings from the selected reference's markdown"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:editor:fetch_references",
+              "reward": 15,
+              "once": true,
+              "label": "Loaded reference list"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:editor:select_reference",
+              "reward": 15,
+              "once": true,
+              "label": "Selected alphabetically first reference"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:editor:read_outline",
+              "reward": 10,
+              "once": true,
+              "label": "Read reference outline"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_reference",
+              "penalty": -20,
+              "condition": "Selected reference is not the alphabetically first one"
+            }
+          ],
+          "doneCondition": "Alphabetically first reference selected and its outline read",
+          "failureCondition": "Wrong reference selected or outline not accessed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the selected reference truly has the alphabetically first title",
+          "Check the outline getter was actually invoked on the selected reference"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading",
+          "reference_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAlphabeticallyFirstReference()",
+          "successValidator": "assertReferenceSelectedAndOutlineRead()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing reference selection and outline reading.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Loaded reference list",
+            "successSignals": [
+              "apps:editor:fetch_references"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Selected alphabetically first reference",
+            "successSignals": [
+              "apps:editor:select_reference"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Read reference outline",
+            "successSignals": [
+              "apps:editor:read_outline"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "store": "editor-reference",
+              "target": "store.current",
+              "description": "A reference is selected and loaded"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "editor__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "editor__medium__004",
+        "appId": "editor",
+        "title": "Use Undo and Redo on Document Content",
+        "difficulty": "medium",
+        "instruction": "make at least 3 distinct edits to the document content. Then undo and redo the edits, restore the content, and save the document.",
+        "goal": "Complete undo/redo functionality with multiple edits.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has some initial content to edit"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "edit_sequence",
+          "selectionRule": "perform at least 3 distinct content modifications, then undo the most recent one, then redo it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "At least 3 distinct content changes were made (each pushed to undoStack)",
+          "After undo, doc.content matches the state before the last edit",
+          "After redo, doc.content matches the state after the last edit again",
+          "undoStack and redoStack sizes changed appropriately after each operation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:editor:make_edits",
+              "reward": 15,
+              "once": true,
+              "label": "Made 3+ distinct edits"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:editor:undo",
+              "reward": 10,
+              "once": true,
+              "label": "Undid last edit"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:editor:redo",
+              "reward": 10,
+              "once": true,
+              "label": "Redid the undone edit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "insufficient_edits",
+              "penalty": -15,
+              "condition": "Fewer than 3 distinct edits were made before undo/redo"
+            },
+            {
+              "name": "undo_redo_failed",
+              "penalty": -15,
+              "condition": "Undo or redo did not change content as expected"
+            }
+          ],
+          "doneCondition": "3+ edits made, last edit undone, then redone successfully",
+          "failureCondition": "Not enough edits, or undo/redo did not work correctly",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify at least 3 distinct content modifications were performed",
+          "Check undoStack and redoStack sizes reflect the operations correctly",
+          "Confirm content after redo matches content before undo"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "editing",
+          "undo_redo",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEditSequence()",
+          "successValidator": "assertUndoRedoWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing undo/redo with multiple edits.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Made 3+ distinct edits",
+            "successSignals": [
+              "apps:editor:make_edits"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Undid last edit",
+            "successSignals": [
+              "apps:editor:undo"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Redid the undone edit",
+            "successSignals": [
+              "apps:editor:redo"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store.doc.dirty",
+          "expected": true,
+          "description": "Document has unsaved changes"
+        }
+      },
+      {
+        "id": "editor__hard__001",
+        "appId": "editor",
+        "title": "Complete a Reference-Based Document Rewrite",
+        "difficulty": "hard",
+        "instruction": "Navigate to review mode and load the reference with the longest title. Switch to draft mode, write a document with an H1 title, bold text at the start of each paragraph, and a code block. Focus the editor and save.",
+        "goal": "Complete a complex workflow spanning reference selection, requirement analysis, multi-format document creation, and saving.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready",
+            "reference_store_ready"
+          ],
+          "resetGuarantee": "References list contains at least 5 references with varying title lengths"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "reference",
+          "selectionRule": "select the reference with the maximum title character length, read its format requirements, then create a document following those requirements",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected reference has the longest title among all available references",
+          "Document content contains an H1 heading (single # prefix)",
+          "Document has bold text (**text** or __text__) at the start of multiple paragraphs",
+          "Document contains at least one code block (triple backtick fenced block)",
+          "doc.dirty is false indicating the document was saved",
+          "Document word count is greater than 0"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr016",
+              "eventName": "apps:editor:navigate_review",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to review mode"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:editor:select_reference",
+              "reward": 15,
+              "once": true,
+              "label": "Selected reference with longest title"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:editor:read_requirements",
+              "reward": 10,
+              "once": true,
+              "label": "Read format requirements"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:editor:format_inline",
+              "reward": 30,
+              "once": true,
+              "label": "Created document with required formatting"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:editor:save_doc",
+              "reward": 20,
+              "once": true,
+              "label": "Saved completed document"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_reference",
+              "penalty": -20,
+              "condition": "Selected reference does not have the longest title"
+            },
+            {
+              "name": "missing_formatting",
+              "penalty": -20,
+              "condition": "Document is missing required H1, bold, or code block"
+            },
+            {
+              "name": "unsaved",
+              "penalty": -15,
+              "condition": "Document not saved at end of task"
+            }
+          ],
+          "doneCondition": "Reference with longest title selected, formatted document created with H1/bold/code block, and saved",
+          "failureCondition": "Wrong reference, missing formatting elements, or document not saved",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the selected reference truly has the longest title by character count",
+          "Check document contains all three required formatting elements: H1, bold paragraphs, code block",
+          "Confirm the document was actually saved (dirty flag cleared)"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading",
+          "markdown_insertion",
+          "mode_switching",
+          "saving",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLongestTitleReference()",
+          "successValidator": "assertReferenceBasedDocumentComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task testing reference-based document creation with complex formatting.",
+        "stages": [
+          {
+            "id": "pr016",
+            "label": "Navigated to review mode",
+            "successSignals": [
+              "apps:editor:navigate_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Selected reference with longest title",
+            "successSignals": [
+              "apps:editor:select_reference"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Read format requirements",
+            "successSignals": [
+              "apps:editor:read_requirements"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Created document with required formatting",
+            "successSignals": [
+              "apps:editor:format_inline"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Saved completed document",
+            "successSignals": [
+              "apps:editor:save_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.doc.dirty",
+              "expected": false,
+              "description": "Document is saved"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:editor:save_doc"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "editor__hard__002",
+        "appId": "editor",
+        "title": "Build a Document with Table, Code Block, Link, and Image",
+        "difficulty": "hard",
+        "instruction": "create a titled document, then insert a 3x3 table, a language-tagged code block, a custom hyperlink, and an image. Switch to preview to verify them, return to the editor and save.",
+        "goal": "Complete comprehensive document creation using multiple markdown element types in a single workflow.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Clean draft available for editing"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "element_collection",
+          "selectionRule": "insert a table (3+ rows, 3+ cols), a code block with a non-empty language identifier, a link with non-default text and URL, and an image with a valid URL",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.title is non-empty",
+          "Document content contains a valid markdown table (header + separator + at least 2 data rows)",
+          "Document content contains a fenced code block with a language tag (```lang ... ```)",
+          "Document content contains a markdown link with non-empty text and URL ([text](url))",
+          "Document content contains a markdown image (![alt](url))",
+          "Mode was switched to preview at some point",
+          "doc.dirty is false after save"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr021",
+              "eventName": "apps:editor:set_title",
+              "reward": 10,
+              "once": true,
+              "label": "Set document title"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:editor:insert_table",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted table"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:editor:insert_code",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted code block"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:editor:insert_link",
+              "reward": 10,
+              "once": true,
+              "label": "Inserted hyperlink"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:editor:insert_image",
+              "reward": 10,
+              "once": true,
+              "label": "Inserted image"
+            },
+            {
+              "id": "pr026",
+              "eventName": "apps:editor:toggle_mode",
+              "reward": 10,
+              "once": true,
+              "label": "Verified in preview mode"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:editor:save_doc",
+              "reward": 15,
+              "once": true,
+              "label": "Saved document"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_element",
+              "penalty": -15,
+              "condition": "Any of the required elements (table, code, link, image) is missing"
+            },
+            {
+              "name": "invalid_syntax",
+              "penalty": -10,
+              "condition": "Any element has invalid markdown syntax"
+            },
+            {
+              "name": "unsaved",
+              "penalty": -15,
+              "condition": "Document not saved at end"
+            }
+          ],
+          "doneCondition": "Document contains title, table, code block, link, image, verified in preview, and saved",
+          "failureCondition": "Any required element missing, invalid syntax, or not saved",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify all four element types are present with valid markdown syntax",
+          "Check the code block has a language identifier (not just triple backticks)",
+          "Confirm preview mode was toggled before saving"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "markdown_insertion",
+          "mode_switching",
+          "saving",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiElementDocument()",
+          "successValidator": "assertMultiElementDocumentComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing comprehensive markdown element creation.",
+        "stages": [
+          {
+            "id": "pr021",
+            "label": "Set document title",
+            "successSignals": [
+              "apps:editor:set_title"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Inserted table",
+            "successSignals": [
+              "apps:editor:insert_table"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Inserted code block",
+            "successSignals": [
+              "apps:editor:insert_code"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Inserted hyperlink",
+            "successSignals": [
+              "apps:editor:insert_link"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Inserted image",
+            "successSignals": [
+              "apps:editor:insert_image"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr026",
+            "label": "Verified in preview mode",
+            "successSignals": [
+              "apps:editor:toggle_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:editor:save_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.doc.dirty",
+              "expected": false,
+              "description": "Document is saved"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:editor:save_doc"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "editor__hard__003",
+        "appId": "editor",
+        "title": "Analyze Document Outline, Restructure Headings, and Save",
+        "difficulty": "hard",
+        "instruction": "Load the seed document and identify the shortest heading. insert a related h3 heading and inline link directly after it, recompute document stats, then save the document.",
+        "goal": "Complete document analysis (outline inspection), strategic content insertion based on outline data, inline formatting, stats verification, and saving.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "At least one seed document exists with multiple headings in its outline"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "outline_analysis",
+          "selectionRule": "load a seed document, find the heading with the minimum text length in the outline, insert new content after that heading",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A seed document was loaded (doc.content matches a seed doc's content)",
+          "The outline getter returns headings from the loaded document",
+          "A new h3 heading was inserted after the shortest existing heading",
+          "An inline markdown link was inserted under the new h3 heading",
+          "recomputeStats was called and the updated outline includes the new h3 heading",
+          "doc.dirty is false after save"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr028",
+              "eventName": "apps:editor:load_document",
+              "reward": 10,
+              "once": true,
+              "label": "Loaded seed document"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:editor:analyze_outline",
+              "reward": 15,
+              "once": true,
+              "label": "Analyzed document outline"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:editor:add_heading",
+              "reward": 20,
+              "once": true,
+              "label": "Inserted h3 after shortest heading"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:editor:insert_link",
+              "reward": 10,
+              "once": true,
+              "label": "Inserted inline link"
+            },
+            {
+              "id": "pr032",
+              "eventName": "apps:editor:metrics",
+              "reward": 15,
+              "once": true,
+              "label": "Verified outline updated via recomputeStats"
+            },
+            {
+              "id": "pr033",
+              "eventName": "apps:editor:save_doc",
+              "reward": 15,
+              "once": true,
+              "label": "Saved modified document"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_insertion_point",
+              "penalty": -20,
+              "condition": "New heading was not inserted after the shortest existing heading"
+            },
+            {
+              "name": "link_missing",
+              "penalty": -15,
+              "condition": "No inline link found under the new heading"
+            },
+            {
+              "name": "outline_not_updated",
+              "penalty": -15,
+              "condition": "recomputeStats not called or outline does not include new heading"
+            }
+          ],
+          "doneCondition": "Seed document loaded, h3 inserted after shortest heading, link added, stats recomputed, document saved",
+          "failureCondition": "Wrong insertion point, missing link, or outline not verified",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify the insertion point is correctly after the heading with shortest text",
+          "Check the new h3 heading and link are properly placed in the content",
+          "Confirm recomputeStats was invoked and the outline includes the new heading"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "comparison",
+          "markdown_insertion",
+          "statistics",
+          "saving",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveShortestHeadingAndInsert()",
+          "successValidator": "assertOutlineAnalysisAndRestructure()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task testing outline analysis, strategic insertion, and verification.",
+        "stages": [
+          {
+            "id": "pr028",
+            "label": "Loaded seed document",
+            "successSignals": [
+              "apps:editor:load_document"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Analyzed document outline",
+            "successSignals": [
+              "apps:editor:analyze_outline"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Inserted h3 after shortest heading",
+            "successSignals": [
+              "apps:editor:add_heading"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Inserted inline link",
+            "successSignals": [
+              "apps:editor:insert_link"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032",
+            "label": "Verified outline updated via recomputeStats",
+            "successSignals": [
+              "apps:editor:metrics"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr033",
+            "label": "Saved modified document",
+            "successSignals": [
+              "apps:editor:save_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.doc.dirty",
+              "expected": false,
+              "description": "Document is saved"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:editor:save_doc"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "editor__easy__004",
+        "appId": "editor",
+        "title": "Insert an Image into Document",
+        "difficulty": "easy",
+        "instruction": "Insert an image into the current document with the image insertion feature.",
+        "goal": "Verify the agent can insert a markdown image into the document.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has some existing content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "image_url",
+          "selectionRule": "use any valid image URL",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Document content contains a markdown image (![alt](url))",
+          "The insert_image event was emitted",
+          "doc.dirty is true indicating unsaved changes"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr034",
+              "eventName": "apps:editor:insert_image",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted image"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A markdown image was inserted into the document",
+          "failureCondition": "Image not inserted",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the image markdown syntax is correct",
+          "Check doc.dirty flag is true after insertion"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "markdown_insertion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveImageUrl()",
+          "successValidator": "assertImageInserted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing image insertion.",
+        "stages": [
+          {
+            "id": "pr034",
+            "label": "Inserted image",
+            "successSignals": [
+              "apps:editor:insert_image"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_contains",
+          "target": "store.doc.content",
+          "expected": "![",
+          "description": "Content contains image markdown"
+        }
+      },
+      {
+        "id": "editor__easy__005",
+        "appId": "editor",
+        "title": "Insert a Hyperlink into Document",
+        "difficulty": "easy",
+        "instruction": "Insert a hyperlink with custom text and URL into the current document with the link insertion feature.",
+        "goal": "Verify the agent can insert a markdown link into the document.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has some existing content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "link_url",
+          "selectionRule": "use any non-empty link text and URL",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Document content contains a markdown link ([text](url))",
+          "The insert_link event was emitted",
+          "doc.dirty is true indicating unsaved changes"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr035",
+              "eventName": "apps:editor:insert_link",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted hyperlink"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A markdown link was inserted into the document",
+          "failureCondition": "Link not inserted",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the link markdown syntax is correct",
+          "Check doc.dirty flag is true after insertion"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "markdown_insertion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLinkUrl()",
+          "successValidator": "assertLinkInserted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing link insertion.",
+        "stages": [
+          {
+            "id": "pr035",
+            "label": "Inserted hyperlink",
+            "successSignals": [
+              "apps:editor:insert_link"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_contains",
+          "target": "store.doc.content",
+          "expected": "](",
+          "description": "Content contains link markdown"
+        }
+      },
+      {
+        "id": "editor__easy__006",
+        "appId": "editor",
+        "title": "Insert a Code Block into Document",
+        "difficulty": "easy",
+        "instruction": "Insert a code block with a language tag into the current document with the code block insertion feature.",
+        "goal": "Verify the agent can insert a fenced code block into the document.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has some existing content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "code_block",
+          "selectionRule": "use any non-empty language identifier",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Document content contains a fenced code block with language tag",
+          "The insert_code event was emitted",
+          "doc.dirty is true indicating unsaved changes"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr036",
+              "eventName": "apps:editor:insert_code",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted code block"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A fenced code block was inserted into the document",
+          "failureCondition": "Code block not inserted",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the code block has a language identifier",
+          "Check doc.dirty flag is true after insertion"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "markdown_insertion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCodeLanguage()",
+          "successValidator": "assertCodeBlockInserted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing code block insertion.",
+        "stages": [
+          {
+            "id": "pr036",
+            "label": "Inserted code block",
+            "successSignals": [
+              "apps:editor:insert_code"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_contains",
+          "target": "store.doc.content",
+          "expected": "```",
+          "description": "Content contains code block markdown"
+        }
+      },
+      {
+        "id": "editor__medium__005",
+        "appId": "editor",
+        "title": "Apply Bold and Italic Formatting",
+        "difficulty": "medium",
+        "instruction": "Select text in the document and apply bold formatting to it, then select another text segment and apply italic formatting. Verify both formatting types are applied correctly.",
+        "goal": "Complete applying multiple text formatting options to different text segments.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has at least 2 paragraphs of text"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_format",
+          "selectionRule": "select 2 distinct text segments and apply bold and italic respectively",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Document contains bold text (**text**)",
+          "Document contains italic text (*text*)",
+          "format_inline event was emitted for both bold and italic",
+          "doc.dirty is true"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr037",
+              "eventName": "apps:editor:format_inline",
+              "reward": 15,
+              "once": true,
+              "label": "Applied bold formatting"
+            },
+            {
+              "id": "pr038",
+              "eventName": "apps:editor:insert_content",
+              "reward": 15,
+              "once": true,
+              "label": "Applied italic formatting"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_format",
+              "penalty": -15,
+              "condition": "One or more formatting types not applied"
+            }
+          ],
+          "doneCondition": "Both bold and italic formatting applied to text segments",
+          "failureCondition": "Missing any formatting type",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify both bold and italic markers exist in the document",
+          "Check each formatting was applied to distinct text segments"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "text_selection",
+          "formatting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTwoTextSegments()",
+          "successValidator": "assertAllFormattingApplied()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing multiple text formatting options.",
+        "stages": [
+          {
+            "id": "pr037",
+            "label": "Applied bold formatting",
+            "successSignals": [
+              "apps:editor:format_inline"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr038",
+            "label": "Applied italic formatting",
+            "successSignals": [
+              "apps:editor:insert_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_contains",
+          "target": "store.doc.content",
+          "expected": "**",
+          "description": "Content contains bold markdown"
+        }
+      },
+      {
+        "id": "editor__medium__006",
+        "appId": "editor",
+        "title": "Insert a List and Todo Checklist",
+        "difficulty": "medium",
+        "instruction": "Insert a bulleted list with items into the document, then insert a todo checklist with items. Verify both are inserted correctly.",
+        "goal": "Complete insertion of both list and todo checklist.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has some existing content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "list_todo",
+          "selectionRule": "insert both a bulleted list and a todo checklist",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Document contains a bulleted list (lines starting with -)",
+          "Document contains a todo checklist (lines starting with - [ ])",
+          "insert_content event was emitted",
+          "apply_checklist event was emitted",
+          "doc.dirty is true"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr039",
+              "eventName": "apps:editor:insert_content",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted list"
+            },
+            {
+              "id": "pr040",
+              "eventName": "apps:editor:apply_checklist",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted todo checklist"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_list_type",
+              "penalty": -15,
+              "condition": "Either list or todo checklist is missing"
+            }
+          ],
+          "doneCondition": "Both list and todo checklist inserted",
+          "failureCondition": "Missing list type",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify both list and todo markers exist in the document"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "markdown_insertion",
+          "list_creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveListAndTodo()",
+          "successValidator": "assertBothListAndTodoInserted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing list and todo insertion.",
+        "stages": [
+          {
+            "id": "pr039",
+            "label": "Inserted list",
+            "successSignals": [
+              "apps:editor:insert_content"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr040",
+            "label": "Inserted todo checklist",
+            "successSignals": [
+              "apps:editor:apply_checklist"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_contains",
+          "target": "store.doc.content",
+          "expected": "- ",
+          "description": "Content contains list markers"
+        }
+      },
+      {
+        "id": "editor__medium__007",
+        "appId": "editor",
+        "title": "Navigate to Review and Analyze Outline",
+        "difficulty": "medium",
+        "instruction": "Make some edits to the document content, then navigate to the review page to analyze the document outline. Verify the outline is displayed correctly.",
+        "goal": "Complete review page navigation and outline analysis.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has some content with headings"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "review_navigation",
+          "selectionRule": "edit the document then navigate to review page",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "make_edits event was emitted indicating content was modified",
+          "navigate_review event was emitted when navigating to review page",
+          "analyze_outline event was emitted on the review page",
+          "doc.dirty is true after edits"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr041",
+              "eventName": "apps:editor:make_edits",
+              "reward": 15,
+              "once": true,
+              "label": "Made edits to document"
+            },
+            {
+              "id": "pr042",
+              "eventName": "apps:editor:navigate_review",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to review page"
+            },
+            {
+              "id": "pr043",
+              "eventName": "apps:editor:analyze_outline",
+              "reward": 15,
+              "once": true,
+              "label": "Analyzed document outline"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Document edited, navigated to review, outline analyzed",
+          "failureCondition": "Missing any step",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify make_edits was emitted before navigation",
+          "Check navigate_review and analyze_outline were emitted on review page"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "editing",
+          "review"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReviewNavigation()",
+          "successValidator": "assertReviewNavigationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing review navigation and outline analysis.",
+        "stages": [
+          {
+            "id": "pr041",
+            "label": "Made edits to document",
+            "successSignals": [
+              "apps:editor:make_edits"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr042",
+            "label": "Navigated to review page",
+            "successSignals": [
+              "apps:editor:navigate_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr043",
+            "label": "Analyzed document outline",
+            "successSignals": [
+              "apps:editor:analyze_outline"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store.doc.dirty",
+          "expected": true,
+          "description": "Document has unsaved changes"
+        }
+      },
+      {
+        "id": "editor__medium__008",
+        "appId": "editor",
+        "title": "Insert Table and Code Block into Document",
+        "difficulty": "medium",
+        "instruction": "Insert a markdown table into the current document, then insert a code block with a language tag. Verify both elements are inserted correctly.",
+        "goal": "Complete table and code block insertion in a single workflow.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Document has some existing content"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "table_code",
+          "selectionRule": "insert both a table and a code block",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Document content contains a valid markdown table",
+          "Document content contains a fenced code block with language tag",
+          "insert_table event was emitted",
+          "insert_code event was emitted",
+          "doc.dirty is true"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr044",
+              "eventName": "apps:editor:insert_table",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted table"
+            },
+            {
+              "id": "pr045",
+              "eventName": "apps:editor:insert_code",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted code block"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_element",
+              "penalty": -15,
+              "condition": "Either table or code block is missing"
+            }
+          ],
+          "doneCondition": "Both table and code block inserted",
+          "failureCondition": "Missing element",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify both table and code block markers exist in the document"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "markdown_insertion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTableAndCode()",
+          "successValidator": "assertTableAndCodeInserted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing table and code block insertion.",
+        "stages": [
+          {
+            "id": "pr044",
+            "label": "Inserted table",
+            "successSignals": [
+              "apps:editor:insert_table"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr045",
+            "label": "Inserted code block",
+            "successSignals": [
+              "apps:editor:insert_code"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store.doc.dirty",
+          "expected": true,
+          "description": "Document has unsaved changes"
+        }
+      },
+      {
+        "id": "editor__hard__004",
+        "appId": "editor",
+        "title": "Create a Comprehensive Document with Title, Heading, Table, Code, Link and Save",
+        "difficulty": "hard",
+        "instruction": "Navigate to the draft page. Set a document title. Add a heading. Insert a table. Insert a code block with a language tag. Insert a hyperlink. Finally save the document. Verify all elements are present and the document is saved.",
+        "goal": "Complete comprehensive document creation with multiple element types and saving.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Clean draft available for editing"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "comprehensive_document",
+          "selectionRule": "create a document with title, heading, table, code block, link, and save it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "doc.title is non-empty",
+          "Document content contains a heading",
+          "Document content contains a markdown table",
+          "Document content contains a fenced code block with language tag",
+          "Document content contains a markdown link",
+          "doc.dirty is false after save",
+          "The save_doc event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr046",
+              "eventName": "apps:editor:set_title",
+              "reward": 10,
+              "once": true,
+              "label": "Set document title"
+            },
+            {
+              "id": "pr047",
+              "eventName": "apps:editor:add_heading",
+              "reward": 15,
+              "once": true,
+              "label": "Added heading"
+            },
+            {
+              "id": "pr048",
+              "eventName": "apps:editor:insert_table",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted table"
+            },
+            {
+              "id": "pr049",
+              "eventName": "apps:editor:insert_code",
+              "reward": 15,
+              "once": true,
+              "label": "Inserted code block"
+            },
+            {
+              "id": "pr050",
+              "eventName": "apps:editor:insert_link",
+              "reward": 10,
+              "once": true,
+              "label": "Inserted link"
+            },
+            {
+              "id": "pr051",
+              "eventName": "apps:editor:save_doc",
+              "reward": 20,
+              "once": true,
+              "label": "Saved document"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_element",
+              "penalty": -15,
+              "condition": "Any required element (heading, table, code, link) missing"
+            },
+            {
+              "name": "unsaved",
+              "penalty": -20,
+              "condition": "Document not saved at end"
+            }
+          ],
+          "doneCondition": "Document with title, heading, table, code, link, saved",
+          "failureCondition": "Missing elements or not saved",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify all required elements are present with valid markdown syntax",
+          "Confirm the document was saved (dirty flag false)"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "markdown_insertion",
+          "saving",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveComprehensiveDocument()",
+          "successValidator": "assertComprehensiveDocumentComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing comprehensive document creation.",
+        "stages": [
+          {
+            "id": "pr046",
+            "label": "Set document title",
+            "successSignals": [
+              "apps:editor:set_title"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr047",
+            "label": "Added heading",
+            "successSignals": [
+              "apps:editor:add_heading"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr048",
+            "label": "Inserted table",
+            "successSignals": [
+              "apps:editor:insert_table"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr049",
+            "label": "Inserted code block",
+            "successSignals": [
+              "apps:editor:insert_code"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr050",
+            "label": "Inserted link",
+            "successSignals": [
+              "apps:editor:insert_link"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:editor:save_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.doc.dirty",
+              "expected": false,
+              "description": "Document is saved"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:editor:save_doc"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "editor__hard__005",
+        "appId": "editor",
+        "title": "Reference Workflow: Load, Select, Read Requirements, Write, and Save",
+        "difficulty": "hard",
+        "instruction": "Navigate to the references page. Load all references. Select a reference. Read its requirements. Then navigate to the draft page, write content in the document, and save it.",
+        "goal": "Complete complete reference workflow from loading to writing and saving.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready",
+            "reference_store_ready"
+          ],
+          "resetGuarantee": "References list contains at least 3 references"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "reference_workflow",
+          "selectionRule": "load references, select one, read requirements, write content, save",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "fetch_references event was emitted",
+          "select_reference event was emitted",
+          "read_outline event was emitted",
+          "read_requirements event was emitted",
+          "make_edits event was emitted indicating content was written",
+          "save_doc event was emitted",
+          "doc.dirty is false after save"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr052",
+              "eventName": "apps:editor:fetch_references",
+              "reward": 10,
+              "once": true,
+              "label": "Loaded references"
+            },
+            {
+              "id": "pr053",
+              "eventName": "apps:editor:select_reference",
+              "reward": 15,
+              "once": true,
+              "label": "Selected reference"
+            },
+            {
+              "id": "pr054",
+              "eventName": "apps:editor:read_outline",
+              "reward": 10,
+              "once": true,
+              "label": "Read outline"
+            },
+            {
+              "id": "pr055",
+              "eventName": "apps:editor:read_requirements",
+              "reward": 10,
+              "once": true,
+              "label": "Read requirements"
+            },
+            {
+              "id": "pr056",
+              "eventName": "apps:editor:make_edits",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote content"
+            },
+            {
+              "id": "pr057",
+              "eventName": "apps:editor:save_doc",
+              "reward": 20,
+              "once": true,
+              "label": "Saved document"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_step",
+              "penalty": -15,
+              "condition": "Any required step missing"
+            },
+            {
+              "name": "unsaved",
+              "penalty": -20,
+              "condition": "Document not saved at end"
+            }
+          ],
+          "doneCondition": "References loaded, selected, outline read, requirements read, content written, document saved",
+          "failureCondition": "Missing step or not saved",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify all required events were emitted in sequence",
+          "Confirm the document was saved"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "reference_management",
+          "editing",
+          "saving",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReferenceWorkflow()",
+          "successValidator": "assertReferenceWorkflowComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task testing complete reference workflow.",
+        "stages": [
+          {
+            "id": "pr052",
+            "label": "Loaded references",
+            "successSignals": [
+              "apps:editor:fetch_references"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr053",
+            "label": "Selected reference",
+            "successSignals": [
+              "apps:editor:select_reference"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr054",
+            "label": "Read outline",
+            "successSignals": [
+              "apps:editor:read_outline"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr055",
+            "label": "Read requirements",
+            "successSignals": [
+              "apps:editor:read_requirements"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr056",
+            "label": "Wrote content",
+            "successSignals": [
+              "apps:editor:make_edits"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr057",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:editor:save_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.doc.dirty",
+              "expected": false,
+              "description": "Document is saved"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:editor:save_doc"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "editor__hard__006",
+        "appId": "editor",
+        "title": "Full Document Workflow: Load, Title, Content, Bold, Preview, and Save",
+        "difficulty": "hard",
+        "instruction": "Navigate to the draft page to load the document. Set a document title and add content in the editor. Apply bold formatting to the text. Switch to preview mode to verify. Finally save the document.",
+        "goal": "Complete complete document editing workflow from loading to formatting, preview, and saving.",
+        "preconditions": {
+          "requires": [
+            "document_store_ready"
+          ],
+          "resetGuarantee": "Clean draft available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "full_workflow",
+          "selectionRule": "load document, set title, write content, bold, preview, save",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "load_document event was emitted",
+          "doc.title is non-empty",
+          "make_edits event was emitted indicating content was written",
+          "format_inline event was emitted for bold",
+          "toggle_mode event was emitted for preview",
+          "save_doc event was emitted",
+          "doc.dirty is false after save"
+        ],
+        "rewardSpec": {
+          "terminalReward": 160,
+          "progressRewards": [
+            {
+              "id": "pr058",
+              "eventName": "apps:editor:load_document",
+              "reward": 10,
+              "once": true,
+              "label": "Loaded document"
+            },
+            {
+              "id": "pr059",
+              "eventName": "apps:editor:set_title",
+              "reward": 10,
+              "once": true,
+              "label": "Set title"
+            },
+            {
+              "id": "pr060",
+              "eventName": "apps:editor:make_edits",
+              "reward": 15,
+              "once": true,
+              "label": "Wrote content"
+            },
+            {
+              "id": "pr061",
+              "eventName": "apps:editor:format_inline",
+              "reward": 15,
+              "once": true,
+              "label": "Applied bold"
+            },
+            {
+              "id": "pr062",
+              "eventName": "apps:editor:toggle_mode",
+              "reward": 10,
+              "once": true,
+              "label": "Previewed document"
+            },
+            {
+              "id": "pr063",
+              "eventName": "apps:editor:save_doc",
+              "reward": 20,
+              "once": true,
+              "label": "Saved document"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_step",
+              "penalty": -15,
+              "condition": "Any required step missing"
+            },
+            {
+              "name": "not_previewed",
+              "penalty": -10,
+              "condition": "Preview mode not checked before save"
+            },
+            {
+              "name": "not_saved",
+              "penalty": -20,
+              "condition": "Document not saved at end"
+            }
+          ],
+          "doneCondition": "Document loaded, titled, content written, bold applied, previewed, and saved",
+          "failureCondition": "Missing step, not previewed, or not saved",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify all required events were emitted in sequence",
+          "Confirm preview mode was toggled before saving",
+          "Verify document saved (dirty flag false)"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "markdown_insertion",
+          "formatting",
+          "mode_switching",
+          "saving",
+          "multi_step_reasoning",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullWorkflow()",
+          "successValidator": "assertFullWorkflowComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing full document editing workflow.",
+        "stages": [
+          {
+            "id": "pr058",
+            "label": "Loaded document",
+            "successSignals": [
+              "apps:editor:load_document"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr059",
+            "label": "Set title",
+            "successSignals": [
+              "apps:editor:set_title"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr060",
+            "label": "Wrote content",
+            "successSignals": [
+              "apps:editor:make_edits"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr061",
+            "label": "Applied bold",
+            "successSignals": [
+              "apps:editor:format_inline"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr062",
+            "label": "Previewed document",
+            "successSignals": [
+              "apps:editor:toggle_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr063",
+            "label": "Saved document",
+            "successSignals": [
+              "apps:editor:save_doc"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store.doc.dirty",
+              "expected": false,
+              "description": "Document is saved"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:editor:save_doc"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "editor-doc",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:editor:set_title",
+          "description": "Set document title"
+        },
+        {
+          "name": "apps:editor:toggle_mode",
+          "description": "Toggled preview mode"
+        },
+        {
+          "name": "apps:editor:add_heading",
+          "description": "Added heading"
+        },
+        {
+          "name": "apps:editor:insert_content",
+          "description": "Inserted content (list or todo)"
+        },
+        {
+          "name": "apps:editor:save_doc",
+          "description": "Saved document"
+        },
+        {
+          "name": "apps:editor:insert_table",
+          "description": "Inserted table"
+        },
+        {
+          "name": "apps:editor:fetch_references",
+          "description": "Loaded reference list"
+        },
+        {
+          "name": "apps:editor:select_reference",
+          "description": "Selected reference"
+        },
+        {
+          "name": "apps:editor:read_outline",
+          "description": "Read reference outline"
+        },
+        {
+          "name": "apps:editor:make_edits",
+          "description": "Made edits to document"
+        },
+        {
+          "name": "apps:editor:undo",
+          "description": "Undid last edit"
+        },
+        {
+          "name": "apps:editor:redo",
+          "description": "Redid the undone edit"
+        },
+        {
+          "name": "apps:editor:navigate_review",
+          "description": "Navigated to review mode"
+        },
+        {
+          "name": "apps:editor:read_requirements",
+          "description": "Read format requirements"
+        },
+        {
+          "name": "apps:editor:format_inline",
+          "description": "Applied inline formatting (bold/italic/code)"
+        },
+        {
+          "name": "apps:editor:insert_code",
+          "description": "Inserted code block"
+        },
+        {
+          "name": "apps:editor:insert_link",
+          "description": "Inserted hyperlink"
+        },
+        {
+          "name": "apps:editor:insert_image",
+          "description": "Inserted image"
+        },
+        {
+          "name": "apps:editor:load_document",
+          "description": "Loaded document"
+        },
+        {
+          "name": "apps:editor:analyze_outline",
+          "description": "Analyzed document outline"
+        },
+        {
+          "name": "apps:editor:metrics",
+          "description": "Document metrics updated after content edit"
+        },
+        {
+          "name": "apps:editor:apply_checklist",
+          "description": "Checklist items inserted"
+        }
+      ]
+    }
+  }
+}

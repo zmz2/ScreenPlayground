@@ -1,0 +1,1164 @@
+{
+  "appId": "utility-outage",
+  "appName": "Utility Outage",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "utility-outage__easy__001",
+      "appId": "utility-outage",
+      "title": "View Fault Ticket with Highest Severity",
+      "difficulty": "easy",
+      "instruction": "Navigate to the fault work orders page and select the ticket with the highest severity level. Review its details including location, impact, and timeline. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can identify and select the most severe fault ticket.",
+      "preconditions": {
+        "requires": [
+          "tickets_initialized"
+        ],
+        "resetGuarantee": "At least 3 tickets exist with varying severity levels"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "ticket",
+        "selectionRule": "select the ticket with the highest severity (severity order: 重大 > 较大 > 一般), i.e., the maximum severity",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedTicketId matches the ticket with the highest severity",
+        "The fault tickets page is currently displayed",
+        "The selected ticket's details including location and timeline are visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:utility-outage:view_home",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to fault tickets page"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:utility-outage:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:utility-outage:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_ticket_selected",
+            "penalty": -10,
+            "condition": "The selected ticket does not have the highest severity"
+          }
+        ],
+        "doneCondition": "The highest severity ticket is selected with details visible and result verified in detail view and list view",
+        "failureCondition": "Wrong ticket selected or never reached fault tickets page",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Severity order: 重大 (highest) > 较大 > 一般 (lowest)",
+        "Verify severity comparison at runtime, do not accept hardcoded ticket IDs"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestSeverityTicket()",
+        "successValidator": "assertHighestSeverityTicketSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing severity-based ticket prioritization.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "utility-outage__easy__002",
+      "appId": "utility-outage",
+      "title": "View Impact Zone with Highest Load",
+      "difficulty": "easy",
+      "instruction": "Navigate to the impact area page for the currently selected ticket and identify the impacted asset with the highest loadKw value. Review its type, priority, and location hierarchy. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can read impact zone data and identify the asset carrying the most load.",
+      "preconditions": {
+        "requires": [
+          "tickets_initialized",
+          "assets_initialized"
+        ],
+        "resetGuarantee": "The selected ticket has at least 2 impacted assets with different loadKw values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "impacted_asset",
+        "selectionRule": "among assets linked to the selected ticket's impact_asset_ids, select the one with the maximum loadKw",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The impact area page is currently displayed",
+        "The asset with the highest loadKw among impacted assets is identified",
+        "The asset's type, priority, and location are visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:utility-outage:view_impact_area",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to impact area page"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:utility-outage:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:utility-outage:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_asset_identified",
+            "penalty": -10,
+            "condition": "The identified asset does not have the highest loadKw among impacted assets"
+          }
+        ],
+        "doneCondition": "The highest-load impacted asset is identified with details visible and result verified in detail view and list view",
+        "failureCondition": "Wrong asset or never reached impact area page",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Only consider assets in the selected ticket's impact_asset_ids",
+        "Compare loadKw values numerically, not as strings"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestLoadImpactedAsset()",
+        "successValidator": "assertHighestLoadAssetIdentified()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Easy task testing impact zone asset analysis.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "utility-outage__easy__003",
+      "appId": "utility-outage",
+      "title": "View Repair Progress for Selected Ticket",
+      "difficulty": "easy",
+      "instruction": "Navigate to the repair progress page for the currently selected ticket and review its current status, dispatch orders, and timeline entries. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can navigate to and read the repair progress details for a ticket.",
+      "preconditions": {
+        "requires": [
+          "tickets_initialized"
+        ],
+        "resetGuarantee": "The selected ticket has at least one timeline entry"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "repair_progress",
+        "selectionRule": "navigate to the repair progress page for the selected ticket and display its status and timeline",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The dispatch/repair page is currently displayed for the selected ticket",
+        "The ticket's current status is visible",
+        "At least one timeline entry is displayed",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:utility-outage:view_dispatch",
+            "reward": 12,
+            "once": true,
+            "label": "Navigated to dispatch page"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:utility-outage:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:utility-outage:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Repair progress page displayed with status and timeline visible and result verified in detail view and list view",
+        "failureCondition": "Never reached dispatch page",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify actual navigation to the dispatch/repair page",
+        "Timeline entries must be visible for the selected ticket"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveSelectedTicketDispatch()",
+        "successValidator": "assertRepairProgressDisplayed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 0
+      },
+      "notes": "Easy task testing basic repair progress viewing.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "repairProgressViewed",
+        "description": "Repair progress was viewed"
+      }
+    },
+    {
+      "id": "utility-outage__medium__001",
+      "appId": "utility-outage",
+      "title": "Create Fault Work Order for Critical Asset Location",
+      "difficulty": "medium",
+      "instruction": "Navigate to the fault work order creation page. Identify the asset with priority '关键' (critical) that has the highest loadKw. Create a new fault work order with the ticket title set to the asset name, location set to the asset's location hierarchy joined by '-', severity set to '重大', and notes referencing the asset type. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Verify the agent can identify critical infrastructure and create a properly configured fault work order.",
+      "preconditions": {
+        "requires": [
+          "assets_initialized"
+        ],
+        "resetGuarantee": "At least 2 assets exist with priority '关键' and different loadKw values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "ticket_creation",
+        "selectionRule": "filter assets by priority '关键', select the one with maximum loadKw, then create a ticket using its details",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new ticket was added to the tickets array",
+        "The new ticket's title matches the name of the highest-load critical asset",
+        "The new ticket's location contains the asset's location hierarchy",
+        "The new ticket's severity is '重大'",
+        "The new ticket's status is '待分派' (default)",
+        "The new ticket's notes reference the asset type",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:utility-outage:view_fault_tickets",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to fault tickets page"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:utility-outage:create_ticket",
+            "reward": 30,
+            "once": true,
+            "label": "Created fault work order"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:utility-outage:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:utility-outage:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:utility-outage:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_asset_targeted",
+            "penalty": -15,
+            "condition": "Ticket created using an asset that was not the highest-load critical asset"
+          },
+          {
+            "name": "wrong_severity",
+            "penalty": -10,
+            "condition": "Ticket severity is not '重大'"
+          }
+        ],
+        "doneCondition": "Fault work order created for the highest-load critical asset with correct severity and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong asset, wrong severity, or ticket not created",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Only consider assets with priority '关键'",
+        "Compare loadKw values among critical assets to find maximum",
+        "Ticket title must exactly match the asset name",
+        "Location must contain the asset's locationHierarchy joined with '-'"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "comparison",
+        "form_filling",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestLoadCriticalAsset()",
+        "successValidator": "assertValidTicketCreatedForCriticalAsset()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing critical asset identification and work order creation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "utility-outage__medium__002",
+      "appId": "utility-outage",
+      "title": "Dispatch Crew to Ticket with Most Impacted Critical Assets",
+      "difficulty": "medium",
+      "instruction": "Among all tickets, identify the one whose impact zone contains the most assets with priority '关键' or '重要'. Select this ticket, then navigate to the dispatch page and create a dispatch order assigning the first available crew (status '可用' or '待命'), one available vehicle, and at least one material with quantity greater than 0. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Verify the agent can prioritize tickets by critical asset impact and properly configure a dispatch order.",
+      "preconditions": {
+        "requires": [
+          "tickets_initialized",
+          "assets_initialized",
+          "resources_initialized"
+        ],
+        "resetGuarantee": "At least 2 tickets have impacted assets, at least one ticket impacts critical/important assets, at least one crew is available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "dispatch_creation",
+        "selectionRule": "for each ticket count its impacted assets with priority '关键' or '重要', select the ticket with the maximum count, then create a dispatch order",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted ticket has the most impacted assets with priority '关键' or '重要'",
+        "A new dispatch order was created for the targeted ticket",
+        "The dispatch order assigns a crew with status '可用' or '待命'",
+        "The dispatch order includes at least one vehicle",
+        "The dispatch order includes at least one material with qty > 0",
+        "The ticket status changed to '已派单'",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 80,
+        "progressRewards": [
+          {
+            "id": "pr006",
+            "eventName": "apps:utility-outage:select_ticket",
+            "reward": 10,
+            "once": true,
+            "label": "Selected target ticket"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:utility-outage:create_dispatch",
+            "reward": 30,
+            "once": true,
+            "label": "Created dispatch order"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:utility-outage:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:utility-outage:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:utility-outage:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_ticket_dispatched",
+            "penalty": -15,
+            "condition": "Dispatch order created for a ticket that did not have the most critical/important impacted assets"
+          },
+          {
+            "name": "unavailable_crew",
+            "penalty": -10,
+            "condition": "Assigned crew was not in '可用' or '待命' status"
+          },
+          {
+            "name": "no_materials",
+            "penalty": -10,
+            "condition": "No materials included in the dispatch order"
+          }
+        ],
+        "doneCondition": "Dispatch order created for the ticket with most critical/important impacted assets with valid crew, vehicle, and materials and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong ticket, unavailable crew, or missing materials",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Count only impacted assets with priority '关键' or '重要' per ticket",
+        "Crew must have status '可用' or '待命' at dispatch time",
+        "At least one material must have qty > 0",
+        "Ticket must be in '待分派' or '已派单' status to accept dispatch"
+      ],
+      "estimatedSteps": 12,
+      "requiredCapabilities": [
+        "navigation",
+        "counting",
+        "filtering",
+        "form_filling",
+        "cross_referencing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTicketWithMostCriticalImpactedAssets()",
+        "successValidator": "assertValidDispatchCreated()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing impact-based ticket prioritization and dispatch order creation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "utility-outage__medium__003",
+      "appId": "utility-outage",
+      "title": "Broadcast Progress Update for Longest-Open Ticket",
+      "difficulty": "medium",
+      "instruction": "Navigate to the broadcast page and identify the ticket that has been open the longest (earliest createdAt among tickets not yet '已关闭'). Use the '进度更新 (抢修中)' broadcast template to send a progress update with at least 2 channels selected, filling in the template variables appropriately including the ticket ID, area, and estimated restoration time. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Verify the agent can identify the oldest open ticket and properly configure and send a broadcast update.",
+      "preconditions": {
+        "requires": [
+          "tickets_initialized",
+          "broadcast_initialized"
+        ],
+        "resetGuarantee": "At least 2 tickets are not in '已关闭' status, and the progress update template exists"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "broadcast_send",
+        "selectionRule": "among tickets not in '已关闭' status, select the one with the minimum createdAt (oldest open ticket), then send a broadcast using the progress update template",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted ticket is the oldest open ticket (minimum createdAt among non-closed tickets)",
+        "A new broadcast push was created for this ticket",
+        "The broadcast uses the '进度更新 (抢修中)' template",
+        "At least 2 channels were selected for the broadcast",
+        "Template variables including ticketId, area, and etaRestore are filled in",
+        "The broadcast push has valid targetCount and deliveredCount",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:utility-outage:view_broadcast",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to broadcast page"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:utility-outage:send_broadcast",
+            "reward": 25,
+            "once": true,
+            "label": "Sent broadcast update"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:utility-outage:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:utility-outage:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:utility-outage:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_ticket_broadcast",
+            "penalty": -15,
+            "condition": "Broadcast sent for a ticket that was not the oldest open ticket"
+          },
+          {
+            "name": "wrong_template",
+            "penalty": -10,
+            "condition": "Broadcast did not use the progress update template"
+          },
+          {
+            "name": "insufficient_channels",
+            "penalty": -10,
+            "condition": "Fewer than 2 channels selected"
+          }
+        ],
+        "doneCondition": "Progress update broadcast sent for the oldest open ticket using correct template with 2+ channels and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong ticket, wrong template, or insufficient channels",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Only consider tickets not in '已关闭' status",
+        "Template name must match '进度更新 (抢修中)' exactly",
+        "At least 2 channels must be selected (e.g., 短信, App推送)",
+        "Template variables must be properly rendered in the broadcast content"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "time_parsing",
+        "comparison",
+        "form_filling",
+        "template_rendering"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOldestOpenTicket()",
+        "successValidator": "assertValidBroadcastSent()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing broadcast configuration with template-based progress updates.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "utility-outage__medium__004",
+      "appId": "utility-outage",
+      "title": "Advance Ticket Through Two Workflow Steps",
+      "difficulty": "medium",
+      "instruction": "Select the ticket that is currently in '待分派' status. Advance this ticket through exactly two steps in the workflow (待分派 -> 已派单 -> 抢修中). Verify the timeline records both status transitions. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Verify the agent can perform sequential workflow advancement on a fault ticket.",
+      "preconditions": {
+        "requires": [
+          "tickets_initialized"
+        ],
+        "resetGuarantee": "At least one ticket exists with status '待分派'"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "ticket_advance",
+        "selectionRule": "select a ticket with status '待分派', then advance it twice through the workflow",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted ticket started in '待分派' status",
+        "The ticket's status is now '抢修中' after two advances",
+        "The ticket timeline has at least two new entries recording the status transitions",
+        "No other ticket had its status changed",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:utility-outage:advance_ticket",
+            "reward": 12,
+            "once": false,
+            "label": "Advanced ticket one step"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:utility-outage:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:utility-outage:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:utility-outage:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_initial_status",
+            "penalty": -15,
+            "condition": "The selected ticket was not in '待分派' status"
+          },
+          {
+            "name": "insufficient_advances",
+            "penalty": -10,
+            "condition": "Ticket was advanced fewer than two steps"
+          }
+        ],
+        "doneCondition": "Ticket advanced from '待分派' through '已派单' to '抢修中' with timeline entries and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong initial status or fewer than two advances",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "Verify initial status is '待分派'",
+        "Exactly two advances: 待分派 -> 已派单 -> 抢修中",
+        "Timeline must show both status transitions"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "state_modification",
+        "verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePendingDispatchTicket()",
+        "successValidator": "assertTicketAdvancedTwoSteps()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing sequential workflow advancement with timeline verification.",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "target": "store",
+        "field": "selectedTicketStatus",
+        "value": "待分派",
+        "description": "Ticket workflow was advanced"
+      }
+    },
+    {
+      "id": "utility-outage__hard__001",
+      "appId": "utility-outage",
+      "title": "Full Fault Work Order Lifecycle from Creation to Restoration",
+      "difficulty": "hard",
+      "instruction": "Create a new fault work order with title '主电缆沟进水故障', utility '电力', location '新桥路-云岚路路口地下电缆沟', severity '较大', and reporter '95598自动告警'. Then associate the ticket with all assets that have priority '关键' or '重要' (using the impact templates or manual selection). Create a dispatch order assigning an available crew, one vehicle, and at least 2 types of materials. Advance the ticket status to '抢修中'. Mark the repair as started. Mark the ticket as ready for restoration ('待复供'). Prepare the restoration draft by filling in all checklist items (scadaNormal, linePatrolDone, customerCallback, loadStable15m), setting confirmer, confirmedAt, method, and adding at least one evidence entry. Finally, confirm the restoration to close the ticket. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test the complete fault work order lifecycle from creation through dispatch, repair, and restoration confirmation.",
+      "preconditions": {
+        "requires": [
+          "assets_initialized",
+          "resources_initialized"
+        ],
+        "resetGuarantee": "At least 3 assets with priority '关键' or '重要', at least one available crew, at least 3 materials with stock > 0"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "full_lifecycle",
+        "selectionRule": "create ticket with specified details, associate critical/important assets, dispatch with available resources, advance through full workflow, confirm restoration with complete checklist and evidence",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new ticket was created with the specified title, utility, location, severity, and reporter",
+        "The ticket's impact_asset_ids include all assets with priority '关键' or '重要'",
+        "A dispatch order was created with a valid crew, vehicle, and at least 2 material types",
+        "The ticket status progressed through: 待分派 -> 已派单 -> 抢修中 -> 待复供 -> 已关闭",
+        "All 4 restoration checklist items are checked (true)",
+        "At least one evidence entry was added to the ticket's restoration",
+        "The ticket's restoration has confirmedAt, confirmer, and method populated",
+        "The final ticket status is '已关闭'",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr011",
+            "eventName": "apps:utility-outage:create_ticket",
+            "reward": 15,
+            "once": true,
+            "label": "Created fault work order"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:utility-outage:assets-associated",
+            "reward": 15,
+            "once": true,
+            "label": "Associated critical assets"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:utility-outage:create_dispatch",
+            "reward": 20,
+            "once": true,
+            "label": "Created dispatch order"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:utility-outage:advance_ticket",
+            "reward": 8,
+            "once": false,
+            "label": "Advanced ticket status"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:utility-outage:add_evidence",
+            "reward": 10,
+            "once": true,
+            "label": "Added restoration evidence"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:utility-outage:confirm_restoration",
+            "reward": 25,
+            "once": true,
+            "label": "Confirmed restoration and closed ticket"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:utility-outage:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:utility-outage:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_asset_association",
+            "penalty": -15,
+            "condition": "Not all critical/important assets were associated with the ticket"
+          },
+          {
+            "name": "incomplete_checklist",
+            "penalty": -20,
+            "condition": "Not all 4 restoration checklist items were checked"
+          },
+          {
+            "name": "missing_evidence",
+            "penalty": -10,
+            "condition": "No evidence entry was added to restoration"
+          },
+          {
+            "name": "incomplete_workflow",
+            "penalty": -15,
+            "condition": "Ticket did not progress through all required statuses"
+          }
+        ],
+        "doneCondition": "Full lifecycle complete: ticket created, assets associated, dispatched, repaired, restored with checklist and evidence, ticket closed and final state verified on overview page and history log",
+        "failureCondition": "Incomplete asset association, missing checklist items, no evidence, or incomplete workflow",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Ticket title, utility, location, severity, and reporter must match exactly as specified",
+        "All assets with priority '关键' or '重要' must be in impact_asset_ids",
+        "Dispatch must include at least 2 different material types with qty > 0",
+        "All 4 checklist boolean fields must be true",
+        "Restoration must have at least one evidence entry",
+        "Final status must be '已关闭'"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "creation",
+        "state_modification",
+        "batch_operations",
+        "checklist_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCriticalAssetsAndAvailableResources()",
+        "successValidator": "assertFullLifecycleComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task covering the complete fault work order lifecycle.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 actions performed"
+      }
+    },
+    {
+      "id": "utility-outage__hard__002",
+      "appId": "utility-outage",
+      "title": "Multi-Fault Coordination with Resource-Optimized Dispatch and Broadcast Cascade",
+      "difficulty": "hard",
+      "instruction": "Identify all tickets not in '已关闭' status. For each such ticket, calculate its urgency score as follows: count of impacted assets with priority '关键' multiplied by 10, plus count of impacted assets with priority '重要' multiplied by 5, plus a bonus of 20 if the ticket severity is '重大' or 10 if '较大'. Sort all open tickets by urgency score descending. For the top 2 tickets by urgency: if the ticket is in '待分派' status, create a dispatch order assigning the best available crew (first in the available crew list); then advance each ticket's status to '抢修中'. For the single ticket with the highest urgency, send a broadcast using the '停电初报 (含热线)' template with at least 2 channels. For the second-highest urgency ticket, send a broadcast using the '进度更新 (抢修中)' template. Verify that all dispatch orders and broadcasts are properly linked to their respective tickets. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test complex multi-ticket urgency analysis, resource-optimized dispatch creation, sequential status advancement, and template-appropriate broadcast sending.",
+      "preconditions": {
+        "requires": [
+          "tickets_initialized",
+          "assets_initialized",
+          "resources_initialized",
+          "broadcast_initialized"
+        ],
+        "resetGuarantee": "At least 3 tickets not in '已关闭' status, at least 2 available crews"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "multi_fault_coordination",
+        "selectionRule": "calculate urgency score for each open ticket (critical*10 + important*5 + severity bonus), sort descending, select top 2, dispatch and advance both, broadcast with appropriate template for each",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Urgency scores calculated correctly for all open tickets",
+        "The top 2 tickets by urgency are correctly identified",
+        "Both top-2 tickets have new dispatch orders if they were in '待分派' status",
+        "Both top-2 tickets have status advanced to '抢修中'",
+        "The highest-urgency ticket has a broadcast using the '停电初报 (含热线)' template with 2+ channels",
+        "The second-highest-urgency ticket has a broadcast using the '进度更新 (抢修中)' template with 2+ channels",
+        "All dispatch orders and broadcasts are linked to their correct tickets",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 145,
+        "progressRewards": [
+          {
+            "id": "pr017",
+            "eventName": "apps:utility-outage:view_fault_tickets",
+            "reward": 10,
+            "once": true,
+            "label": "Analyzed open tickets"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:utility-outage:create_dispatch",
+            "reward": 15,
+            "once": false,
+            "label": "Created dispatch for urgent ticket"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:utility-outage:advance_ticket",
+            "reward": 8,
+            "once": false,
+            "label": "Advanced urgent ticket status"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:utility-outage:send_broadcast",
+            "reward": 15,
+            "once": false,
+            "label": "Sent template-appropriate broadcast"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:utility-outage:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:utility-outage:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_urgency_ranking",
+            "penalty": -20,
+            "condition": "The top 2 tickets by urgency are incorrectly identified"
+          },
+          {
+            "name": "wrong_template_for_rank",
+            "penalty": -15,
+            "condition": "The highest-urgency ticket did not get the initial report template or the second did not get the progress update template"
+          },
+          {
+            "name": "incomplete_status_advancement",
+            "penalty": -15,
+            "condition": "Not both top-2 tickets advanced to '抢修中'"
+          }
+        ],
+        "doneCondition": "Top 2 urgent tickets dispatched, advanced to 抢修中, and broadcast with correct templates and final state verified on overview page and history log",
+        "failureCondition": "Wrong urgency ranking, wrong templates, or incomplete advancement",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Urgency = critical_count*10 + important_count*5 + (severity=='重大'?20:severity=='较大'?10:0)",
+        "Sort all open (non-已关闭) tickets by urgency descending",
+        "Top 1 gets '停电初报 (含热线)', Top 2 gets '进度更新 (抢修中)'",
+        "Each broadcast must have at least 2 channels",
+        "Only create dispatch if ticket is in '待分派' status"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "sorting",
+        "batch_operations",
+        "state_modification",
+        "template_rendering",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTop2UrgentTickets()",
+        "successValidator": "assertMultiFaultCoordinationComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task requiring urgency-based multi-ticket coordination with template-specific broadcasts.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 actions performed"
+      }
+    },
+    {
+      "id": "utility-outage__hard__003",
+      "appId": "utility-outage",
+      "title": "Restoration Confirmation with Impact Assessment and Cross-Fault Evidence Consolidation",
+      "difficulty": "hard",
+      "instruction": "First, advance the ticket with status '待复供' (if none exists, advance the ticket in '抢修中' to '待复供'). For this ticket, identify all impacted assets and group them by type. Calculate the total loadKw across all impacted assets. Prepare the restoration draft with: confirmer set to the current operator, confirmedAt set to the current time, method set to '调度确认复供', all 4 checklist items checked, and notes including the total impacted load and asset type breakdown. Add two evidence entries: one 'SCADA截图' type with a descriptive name, and one '现场照片' type with a different name. Confirm the restoration to close the ticket. After closing, navigate to the broadcast page and send a '复供确认 (完成)' broadcast for this ticket using at least 2 channels, filling in the restoredAt variable with the confirmation time. Finally, navigate to the events/action feed page and verify the feed contains entries for both the restoration confirmation and the broadcast. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complete restoration confirmation with impact assessment, multi-evidence consolidation, post-closure broadcast, and feed verification.",
+      "preconditions": {
+        "requires": [
+          "tickets_initialized",
+          "assets_initialized",
+          "broadcast_initialized"
+        ],
+        "resetGuarantee": "At least one ticket exists in '待复供' or '抢修中' status, with at least 2 impacted assets of different types"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "restoration_with_assessment",
+        "selectionRule": "select ticket in '待复供' (or advance '抢修中' to '待复供'), group impacted assets by type, calculate total load, prepare restoration with impact summary, add two evidence types, confirm restoration, send completion broadcast, verify feed",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted ticket was in '待复供' status (or was advanced from '抢修中' to '待复供')",
+        "The restoration draft notes contain the total impacted loadKw value",
+        "The restoration draft notes include an asset type breakdown",
+        "All 4 checklist items are checked (true) in the restoration",
+        "Two evidence entries were added: one 'SCADA截图' and one '现场照片'",
+        "The ticket status is now '已关闭'",
+        "A '复供确认 (完成)' broadcast was sent with 2+ channels and restoredAt filled",
+        "The action feed contains entries for both restoration and broadcast",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 145,
+        "progressRewards": [
+          {
+            "id": "pr021",
+            "eventName": "apps:utility-outage:view_dispatch",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to dispatch page"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:utility-outage:add_evidence",
+            "reward": 10,
+            "once": false,
+            "label": "Added restoration evidence"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:utility-outage:confirm_restoration",
+            "reward": 25,
+            "once": true,
+            "label": "Confirmed restoration with impact assessment"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:utility-outage:send_broadcast",
+            "reward": 20,
+            "once": true,
+            "label": "Sent restoration completion broadcast"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:utility-outage:view_events",
+            "reward": 10,
+            "once": true,
+            "label": "Verified action feed"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:utility-outage:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:utility-outage:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_checklist",
+            "penalty": -15,
+            "condition": "Not all 4 restoration checklist items were checked"
+          },
+          {
+            "name": "missing_evidence_type",
+            "penalty": -15,
+            "condition": "Both 'SCADA截图' and '现场照片' evidence types were not added"
+          },
+          {
+            "name": "missing_impact_in_notes",
+            "penalty": -10,
+            "condition": "Restoration notes do not include total load or asset type breakdown"
+          },
+          {
+            "name": "wrong_broadcast_template",
+            "penalty": -10,
+            "condition": "Broadcast did not use the '复供确认 (完成)' template"
+          }
+        ],
+        "doneCondition": "Restoration confirmed with impact assessment, two evidence types added, completion broadcast sent, feed verified and final state verified on overview page and history log",
+        "failureCondition": "Incomplete checklist, missing evidence types, missing impact data, or wrong broadcast",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Group impacted assets by type and sum loadKw",
+        "Restoration notes must contain both the total load number and the type breakdown",
+        "Two evidence entries with different types required: 'SCADA截图' and '现场照片'",
+        "Broadcast must use '复供确认 (完成)' template with restoredAt variable",
+        "Action feed must show both restoration and broadcast entries"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "data_analysis",
+        "grouping",
+        "calculation",
+        "form_filling",
+        "creation",
+        "verification",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveReadyForRestoreTicket()",
+        "successValidator": "assertRestorationWithAssessmentComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Hard task requiring restoration confirmation with impact analysis and post-closure broadcast cascade.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 actions performed"
+      }
+    }
+  ]
+}

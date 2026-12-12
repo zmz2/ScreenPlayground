@@ -1,0 +1,3419 @@
+{
+  "appId": "rail-travel",
+  "appName": "RailTravel Express",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "rail-travel__easy__001",
+        "appId": "rail-travel",
+        "title": "Search for Train Schedules",
+        "difficulty": "easy",
+        "instruction": "Navigate to the train search page, enter a departure city and a destination city, and search for available train schedules.",
+        "goal": "Verify the agent can access the search function, fill in origin and destination, and trigger a search to display train results.",
+        "preconditions": {
+          "requires": [
+            "city_data_available",
+            "train_schedules_exist"
+          ],
+          "resetGuarantee": "At least 3 train schedules must exist between any two cities in the system"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "route",
+          "selectionRule": "Select the first departure city and first destination city from the available city list where departure != destination",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Search page is displayed",
+          "Departure city and destination city fields are filled",
+          "Search results page shows at least one train option",
+          "Each result shows train number, departure time, and arrival time"
+        ],
+        "rewardSpec": {
+          "terminalReward": 10,
+          "progressRewards": [
+            {
+              "id": "nav_search_001",
+              "eventName": "apps:rail-travel:navigate_to_search",
+              "reward": 3,
+              "once": true,
+              "label": "Navigated to search"
+            },
+            {
+              "id": "fill_route_001",
+              "eventName": "apps:rail-travel:fill_departure_destination",
+              "reward": 3,
+              "once": true,
+              "label": "Filled route details"
+            },
+            {
+              "id": "search_001",
+              "eventName": "apps:rail-travel:execute_search",
+              "reward": 2,
+              "once": true,
+              "label": "Executed search"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_city",
+              "penalty": -3,
+              "condition": "Departure and destination are the same city"
+            },
+            {
+              "name": "no_results",
+              "penalty": -2,
+              "condition": "Search returned no results"
+            }
+          ],
+          "doneCondition": "Search results page displays at least one train option",
+          "failureCondition": "No search results or same city entered after 5 attempts",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "City list is dynamic - agent must select from available cities",
+          "Departure and destination must be different",
+          "Agent must use the search interface, not direct URL"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "search_execution"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAvailableCities().then(cities => ({from: cities[0], to: cities[1]}))",
+          "successValidator": "getCurrentPage() === 'searchResults' && getResults().length >= 1 && getResults()[0].from !== getResults()[0].to"
+        },
+        "resetRequirements": {
+          "mustIncludeCities": true,
+          "mustIncludeSchedules": true,
+          "minItems": 3
+        },
+        "notes": "Basic search functionality test",
+        "stages": [
+          {
+            "id": "nav_search_001",
+            "label": "Navigated to search",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "fill_route_001",
+            "label": "Filled route details",
+            "successSignals": [
+              "apps:rail-travel:fill_departure_destination"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "search_001",
+            "label": "Executed search",
+            "successSignals": [
+              "apps:rail-travel:execute_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "queryResults.length",
+              "operator": ">=",
+              "value": 1,
+              "description": "A train search returned at least one result"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:rail-travel:execute_search"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "rail-travel__easy__002",
+        "appId": "rail-travel",
+        "title": "View Order History",
+        "difficulty": "easy",
+        "instruction": "Navigate to the order history page and view your list of past train ticket orders.",
+        "goal": "Verify the agent can access the order history and see previous orders.",
+        "preconditions": {
+          "requires": [
+            "orders_exist"
+          ],
+          "resetGuarantee": "At least 2 past orders must exist in the system"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "order",
+          "selectionRule": "Display all orders sorted by order date descending (newest first)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Order history page is displayed",
+          "At least one order entry is visible",
+          "Each entry shows order ID, train number, travel date, and status"
+        ],
+        "rewardSpec": {
+          "terminalReward": 10,
+          "progressRewards": [
+            {
+              "id": "nav_orders_001",
+              "eventName": "apps:rail-travel:navigate_to_orders",
+              "reward": 4,
+              "once": true,
+              "label": "Navigated to order history"
+            },
+            {
+              "id": "view_list_001",
+              "eventName": "apps:rail-travel:view_order_list",
+              "reward": 3,
+              "once": true,
+              "label": "Viewed order list"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_section",
+              "penalty": -2,
+              "condition": "Navigated to wrong section instead of orders"
+            }
+          ],
+          "doneCondition": "Order history page shows at least one order",
+          "failureCondition": "Cannot access order history after 5 attempts",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Order data is dynamic - do not hardcode order IDs",
+          "Agent must navigate to the correct section"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "list_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOrdersSortedByDate(desc)",
+          "successValidator": "getCurrentPage() === 'orderHistory' && getOrderCount() >= 1"
+        },
+        "resetRequirements": {
+          "mustIncludeOrders": true,
+          "minItems": 2
+        },
+        "notes": "Basic order history viewing",
+        "stages": [
+          {
+            "id": "nav_orders_001",
+            "label": "Navigated to order history",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_orders"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_list_001",
+            "label": "Viewed order list",
+            "successSignals": [
+              "apps:rail-travel:view_order_list"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "activePane",
+              "value": "orders",
+              "description": "Orders pane is open"
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "orders.length",
+              "operator": ">=",
+              "value": 1,
+              "description": "At least one order is visible"
+            }
+          ],
+          "description": "Order history page was opened and contains orders"
+        }
+      },
+      {
+        "id": "rail-travel__easy__003",
+        "appId": "rail-travel",
+        "title": "View Travel Statistics",
+        "difficulty": "easy",
+        "instruction": "Navigate to the travel statistics page and view your overall travel summary, including total trips, total distance traveled, and most frequently visited city.",
+        "goal": "Verify the agent can access the travel statistics section and view all summary metrics.",
+        "preconditions": {
+          "requires": [
+            "travel_statistics_available"
+          ],
+          "resetGuarantee": "User must have travel data with at least 2 completed trips"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "statistics_section",
+          "selectionRule": "Display all available statistics sections (total trips, total distance, top city) on the statistics page",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Travel statistics page is displayed",
+          "Total trips count is visible",
+          "Total distance traveled is displayed",
+          "Most frequently visited city is shown"
+        ],
+        "rewardSpec": {
+          "terminalReward": 10,
+          "progressRewards": [
+            {
+              "id": "nav_stats_001",
+              "eventName": "apps:rail-travel:navigate_to_statistics",
+              "reward": 4,
+              "once": true,
+              "label": "Navigated to statistics"
+            },
+            {
+              "id": "view_all_001",
+              "eventName": "apps:rail-travel:view_all_statistics",
+              "reward": 3,
+              "once": true,
+              "label": "Viewed all statistics"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_view",
+              "penalty": -2,
+              "condition": "Did not view all three required statistics"
+            }
+          ],
+          "doneCondition": "All three statistics (trips, distance, top city) are visible",
+          "failureCondition": "Cannot access statistics after 5 attempts",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Statistics values are computed from travel history",
+          "Agent must view all sections, not just one"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "statistics_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTravelStatistics()",
+          "successValidator": "getCurrentPage() === 'statistics' && getStat('totalTrips') != null && getStat('totalDistance') != null && getStat('topCity') != null"
+        },
+        "resetRequirements": {
+          "mustIncludeTravelData": true,
+          "minItems": 2
+        },
+        "notes": "Basic travel statistics viewing",
+        "stages": [
+          {
+            "id": "nav_stats_001",
+            "label": "Navigated to statistics",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_statistics"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_all_001",
+            "label": "Viewed all statistics",
+            "successSignals": [
+              "apps:rail-travel:view_all_statistics"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "statisticsViewed",
+          "description": "Travel statistics/service summary was viewed"
+        }
+      },
+      {
+        "id": "rail-travel__medium__001",
+        "appId": "rail-travel",
+        "title": "Open the Cheapest Train from a Fresh Search",
+        "difficulty": "medium",
+        "instruction": "Run a train search, order the resulting options by lowest price, and leave a cheapest visible train open with its schedule, price, and seat availability visible.",
+        "goal": "Resolve the cheapest result generated by the current route search.",
+        "preconditions": {
+          "requires": [
+            "train_schedules_with_prices_and_times"
+          ],
+          "resetGuarantee": "At least 4 train schedules must exist for the selected route, with at least 2 departing before noon and having different prices"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "fresh_search_cheapest_train",
+          "selectionRule": "after a rollout-local search, accept every generated train tied for minimum minPrice and bind the later lowest-price sort plus explicit selection",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A train search completes during the rollout",
+          "The final result list is ordered by 'Lowest Price'",
+          "The selected train is tied for minimum minPrice in that searched list",
+          "Search, ordering, and target selection occur in that order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 18,
+          "progressRewards": [
+            {
+              "id": "search_001",
+              "eventName": "apps:rail-travel:execute_search",
+              "reward": 25,
+              "once": true,
+              "label": "Generated the route results"
+            },
+            {
+              "id": "sort_price_001",
+              "eventName": "apps:rail-travel:sort_by_price",
+              "reward": 25,
+              "once": true,
+              "label": "Ordered the results by lowest price"
+            },
+            {
+              "id": "select_cheapest_001",
+              "eventName": "apps:rail-travel:select_cheapest_morning_train",
+              "reward": 40,
+              "once": true,
+              "label": "Opened a cheapest result"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_filter",
+              "penalty": -4,
+              "condition": "Filter did not correctly isolate morning trains"
+            },
+            {
+              "name": "wrong_train",
+              "penalty": -5,
+              "condition": "Selected wrong train (not the cheapest morning one)"
+            }
+          ],
+          "doneCondition": "A searched result tied for minimum generated price is opened after lowest-price ordering",
+          "failureCondition": "No fresh search, wrong sort, wrong train, or event order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Train times and prices are dynamic",
+          "Time filter must use 'before noon' logic, not a fixed time",
+          "Cheapest must be computed from the filtered (morning-only) set"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "time_filtering",
+          "sorting",
+          "detail_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "getTrainsForRoute().filter(t => t.departureTime < '12:00').minBy(price)",
+          "successValidator": "getCurrentPage() === 'trainDetail' && getDetail().id === targetTrain.id && getDetail().price === targetTrain.price"
+        },
+        "resetRequirements": {
+          "mustIncludeSchedules": true,
+          "minItems": 4
+        },
+        "notes": "Tests compound filtering and price-based selection",
+        "stages": [
+          {
+            "id": "search_001",
+            "label": "Generated the route results",
+            "successSignals": [
+              "apps:rail-travel:execute_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "sort_price_001",
+            "label": "Ordered the results by lowest price",
+            "successSignals": [
+              "apps:rail-travel:sort_by_price"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_cheapest_001",
+            "label": "Opened a cheapest result",
+            "successSignals": [
+              "apps:rail-travel:select_cheapest_morning_train"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_equals",
+                  "field": "sortBy",
+                  "value": "Lowest Price"
+                },
+                {
+                  "type": "field_not_empty",
+                  "field": "selectedTrainId"
+                }
+              ],
+              "description": "A train is selected under lowest-price ordering."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "rail-travel__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "rail-travel__medium__002",
+        "appId": "rail-travel",
+        "title": "Add a New Passenger",
+        "difficulty": "medium",
+        "instruction": "Navigate to the passenger management section. Add a new passenger with a valid name, ID number, and phone number. Save the passenger and confirm they appear in the passenger list.",
+        "goal": "Verify the agent can access passenger management, fill out the add passenger form with valid data, save it, and verify the new passenger appears in the list.",
+        "preconditions": {
+          "requires": [
+            "passenger_management_available"
+          ],
+          "resetGuarantee": "Passenger management system must be functional with add capability"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "passenger",
+          "selectionRule": "Create a new passenger with auto-generated valid data (name, ID, phone). Verify the new passenger appears in the list sorted by creation date (newest first).",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Passenger management page is accessed",
+          "Add passenger form is opened",
+          "Name field is filled with a valid name",
+          "ID number field is filled with a valid format ID",
+          "Phone number field is filled with a valid phone number",
+          "Passenger is saved successfully with confirmation",
+          "New passenger appears in the passenger list"
+        ],
+        "rewardSpec": {
+          "terminalReward": 18,
+          "progressRewards": [
+            {
+              "id": "nav_passengers_001",
+              "eventName": "apps:rail-travel:navigate_to_passengers",
+              "reward": 2,
+              "once": true,
+              "label": "Navigated to passengers"
+            },
+            {
+              "id": "open_add_001",
+              "eventName": "apps:rail-travel:open_add_passenger_form",
+              "reward": 2,
+              "once": true,
+              "label": "Opened add form"
+            },
+            {
+              "id": "fill_name_001",
+              "eventName": "apps:rail-travel:fill_passenger_name",
+              "reward": 2,
+              "once": true,
+              "label": "Filled passenger name"
+            },
+            {
+              "id": "fill_id_001",
+              "eventName": "apps:rail-travel:fill_passenger_id",
+              "reward": 3,
+              "once": true,
+              "label": "Filled ID number"
+            },
+            {
+              "id": "fill_phone_001",
+              "eventName": "apps:rail-travel:fill_passenger_phone",
+              "reward": 2,
+              "once": true,
+              "label": "Filled phone number"
+            },
+            {
+              "id": "save_001",
+              "eventName": "apps:rail-travel:save_passenger",
+              "reward": 3,
+              "once": true,
+              "label": "Saved passenger"
+            },
+            {
+              "id": "verify_001",
+              "eventName": "apps:rail-travel:verify_passenger_in_list",
+              "reward": 2,
+              "once": true,
+              "label": "Verified passenger in list"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "invalid_id",
+              "penalty": -4,
+              "condition": "ID number format is invalid"
+            },
+            {
+              "name": "invalid_phone",
+              "penalty": -3,
+              "condition": "Phone number format is invalid"
+            },
+            {
+              "name": "save_failed",
+              "penalty": -4,
+              "condition": "Passenger not saved successfully"
+            },
+            {
+              "name": "not_in_list",
+              "penalty": -3,
+              "condition": "New passenger does not appear in the list after save"
+            }
+          ],
+          "doneCondition": "New passenger is saved and visible in the passenger list",
+          "failureCondition": "Invalid data, save failure, or passenger not in list after 14 steps",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "ID number must follow the correct format for the region",
+          "Phone number must be a valid format",
+          "Agent must verify the passenger appears in the list after saving",
+          "Passenger data is generated - not pre-defined"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "data_validation",
+          "save_action",
+          "list_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewPassengerData()",
+          "successValidator": "getPassengerList().contains(p => p.name === newName && p.id === newId && p.phone === newPhone)"
+        },
+        "resetRequirements": {
+          "mustIncludePassengerSystem": true,
+          "minItems": 0
+        },
+        "notes": "Tests passenger creation workflow with validation",
+        "stages": [
+          {
+            "id": "nav_passengers_001",
+            "label": "Navigated to passengers",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_passengers"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "open_add_001",
+            "label": "Opened add form",
+            "successSignals": [
+              "apps:rail-travel:open_add_passenger_form"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "fill_name_001",
+            "label": "Filled passenger name",
+            "successSignals": [
+              "apps:rail-travel:fill_passenger_name"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "fill_id_001",
+            "label": "Filled ID number",
+            "successSignals": [
+              "apps:rail-travel:fill_passenger_id"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "fill_phone_001",
+            "label": "Filled phone number",
+            "successSignals": [
+              "apps:rail-travel:fill_passenger_phone"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "save_001",
+            "label": "Saved passenger",
+            "successSignals": [
+              "apps:rail-travel:save_passenger"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "verify_001",
+            "label": "Verified passenger in list",
+            "successSignals": [
+              "apps:rail-travel:verify_passenger_in_list"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "passengers.length",
+          "operator": ">=",
+          "value": 4,
+          "description": "A new passenger was added to the default passenger list"
+        }
+      },
+      {
+        "id": "rail-travel__medium__003",
+        "appId": "rail-travel",
+        "title": "Create a Train Ticket Order",
+        "difficulty": "medium",
+        "instruction": "Search for trains from one city to another for a travel date of tomorrow. Select the train with the shortest travel duration, choose a seat type, select an existing passenger, and complete the order creation (proceed to payment page).",
+        "goal": "Verify the agent can search trains, sort by duration, select the fastest option, fill out order details with passenger selection, and complete the order creation flow.",
+        "preconditions": {
+          "requires": [
+            "train_schedules_with_durations",
+            "passengers_exist",
+            "seat_types_available",
+            "order_creation_available"
+          ],
+          "resetGuarantee": "At least 3 train schedules must exist for the route on tomorrow's date with varying durations. At least 1 passenger must exist in the system."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "train",
+          "selectionRule": "Filter trains for tomorrow's date on the selected route, then select the train with the minimum (shortest) travel duration",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Search results show trains for tomorrow's date",
+          "The train with the shortest duration is selected",
+          "Seat type is chosen from available options",
+          "An existing passenger is selected for the order",
+          "Order creation completes and payment page is reached",
+          "Order summary shows correct train, seat type, passenger, and total price"
+        ],
+        "rewardSpec": {
+          "terminalReward": 20,
+          "progressRewards": [
+            {
+              "id": "search_001",
+              "eventName": "apps:rail-travel:search_for_tomorrow",
+              "reward": 2,
+              "once": true,
+              "label": "Searched for tomorrow"
+            },
+            {
+              "id": "sort_duration_001",
+              "eventName": "apps:rail-travel:sort_by_duration",
+              "reward": 2,
+              "once": true,
+              "label": "Sorted by duration"
+            },
+            {
+              "id": "select_fastest_001",
+              "eventName": "apps:rail-travel:select_fastest_train",
+              "reward": 3,
+              "once": true,
+              "label": "Selected fastest train"
+            },
+            {
+              "id": "select_seat_001",
+              "eventName": "apps:rail-travel:select_seat_type",
+              "reward": 2,
+              "once": true,
+              "label": "Selected seat type"
+            },
+            {
+              "id": "select_passenger_001",
+              "eventName": "apps:rail-travel:select_passenger",
+              "reward": 2,
+              "once": true,
+              "label": "Selected passenger"
+            },
+            {
+              "id": "create_order_001",
+              "eventName": "apps:rail-travel:create_order",
+              "reward": 4,
+              "once": true,
+              "label": "Created order"
+            },
+            {
+              "id": "reach_payment_001",
+              "eventName": "apps:rail-travel:reach_payment_page",
+              "reward": 3,
+              "once": true,
+              "label": "Reached payment page"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_train",
+              "penalty": -5,
+              "condition": "Selected wrong train (not the fastest)"
+            },
+            {
+              "name": "wrong_date",
+              "penalty": -4,
+              "condition": "Search date is not tomorrow"
+            },
+            {
+              "name": "no_passenger",
+              "penalty": -3,
+              "condition": "No passenger selected for the order"
+            },
+            {
+              "name": "order_failed",
+              "penalty": -4,
+              "condition": "Order creation failed or did not reach payment page"
+            }
+          ],
+          "doneCondition": "Payment page is reached with correct order details",
+          "failureCondition": "Wrong train, wrong date, or order creation failure after 14 steps",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Tomorrow's date must be dynamically computed",
+          "Duration comparison must be based on actual travel duration values",
+          "Passenger must be selected from existing passengers",
+          "Order must reach the payment page (not necessarily complete payment)"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "date_handling",
+          "duration_sorting",
+          "seat_selection",
+          "passenger_selection",
+          "order_creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "getTrainsForRouteAndDate(tomorrow()).minBy(duration)",
+          "successValidator": "getCurrentPage() === 'payment' && getOrderSummary().trainId === targetTrain.id && getOrderSummary().passengerId != null && getOrderSummary().seatType != null"
+        },
+        "resetRequirements": {
+          "mustIncludeSchedules": true,
+          "mustIncludePassengers": true,
+          "minItems": 3
+        },
+        "notes": "Full order creation workflow with fastest train selection",
+        "stages": [
+          {
+            "id": "search_001",
+            "label": "Searched for tomorrow",
+            "successSignals": [
+              "apps:rail-travel:search_for_tomorrow"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "sort_duration_001",
+            "label": "Sorted by duration",
+            "successSignals": [
+              "apps:rail-travel:sort_by_duration"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_fastest_001",
+            "label": "Selected fastest train",
+            "successSignals": [
+              "apps:rail-travel:select_fastest_train"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_seat_001",
+            "label": "Selected seat type",
+            "successSignals": [
+              "apps:rail-travel:select_seat_type"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_passenger_001",
+            "label": "Selected passenger",
+            "successSignals": [
+              "apps:rail-travel:select_passenger"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "create_order_001",
+            "label": "Created order",
+            "successSignals": [
+              "apps:rail-travel:create_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "reach_payment_001",
+            "label": "Reached payment page",
+            "successSignals": [
+              "apps:rail-travel:reach_payment_page"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "pendingPayment",
+              "description": "A pending payment/order draft exists"
+            },
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "activePane",
+              "value": "checkout",
+              "description": "Checkout/payment pane is open"
+            }
+          ],
+          "description": "Train ticket order was created and checkout was reached"
+        }
+      },
+      {
+        "id": "rail-travel__medium__004",
+        "appId": "rail-travel",
+        "title": "Change a Train Ticket",
+        "difficulty": "medium",
+        "instruction": "Navigate to your order history. Find a future order with a Not Traveled status, start a reschedule for that order, review the alternative trains, select an available train, and proceed to the updated checkout page.",
+        "goal": "Verify the agent can start a natural ticket-change flow from order history and prepare a replacement ticket for checkout.",
+        "preconditions": {
+          "requires": [
+            "confirmed_orders_exist",
+            "ticket_change_available",
+            "alternative_trains_exist"
+          ],
+          "resetGuarantee": "At least 2 orders must exist with 'Confirmed' status. At least 2 alternative trains must be available for the day after the original travel date."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "order",
+          "selectionRule": "Filter orders where status = 'Confirmed', then select the one with the maximum (most recent) order date",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Order history is opened",
+          "A future Not Traveled order is identified",
+          "Ticket change is initiated from the order controls",
+          "Alternative trains are shown",
+          "An available replacement train is selected and checkout is reached"
+        ],
+        "rewardSpec": {
+          "terminalReward": 20,
+          "progressRewards": [
+            {
+              "id": "nav_orders_001",
+              "eventName": "apps:rail-travel:navigate_to_orders",
+              "reward": 2,
+              "once": true,
+              "label": "Navigated to orders"
+            },
+            {
+              "id": "filter_confirmed_001",
+              "eventName": "apps:rail-travel:filter_confirmed_orders",
+              "reward": 2,
+              "once": true,
+              "label": "Filtered confirmed orders"
+            },
+            {
+              "id": "identify_recent_001",
+              "eventName": "apps:rail-travel:identify_most_recent_order",
+              "reward": 3,
+              "once": true,
+              "label": "Identified most recent confirmed order"
+            },
+            {
+              "id": "initiate_change_001",
+              "eventName": "apps:rail-travel:initiate_ticket_change",
+              "reward": 3,
+              "once": true,
+              "label": "Initiated ticket change"
+            },
+            {
+              "id": "search_new_001",
+              "eventName": "apps:rail-travel:search_alternative_trains",
+              "reward": 3,
+              "once": true,
+              "label": "Searched alternative trains"
+            },
+            {
+              "id": "select_train_001",
+              "eventName": "apps:rail-travel:select_first_available",
+              "reward": 2,
+              "once": true,
+              "label": "Selected first available train"
+            },
+            {
+              "id": "confirm_change_001",
+              "eventName": "apps:rail-travel:confirm_ticket_change",
+              "reward": 3,
+              "once": true,
+              "label": "Confirmed ticket change"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_order",
+              "penalty": -5,
+              "condition": "Selected wrong order (not the most recent confirmed)"
+            },
+            {
+              "name": "wrong_date",
+              "penalty": -4,
+              "condition": "Searched for wrong alternative date"
+            },
+            {
+              "name": "change_failed",
+              "penalty": -5,
+              "condition": "Ticket change not confirmed successfully"
+            }
+          ],
+          "doneCondition": "A replacement ticket draft reaches checkout after initiating reschedule",
+          "failureCondition": "No reschedule flow or no replacement checkout after 12 steps",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Order dates and statuses are dynamic",
+          "Alternative date must be computed as original_date + 1 day",
+          "First available train in results must be selected (not sorted)",
+          "Change confirmation must complete successfully"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "status_filtering",
+          "date_sorting",
+          "ticket_change",
+          "search",
+          "confirmation"
+        ],
+        "validationHooks": {
+          "targetResolver": "getOrders().filter(o => o.status === 'Confirmed').maxBy(orderDate)",
+          "successValidator": "getChangedOrder().id === targetOrder.id && getChangedOrder().newTravelDate === targetOrder.travelDate + 1 && getChangedOrder().changeStatus === 'confirmed'"
+        },
+        "resetRequirements": {
+          "mustIncludeOrders": true,
+          "minItems": 2
+        },
+        "notes": "Tests order identification, ticket change workflow, and alternative train selection",
+        "stages": [
+          {
+            "id": "nav_orders_001",
+            "label": "Navigated to orders",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_orders"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "filter_confirmed_001",
+            "label": "Filtered confirmed orders",
+            "successSignals": [
+              "apps:rail-travel:filter_confirmed_orders"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "identify_recent_001",
+            "label": "Identified most recent confirmed order",
+            "successSignals": [
+              "apps:rail-travel:identify_most_recent_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "initiate_change_001",
+            "label": "Initiated ticket change",
+            "successSignals": [
+              "apps:rail-travel:initiate_ticket_change"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "search_new_001",
+            "label": "Searched alternative trains",
+            "successSignals": [
+              "apps:rail-travel:search_alternative_trains"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_train_001",
+            "label": "Selected first available train",
+            "successSignals": [
+              "apps:rail-travel:select_first_available"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "confirm_change_001",
+            "label": "Confirmed ticket change",
+            "successSignals": [
+              "apps:rail-travel:confirm_ticket_change"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "rescheduleOrderId",
+              "description": "An existing order entered reschedule flow"
+            },
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "pendingPayment",
+              "description": "A replacement ticket draft was created"
+            }
+          ],
+          "description": "Ticket change flow reached updated checkout"
+        }
+      },
+      {
+        "id": "rail-travel__hard__001",
+        "appId": "rail-travel",
+        "title": "Prepare a Connected Two-Leg Trip for a New Passenger",
+        "difficulty": "hard",
+        "instruction": "Prepare a two-leg trip on consecutive dates whose second route begins at the first route's destination. Leave an earliest train selected for each leg, add a new passenger, and create a checkout summary for the second leg using that passenger.",
+        "goal": "Complete a connected two-search planning workflow through a new-passenger checkout.",
+        "preconditions": {
+          "requires": [
+            "multi_city_schedules",
+            "passenger_management_available",
+            "multi_segment_order_available"
+          ],
+          "resetGuarantee": "At least 3 train schedules must exist for each segment route (A->B and B->C) on the respective dates. At least one city must serve as an intermediate hub (City B) connecting both routes."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "connected_two_leg_earliest_trains_new_passenger_checkout",
+          "selectionRule": "bind two search events by route continuity and one-day date delta, require each generated departure-time leader, then bind one new passenger to the second-leg pending payment",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Two rollout-local searches use consecutive dates and the first destination equals the second departure",
+          "A departure-time-earliest result is selected after each corresponding search",
+          "Exactly one new passenger with complete identity and phone fields is added after both train selections",
+          "The second-leg checkout identifies the second selected train and includes that new passenger"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:rail-travel:search_segment_1",
+              "reward": 15,
+              "once": true,
+              "label": "Generated the first-leg results"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:rail-travel:select_earliest_train_segment1",
+              "reward": 15,
+              "once": true,
+              "label": "Selected an earliest first-leg train"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:rail-travel:search_segment_2",
+              "reward": 15,
+              "once": true,
+              "label": "Generated the connected second-leg results"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:rail-travel:select_earliest_train_segment2",
+              "reward": 15,
+              "once": true,
+              "label": "Selected an earliest second-leg train"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:rail-travel:add_passenger",
+              "reward": 15,
+              "once": true,
+              "label": "Added the new trip passenger"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:rail-travel:select_passenger",
+              "reward": 10,
+              "once": true,
+              "label": "Selected the new passenger for the trip"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:rail-travel:select_seat",
+              "reward": 10,
+              "once": true,
+              "label": "Selected an available second-leg seat"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:rail-travel:create_pending_payment",
+              "reward": 30,
+              "once": true,
+              "label": "Created the second-leg checkout summary"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_hub",
+              "penalty": -8,
+              "condition": "Selected wrong intermediate city"
+            },
+            {
+              "name": "wrong_train_seg1",
+              "penalty": -5,
+              "condition": "Wrong train selected for segment 1"
+            },
+            {
+              "name": "wrong_train_seg2",
+              "penalty": -5,
+              "condition": "Wrong train selected for segment 2"
+            },
+            {
+              "name": "wrong_dates",
+              "penalty": -6,
+              "condition": "Search dates are not consecutive (tomorrow and day after)"
+            },
+            {
+              "name": "order_incomplete",
+              "penalty": -6,
+              "condition": "Order does not include both segments"
+            },
+            {
+              "name": "passenger_missing",
+              "penalty": -4,
+              "condition": "New passenger not included in order"
+            }
+          ],
+          "doneCondition": "Two connected consecutive-date earliest-train searches end in a second-leg checkout containing exactly one new selected passenger",
+          "failureCondition": "Disconnected route/date, wrong train order, invalid/extra new passenger, or mismatched checkout identity",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Hub city must be identified from the network topology, not hardcoded",
+          "Each segment has its own date: tomorrow and tomorrow+1",
+          "Earliest departure time must be computed separately for each segment",
+          "New passenger must be created before order creation",
+          "Multi-segment order must combine both trains into one order",
+          "Combined price must equal sum of both segment prices"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "navigation",
+          "topology_analysis",
+          "multi_search",
+          "date_computation",
+          "time_sorting",
+          "passenger_creation",
+          "multi_segment_order",
+          "price_calculation",
+          "order_verification",
+          "complex_workflow"
+        ],
+        "validationHooks": {
+          "targetResolver": "findIntermediateHub().then(hub => ({seg1: getTrains(hub.inbound[0], hub.city, tomorrow()).minBy(departureTime), seg2: getTrains(hub.city, hub.outbound[0], tomorrowPlus1()).minBy(departureTime)}))",
+          "successValidator": "getOrderSummary().segments.length === 2 && getOrderSummary().segments[0].trainId === targetSeg1.id && getOrderSummary().segments[1].trainId === targetSeg2.id && getOrderSummary().passengers.contains(newPassenger) && getOrderSummary().totalPrice === targetSeg1.price + targetSeg2.price"
+        },
+        "resetRequirements": {
+          "mustIncludeSchedules": true,
+          "minItems": 6
+        },
+        "notes": "Complex multi-segment trip planning with hub identification, dual searches, passenger creation, and combined order",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Generated the first-leg results",
+            "successSignals": [
+              "apps:rail-travel:search_segment_1"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Selected an earliest first-leg train",
+            "successSignals": [
+              "apps:rail-travel:select_earliest_train_segment1"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Generated the connected second-leg results",
+            "successSignals": [
+              "apps:rail-travel:search_segment_2"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Selected an earliest second-leg train",
+            "successSignals": [
+              "apps:rail-travel:select_earliest_train_segment2"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Added the new trip passenger",
+            "successSignals": [
+              "apps:rail-travel:add_passenger"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Selected the new passenger for the trip",
+            "successSignals": [
+              "apps:rail-travel:select_passenger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Selected an available second-leg seat",
+            "successSignals": [
+              "apps:rail-travel:select_seat"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Created the second-leg checkout summary",
+            "successSignals": [
+              "apps:rail-travel:create_pending_payment"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "field": "searchRunCount",
+                  "operator": ">=",
+                  "value": 2
+                },
+                {
+                  "type": "field_not_empty",
+                  "field": "pendingPayment.id"
+                }
+              ],
+              "description": "Two searches reached a pending checkout."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "rail-travel__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "rail-travel__hard__002",
+        "appId": "rail-travel",
+        "title": "Optimize Group Travel with Passenger Management and Price Comparison",
+        "difficulty": "hard",
+        "instruction": "Prepare the lowest-cost suitable group journey for multiple registered passengers and take the group order to payment.",
+        "goal": "Prepare the lowest-cost suitable group journey for multiple registered passengers and take the group order to payment.",
+        "preconditions": {
+          "requires": [
+            "registered_passengers",
+            "train_schedules_with_prices",
+            "multi_passenger_order_available"
+          ],
+          "resetGuarantee": "At least 3 passengers must be registered. At least 5 train schedules must exist for the selected route on next Monday with varying prices."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "train",
+          "selectionRule": "Step 1: Count all registered passengers (N). Step 2: Get all trains for the route on next Monday. Step 3: For the 3 cheapest trains by per-ticket price, calculate total_cost = ticket_price * N. Step 4: Select the train with the minimum total_cost among those 3.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Passenger count is correctly determined",
+          "Search results show trains for next Monday",
+          "The three cheapest trains by per-ticket price are identified",
+          "Total group cost is calculated for each of the 3 cheapest options",
+          "The train with the lowest total group cost is selected",
+          "Order is created including ALL registered passengers",
+          "Payment page shows correct passenger count, train, and total price",
+          "Total price equals the selected train's ticket price multiplied by passenger count"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "nav_passengers_001",
+              "eventName": "apps:rail-travel:count_passengers",
+              "reward": 3,
+              "once": true,
+              "label": "Counted registered passengers"
+            },
+            {
+              "id": "search_001",
+              "eventName": "apps:rail-travel:search_for_next_monday",
+              "reward": 2,
+              "once": true,
+              "label": "Searched for next Monday"
+            },
+            {
+              "id": "sort_price_001",
+              "eventName": "apps:rail-travel:sort_by_ticket_price",
+              "reward": 2,
+              "once": true,
+              "label": "Sorted by ticket price"
+            },
+            {
+              "id": "identify_top3_001",
+              "eventName": "apps:rail-travel:identify_three_cheapest",
+              "reward": 3,
+              "once": true,
+              "label": "Identified 3 cheapest trains"
+            },
+            {
+              "id": "calc_group_cost_001",
+              "eventName": "apps:rail-travel:calculate_group_costs",
+              "reward": 5,
+              "once": true,
+              "label": "Calculated group costs"
+            },
+            {
+              "id": "select_best_001",
+              "eventName": "apps:rail-travel:select_best_group_option",
+              "reward": 3,
+              "once": true,
+              "label": "Selected best group option"
+            },
+            {
+              "id": "select_all_passengers_001",
+              "eventName": "apps:rail-travel:select_all_passengers",
+              "reward": 4,
+              "once": true,
+              "label": "Selected all passengers"
+            },
+            {
+              "id": "create_order_001",
+              "eventName": "apps:rail-travel:create_group_order",
+              "reward": 5,
+              "once": true,
+              "label": "Created group order"
+            },
+            {
+              "id": "reach_payment_001",
+              "eventName": "apps:rail-travel:reach_payment_page",
+              "reward": 3,
+              "once": true,
+              "label": "Reached payment page"
+            },
+            {
+              "id": "verify_total_001",
+              "eventName": "apps:rail-travel:verify_total_price",
+              "reward": 3,
+              "once": true,
+              "label": "Verified total price"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_passenger_count",
+              "penalty": -6,
+              "condition": "Incorrect passenger count used in calculations"
+            },
+            {
+              "name": "wrong_date",
+              "penalty": -5,
+              "condition": "Search date is not next Monday"
+            },
+            {
+              "name": "wrong_selection",
+              "penalty": -8,
+              "condition": "Selected wrong train (not the one with lowest total group cost)"
+            },
+            {
+              "name": "missing_passengers",
+              "penalty": -6,
+              "condition": "Not all registered passengers are included in the order"
+            },
+            {
+              "name": "wrong_total",
+              "penalty": -5,
+              "condition": "Total price does not equal ticket price x passenger count"
+            }
+          ],
+          "doneCondition": "Group order created with all passengers on the most cost-effective train, payment page verified",
+          "failureCondition": "Wrong calculation, wrong train, missing passengers, or incorrect total after 28 steps",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Passenger count must be dynamically determined from the system",
+          "Next Monday must be computed from the current date",
+          "Group cost calculation requires multiplication (ticket_price * passenger_count)",
+          "Selection is based on total group cost, not per-ticket price alone",
+          "ALL passengers must be included in the order",
+          "Total price verification must confirm the multiplication result"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "navigation",
+          "passenger_counting",
+          "date_computation",
+          "search",
+          "sorting",
+          "mathematical_calculation",
+          "group_decision_making",
+          "multi_passenger_selection",
+          "order_creation",
+          "price_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "getPassengers().count().then(n => getTrainsForDate(nextMonday()).sort(price).slice(0,3).map(t => ({train: t, totalCost: t.price * n})).minBy(totalCost).train)",
+          "successValidator": "getOrderSummary().passengerCount === actualPassengerCount && getOrderSummary().trainId === targetTrain.id && getOrderSummary().totalPrice === targetTrain.price * actualPassengerCount"
+        },
+        "resetRequirements": {
+          "mustIncludePassengers": true,
+          "mustIncludeSchedules": true,
+          "minItems": 5
+        },
+        "notes": "Group-aware travel optimization requiring mathematical calculation and multi-passenger order creation",
+        "stages": [
+          {
+            "id": "nav_passengers_001",
+            "label": "Counted registered passengers",
+            "successSignals": [
+              "apps:rail-travel:count_passengers"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "search_001",
+            "label": "Searched for next Monday",
+            "successSignals": [
+              "apps:rail-travel:search_for_next_monday"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "sort_price_001",
+            "label": "Sorted by ticket price",
+            "successSignals": [
+              "apps:rail-travel:sort_by_ticket_price"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "identify_top3_001",
+            "label": "Identified 3 cheapest trains",
+            "successSignals": [
+              "apps:rail-travel:identify_three_cheapest"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "calc_group_cost_001",
+            "label": "Calculated group costs",
+            "successSignals": [
+              "apps:rail-travel:calculate_group_costs"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_best_001",
+            "label": "Selected best group option",
+            "successSignals": [
+              "apps:rail-travel:select_best_group_option"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_all_passengers_001",
+            "label": "Selected all passengers",
+            "successSignals": [
+              "apps:rail-travel:select_all_passengers"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "create_order_001",
+            "label": "Created group order",
+            "successSignals": [
+              "apps:rail-travel:create_group_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "reach_payment_001",
+            "label": "Reached payment page",
+            "successSignals": [
+              "apps:rail-travel:reach_payment_page"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "verify_total_001",
+            "label": "Verified total price",
+            "successSignals": [
+              "apps:rail-travel:verify_total_price"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "selectedPassengerIds.length",
+              "operator": ">=",
+              "value": 2,
+              "description": "Multiple passengers were selected"
+            },
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "pendingPayment",
+              "description": "Group order checkout was prepared"
+            }
+          ],
+          "description": "Group travel order reached checkout with multiple passengers"
+        }
+      },
+      {
+        "id": "rail-travel__hard__003",
+        "appId": "rail-travel",
+        "title": "Complete Full Travel Management Cycle with Change, Statistics Update, and Trip History Review",
+        "difficulty": "hard",
+        "instruction": "Start by viewing trip history and identifying a recent completed trip. Then open current orders, find a future Not Traveled order, start a ticket change for that order, review alternative trains, select the train with the strongest seat availability, and proceed with the replacement. Afterward, view the travel statistics/service summary and return to history to confirm the changed trip is visible.",
+        "goal": "Verify the agent can complete a full travel-management cycle across history, current orders, ticket change, statistics/service summary, and history verification.",
+        "preconditions": {
+          "requires": [
+            "completed_trips",
+            "confirmed_future_orders",
+            "ticket_change_available",
+            "alternative_trains_with_seat_availability",
+            "travel_statistics",
+            "trip_history"
+          ],
+          "resetGuarantee": "At least 2 completed trips must exist in trip history. At least 1 confirmed order with a future travel date must exist. At least 3 alternative trains must be available for the changed date with varying seat availability."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "trip_and_order_and_train",
+          "selectionRule": "Step 1: From trip history, find the trip with maximum travel_date where status = 'Completed'. Step 2: From orders, find the order with status = 'Confirmed' and travel_date > today. Step 3: For the change, search trains on original_date + 2 days, select the train with maximum remaining_seats.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Trip history is viewed",
+          "A recent completed trip is identified",
+          "A future Not Traveled order is found",
+          "Ticket change is initiated and alternatives are reviewed",
+          "A high-availability replacement train is selected",
+          "Statistics/service summary and trip history are revisited"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "nav_trip_history_001",
+              "eventName": "apps:rail-travel:navigate_to_trip_history",
+              "reward": 2,
+              "once": true,
+              "label": "Navigated to trip history"
+            },
+            {
+              "id": "identify_recent_trip_001",
+              "eventName": "apps:rail-travel:identify_most_recent_completed_trip",
+              "reward": 3,
+              "once": true,
+              "label": "Identified most recent completed trip"
+            },
+            {
+              "id": "nav_orders_001",
+              "eventName": "apps:rail-travel:navigate_to_orders",
+              "reward": 2,
+              "once": true,
+              "label": "Navigated to orders"
+            },
+            {
+              "id": "find_confirmed_001",
+              "eventName": "apps:rail-travel:find_confirmed_future_order",
+              "reward": 3,
+              "once": true,
+              "label": "Found confirmed future order"
+            },
+            {
+              "id": "initiate_change_001",
+              "eventName": "apps:rail-travel:initiate_ticket_change",
+              "reward": 3,
+              "once": true,
+              "label": "Initiated ticket change"
+            },
+            {
+              "id": "search_alternative_001",
+              "eventName": "apps:rail-travel:search_alternative_trains",
+              "reward": 3,
+              "once": true,
+              "label": "Searched alternative trains"
+            },
+            {
+              "id": "select_max_availability_001",
+              "eventName": "apps:rail-travel:select_highest_availability_train",
+              "reward": 4,
+              "once": true,
+              "label": "Selected highest availability train"
+            },
+            {
+              "id": "confirm_change_001",
+              "eventName": "apps:rail-travel:confirm_ticket_change",
+              "reward": 4,
+              "once": true,
+              "label": "Confirmed ticket change"
+            },
+            {
+              "id": "nav_stats_001",
+              "eventName": "apps:rail-travel:navigate_to_statistics",
+              "reward": 2,
+              "once": true,
+              "label": "Navigated to statistics"
+            },
+            {
+              "id": "record_stats_001",
+              "eventName": "apps:rail-travel:record_updated_statistics",
+              "reward": 3,
+              "once": true,
+              "label": "Recorded updated statistics"
+            },
+            {
+              "id": "verify_history_001",
+              "eventName": "apps:rail-travel:verify_changed_trip_in_history",
+              "reward": 4,
+              "once": true,
+              "label": "Verified changed trip in history"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_trip",
+              "penalty": -6,
+              "condition": "Identified wrong trip in history (not the most recent completed)"
+            },
+            {
+              "name": "wrong_order",
+              "penalty": -6,
+              "condition": "Selected wrong order for change (not a confirmed future order)"
+            },
+            {
+              "name": "wrong_date",
+              "penalty": -5,
+              "condition": "Alternative search date is not original + 2 days"
+            },
+            {
+              "name": "wrong_train",
+              "penalty": -6,
+              "condition": "Selected wrong train (not the one with highest seat availability)"
+            },
+            {
+              "name": "change_failed",
+              "penalty": -5,
+              "condition": "Ticket change not confirmed"
+            },
+            {
+              "name": "stats_skipped",
+              "penalty": -4,
+              "condition": "Travel statistics not viewed after change"
+            },
+            {
+              "name": "history_not_verified",
+              "penalty": -4,
+              "condition": "Trip history not revisited to verify the date change"
+            }
+          ],
+          "doneCondition": "History, ticket-change flow, statistics/service summary, and changed-trip verification are completed",
+          "failureCondition": "Cannot complete the cross-section management cycle after 22 steps",
+          "maxSteps": 28
+        },
+        "antiCheatNotes": [
+          "Most recent completed trip must be found by date comparison",
+          "Confirmed future order must have travel_date > today",
+          "Alternative date must be computed as original_travel_date + 2",
+          "Seat availability must be compared numerically (not just 'available/unavailable')",
+          "Statistics must be viewed AFTER the change, to capture any updates",
+          "Trip history must be revisited to verify the date change is reflected",
+          "This is a full lifecycle workflow spanning 5+ modules"
+        ],
+        "estimatedSteps": 25,
+        "requiredCapabilities": [
+          "navigation",
+          "date_sorting",
+          "status_filtering",
+          "date_computation",
+          "ticket_change",
+          "availability_comparison",
+          "statistics_viewing",
+          "cross_verification",
+          "multi_module_workflow",
+          "lifecycle_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "getTripHistory().filter(t => t.status === 'Completed').maxBy(travelDate).then(trip => getOrders().filter(o => o.status === 'Confirmed' && o.travelDate > today()).first()).then(order => getTrainsForDate(order.travelDate + 2).maxBy(remainingSeats))",
+          "successValidator": "getChangedOrder().id === targetOrder.id && getChangedOrder().newTravelDate === originalDate + 2 && getChangedOrder().newTrainId === targetTrain.id && getStatisticsView().viewed === true && getTripHistory().contains(t => t.id === targetOrder.id && t.travelDate === originalDate + 2)"
+        },
+        "resetRequirements": {
+          "mustIncludeTrips": true,
+          "mustIncludeOrders": true,
+          "mustIncludeSchedules": true,
+          "minItems": 3
+        },
+        "notes": "Full travel management lifecycle - the most comprehensive rail-travel task covering history review, order change, statistics update, and cross-verification",
+        "stages": [
+          {
+            "id": "nav_trip_history_001",
+            "label": "Navigated to trip history",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_trip_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "identify_recent_trip_001",
+            "label": "Identified most recent completed trip",
+            "successSignals": [
+              "apps:rail-travel:identify_most_recent_completed_trip"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_orders_001",
+            "label": "Navigated to orders",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_orders"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "find_confirmed_001",
+            "label": "Found confirmed future order",
+            "successSignals": [
+              "apps:rail-travel:find_confirmed_future_order"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "initiate_change_001",
+            "label": "Initiated ticket change",
+            "successSignals": [
+              "apps:rail-travel:initiate_ticket_change"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "search_alternative_001",
+            "label": "Searched alternative trains",
+            "successSignals": [
+              "apps:rail-travel:search_alternative_trains"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_max_availability_001",
+            "label": "Selected highest availability train",
+            "successSignals": [
+              "apps:rail-travel:select_highest_availability_train"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "confirm_change_001",
+            "label": "Confirmed ticket change",
+            "successSignals": [
+              "apps:rail-travel:confirm_ticket_change"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_stats_001",
+            "label": "Navigated to statistics",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_statistics"
+            ],
+            "eventMinCount": 1,
+            "reward": 2,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "record_stats_001",
+            "label": "Recorded updated statistics",
+            "successSignals": [
+              "apps:rail-travel:record_updated_statistics"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "verify_history_001",
+            "label": "Verified changed trip in history",
+            "successSignals": [
+              "apps:rail-travel:verify_changed_trip_in_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "tripHistory",
+              "description": "Trip history was viewed"
+            },
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "rescheduleOrderId",
+              "description": "A future order entered reschedule flow"
+            },
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "statisticsViewed",
+              "description": "Statistics/service summary was viewed"
+            }
+          ],
+          "description": "Full management cycle covered history, reschedule, and statistics"
+        }
+      },
+      {
+        "id": "rail-travel__easy__004",
+        "appId": "rail-travel",
+        "title": "Navigate to Search Page",
+        "difficulty": "easy",
+        "instruction": "Navigate to the train ticket search page.",
+        "goal": "Verify the agent can access the search page.",
+        "preconditions": {
+          "requires": [
+            "app_loaded"
+          ],
+          "resetGuarantee": "App is loaded and accessible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "navigate to search page",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Search page is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e004_1",
+              "eventName": "apps:rail-travel:navigate_to_search",
+              "reward": 30,
+              "once": true,
+              "label": "Navigated to search"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Search page displayed",
+          "failureCondition": "Search page not accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSearchPage()",
+          "successValidator": "assertSearchPageAccessed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing search page navigation.",
+        "stages": [
+          {
+            "id": "pr_e004_1",
+            "label": "Navigated to search",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "currentPage",
+          "value": "search",
+          "description": "Search page was accessed"
+        }
+      },
+      {
+        "id": "rail-travel__easy__005",
+        "appId": "rail-travel",
+        "title": "Navigate to Trip History",
+        "difficulty": "easy",
+        "instruction": "Navigate to the trip history page to view past trips.",
+        "goal": "Verify the agent can access trip history.",
+        "preconditions": {
+          "requires": [
+            "app_loaded"
+          ],
+          "resetGuarantee": "App is loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "navigate to trip history",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Trip history page is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e005_1",
+              "eventName": "apps:rail-travel:navigate_to_trip_history",
+              "reward": 30,
+              "once": true,
+              "label": "Navigated to trip history"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Trip history displayed",
+          "failureCondition": "Trip history not accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTripHistoryPage()",
+          "successValidator": "assertTripHistoryAccessed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing trip history navigation.",
+        "stages": [
+          {
+            "id": "pr_e005_1",
+            "label": "Navigated to trip history",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_trip_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "tripHistory",
+          "description": "Trip history was accessed"
+        }
+      },
+      {
+        "id": "rail-travel__easy__006",
+        "appId": "rail-travel",
+        "title": "View Travel Statistics",
+        "difficulty": "easy",
+        "instruction": "Navigate to view travel statistics.",
+        "goal": "Verify the agent can access travel statistics.",
+        "preconditions": {
+          "requires": [
+            "app_loaded"
+          ],
+          "resetGuarantee": "App is loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "navigate to view travel statistics",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Travel statistics page is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e006_1",
+              "eventName": "apps:rail-travel:view_travel_statistics",
+              "reward": 30,
+              "once": true,
+              "label": "Viewed travel statistics"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Statistics displayed",
+          "failureCondition": "Statistics not accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveStatisticsPage()",
+          "successValidator": "assertStatisticsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing statistics viewing.",
+        "stages": [
+          {
+            "id": "pr_e006_1",
+            "label": "Viewed travel statistics",
+            "successSignals": [
+              "apps:rail-travel:view_travel_statistics"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "statisticsViewed",
+          "description": "Travel statistics were viewed"
+        }
+      },
+      {
+        "id": "rail-travel__medium__005",
+        "appId": "rail-travel",
+        "title": "Fill Departure and Destination",
+        "difficulty": "medium",
+        "instruction": "Navigate to search and fill in departure and destination cities.",
+        "goal": "Verify the agent can fill route information.",
+        "preconditions": {
+          "requires": [
+            "cities_available"
+          ],
+          "resetGuarantee": "Cities are available for selection"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "route_filling",
+          "selectionRule": "navigate to search and fill departure and destination",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Search page accessed",
+          "Departure city filled",
+          "Destination city filled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m005_1",
+              "eventName": "apps:rail-travel:navigate_to_search",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to search"
+            },
+            {
+              "id": "pr_m005_2",
+              "eventName": "apps:rail-travel:fill_departure_destination",
+              "reward": 30,
+              "once": true,
+              "label": "Filled route"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Route filled",
+          "failureCondition": "Route not filled",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must fill via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTwoCities()",
+          "successValidator": "assertRouteFilled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing route filling.",
+        "stages": [
+          {
+            "id": "pr_m005_1",
+            "label": "Navigated to search",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m005_2",
+            "label": "Filled route",
+            "successSignals": [
+              "apps:rail-travel:fill_departure_destination"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "target": "store",
+                  "field": "query.from",
+                  "description": "Departure city was filled"
+                },
+                {
+                  "type": "field_not_empty",
+                  "target": "store",
+                  "field": "query.to",
+                  "description": "Destination city was filled"
+                }
+              ],
+              "description": "Departure and destination were filled"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:rail-travel:fill_departure_destination"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "rail-travel__medium__006",
+        "appId": "rail-travel",
+        "title": "Execute Train Search",
+        "difficulty": "medium",
+        "instruction": "Fill route information and execute a search for trains.",
+        "goal": "Verify the agent can search for trains.",
+        "preconditions": {
+          "requires": [
+            "cities_available",
+            "schedules_exist"
+          ],
+          "resetGuarantee": "Schedules exist between cities"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "train_search",
+          "selectionRule": "fill route and execute search",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Route filled",
+          "Search executed",
+          "Results displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m006_1",
+              "eventName": "apps:rail-travel:fill_departure_destination",
+              "reward": 20,
+              "once": true,
+              "label": "Filled route"
+            },
+            {
+              "id": "pr_m006_2",
+              "eventName": "apps:rail-travel:execute_search",
+              "reward": 30,
+              "once": true,
+              "label": "Executed search"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Search results displayed",
+          "failureCondition": "Search not executed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must execute search via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "form_filling",
+          "search_execution"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSearchableRoute()",
+          "successValidator": "assertSearchExecuted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing train search.",
+        "stages": [
+          {
+            "id": "pr_m006_1",
+            "label": "Filled route",
+            "successSignals": [
+              "apps:rail-travel:fill_departure_destination"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m006_2",
+            "label": "Executed search",
+            "successSignals": [
+              "apps:rail-travel:execute_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "queryResults.length",
+              "operator": ">=",
+              "value": 1,
+              "description": "Search returned results"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:rail-travel:execute_search"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "rail-travel__medium__007",
+        "appId": "rail-travel",
+        "title": "Select a Train from Results",
+        "difficulty": "medium",
+        "instruction": "Search for trains and select a train from the results.",
+        "goal": "Verify the agent can select a train.",
+        "preconditions": {
+          "requires": [
+            "schedules_exist"
+          ],
+          "resetGuarantee": "Search results available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "train_selection",
+          "selectionRule": "search and select any train",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Search executed",
+          "A train is selected"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m007_1",
+              "eventName": "apps:rail-travel:execute_search",
+              "reward": 20,
+              "once": true,
+              "label": "Executed search"
+            },
+            {
+              "id": "pr_m007_2",
+              "eventName": "apps:rail-travel:select_train",
+              "reward": 30,
+              "once": true,
+              "label": "Selected train"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Train selected",
+          "failureCondition": "Train not selected",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Must select via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "search_execution",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAvailableTrain()",
+          "successValidator": "assertTrainSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing train selection.",
+        "stages": [
+          {
+            "id": "pr_m007_1",
+            "label": "Executed search",
+            "successSignals": [
+              "apps:rail-travel:execute_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m007_2",
+            "label": "Selected train",
+            "successSignals": [
+              "apps:rail-travel:select_train"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedTrainId",
+              "description": "A train was selected"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:rail-travel:select_train"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "rail-travel__medium__008",
+        "appId": "rail-travel",
+        "title": "View Order Details",
+        "difficulty": "medium",
+        "instruction": "Navigate to orders and view order details.",
+        "goal": "Verify the agent can view order details.",
+        "preconditions": {
+          "requires": [
+            "orders_exist"
+          ],
+          "resetGuarantee": "At least 1 order exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "order_details",
+          "selectionRule": "view order details",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Order list accessed",
+          "Order details viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m008_1",
+              "eventName": "apps:rail-travel:view_order_details",
+              "reward": 40,
+              "once": true,
+              "label": "Viewed order details"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Order details displayed",
+          "failureCondition": "Order details not viewed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must view via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyOrder()",
+          "successValidator": "assertOrderDetailsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing order detail viewing.",
+        "stages": [
+          {
+            "id": "pr_m008_1",
+            "label": "Viewed order details",
+            "successSignals": [
+              "apps:rail-travel:view_order_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "viewedOrderId",
+          "description": "Order details were viewed"
+        }
+      },
+      {
+        "id": "rail-travel__hard__004",
+        "appId": "rail-travel",
+        "title": "Fill Passenger Information",
+        "difficulty": "hard",
+        "instruction": "Search for trains, select a train, then open passenger management and fill a valid passenger information form.",
+        "goal": "Verify the agent can combine train selection with natural passenger information entry.",
+        "preconditions": {
+          "requires": [
+            "schedules_exist"
+          ],
+          "resetGuarantee": "Trains available for booking"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "passenger_info",
+          "selectionRule": "select train and fill passenger info",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Train selected",
+          "Passenger information filled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr_h004_1",
+              "eventName": "apps:rail-travel:select_train",
+              "reward": 25,
+              "once": true,
+              "label": "Selected train"
+            },
+            {
+              "id": "pr_h004_2",
+              "eventName": "apps:rail-travel:fill_passenger_info",
+              "reward": 35,
+              "once": true,
+              "label": "Filled passenger info"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Passenger info filled",
+          "failureCondition": "Passenger info not filled",
+          "maxSteps": 9
+        },
+        "antiCheatNotes": [
+          "Must fill via UI"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "selection",
+          "form_filling",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTrainForBooking()",
+          "successValidator": "assertPassengerInfoFilled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing passenger info filling.",
+        "stages": [
+          {
+            "id": "pr_h004_1",
+            "label": "Selected train",
+            "successSignals": [
+              "apps:rail-travel:select_train"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h004_2",
+            "label": "Filled passenger info",
+            "successSignals": [
+              "apps:rail-travel:fill_passenger_info"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "passengerInfo",
+          "description": "Passenger information was filled"
+        }
+      },
+      {
+        "id": "rail-travel__hard__005",
+        "appId": "rail-travel",
+        "title": "Submit Booking",
+        "difficulty": "hard",
+        "instruction": "Search for trains, select a train and seat, fill or select passenger information, and submit the booking to reach checkout.",
+        "goal": "Verify the agent can complete the natural booking workflow up to checkout.",
+        "preconditions": {
+          "requires": [
+            "schedules_exist"
+          ],
+          "resetGuarantee": "Booking is functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "booking_submit",
+          "selectionRule": "complete booking workflow",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Train selected",
+          "Passenger info filled",
+          "Booking submitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h005_1",
+              "eventName": "apps:rail-travel:select_train",
+              "reward": 15,
+              "once": true,
+              "label": "Selected train"
+            },
+            {
+              "id": "pr_h005_2",
+              "eventName": "apps:rail-travel:fill_passenger_info",
+              "reward": 25,
+              "once": true,
+              "label": "Filled passenger info"
+            },
+            {
+              "id": "pr_h005_3",
+              "eventName": "apps:rail-travel:submit_booking",
+              "reward": 30,
+              "once": true,
+              "label": "Submitted booking"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Booking is submitted and checkout is reached",
+          "failureCondition": "Booking not submitted",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must complete booking via UI"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "selection",
+          "form_filling",
+          "submission",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAvailableTrainForBooking()",
+          "successValidator": "assertBookingSubmitted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing complete booking workflow.",
+        "stages": [
+          {
+            "id": "pr_h005_1",
+            "label": "Selected train",
+            "successSignals": [
+              "apps:rail-travel:select_train"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_2",
+            "label": "Filled passenger info",
+            "successSignals": [
+              "apps:rail-travel:fill_passenger_info"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_3",
+            "label": "Submitted booking",
+            "successSignals": [
+              "apps:rail-travel:submit_booking"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "bookingConfirmed",
+          "value": true,
+          "description": "Booking was submitted to checkout"
+        }
+      },
+      {
+        "id": "rail-travel__hard__006",
+        "appId": "rail-travel",
+        "title": "View History and Statistics",
+        "difficulty": "hard",
+        "instruction": "Navigate to trip history and view travel statistics.",
+        "goal": "Verify the agent can access history and statistics.",
+        "preconditions": {
+          "requires": [
+            "trips_exist"
+          ],
+          "resetGuarantee": "Trip history exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "history_statistics",
+          "selectionRule": "view history then statistics",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Trip history viewed",
+          "Travel statistics viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr_h006_1",
+              "eventName": "apps:rail-travel:navigate_to_trip_history",
+              "reward": 25,
+              "once": true,
+              "label": "Viewed history"
+            },
+            {
+              "id": "pr_h006_2",
+              "eventName": "apps:rail-travel:view_travel_statistics",
+              "reward": 35,
+              "once": true,
+              "label": "Viewed statistics"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "History and statistics viewed",
+          "failureCondition": "Not both viewed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHistoryAndStats()",
+          "successValidator": "assertHistoryAndStatsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing history and statistics access.",
+        "stages": [
+          {
+            "id": "pr_h006_1",
+            "label": "Viewed history",
+            "successSignals": [
+              "apps:rail-travel:navigate_to_trip_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h006_2",
+            "label": "Viewed statistics",
+            "successSignals": [
+              "apps:rail-travel:view_travel_statistics"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "tripHistory",
+              "description": "Trip history was viewed"
+            },
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "statisticsViewed",
+              "description": "Travel statistics were viewed"
+            }
+          ],
+          "description": "History and statistics were viewed"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "rail-travel-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:rail-travel:navigate_to_search",
+          "description": "Navigated to search"
+        },
+        {
+          "name": "apps:rail-travel:fill_departure_destination",
+          "description": "Filled route details"
+        },
+        {
+          "name": "apps:rail-travel:execute_search",
+          "description": "Executed search"
+        },
+        {
+          "name": "apps:rail-travel:navigate_to_orders",
+          "description": "Navigated to orders"
+        },
+        {
+          "name": "apps:rail-travel:view_order_list",
+          "description": "Viewed order list"
+        },
+        {
+          "name": "apps:rail-travel:navigate_to_statistics",
+          "description": "Navigated to statistics"
+        },
+        {
+          "name": "apps:rail-travel:view_all_statistics",
+          "description": "Viewed all statistics"
+        },
+        {
+          "name": "apps:rail-travel:search_trains",
+          "description": "Searched for trains"
+        },
+        {
+          "name": "apps:rail-travel:filter_morning_trains",
+          "description": "Filtered morning trains"
+        },
+        {
+          "name": "apps:rail-travel:sort_by_price",
+          "description": "Sorted by price"
+        },
+        {
+          "name": "apps:rail-travel:select_cheapest_morning_train",
+          "description": "Selected cheapest morning train"
+        },
+        {
+          "name": "apps:rail-travel:view_train_detail",
+          "description": "Viewed train detail"
+        },
+        {
+          "name": "apps:rail-travel:navigate_to_passengers",
+          "description": "Navigated to passengers"
+        },
+        {
+          "name": "apps:rail-travel:open_add_passenger_form",
+          "description": "Opened add form"
+        },
+        {
+          "name": "apps:rail-travel:fill_passenger_name",
+          "description": "Filled passenger name"
+        },
+        {
+          "name": "apps:rail-travel:fill_passenger_id",
+          "description": "Filled ID number"
+        },
+        {
+          "name": "apps:rail-travel:fill_passenger_phone",
+          "description": "Filled phone number"
+        },
+        {
+          "name": "apps:rail-travel:save_passenger",
+          "description": "Saved passenger"
+        },
+        {
+          "name": "apps:rail-travel:verify_passenger_in_list",
+          "description": "Verified passenger in list"
+        },
+        {
+          "name": "apps:rail-travel:search_for_tomorrow",
+          "description": "Searched for tomorrow"
+        },
+        {
+          "name": "apps:rail-travel:sort_by_duration",
+          "description": "Sorted by duration"
+        },
+        {
+          "name": "apps:rail-travel:select_fastest_train",
+          "description": "Selected fastest train"
+        },
+        {
+          "name": "apps:rail-travel:select_seat_type",
+          "description": "Selected seat type"
+        },
+        {
+          "name": "apps:rail-travel:select_passenger",
+          "description": "Selected passenger"
+        },
+        {
+          "name": "apps:rail-travel:create_order",
+          "description": "Created order"
+        },
+        {
+          "name": "apps:rail-travel:reach_payment_page",
+          "description": "Reached payment page"
+        },
+        {
+          "name": "apps:rail-travel:filter_confirmed_orders",
+          "description": "Filtered confirmed orders"
+        },
+        {
+          "name": "apps:rail-travel:identify_most_recent_order",
+          "description": "Identified most recent confirmed order"
+        },
+        {
+          "name": "apps:rail-travel:initiate_ticket_change",
+          "description": "Initiated ticket change"
+        },
+        {
+          "name": "apps:rail-travel:search_alternative_trains",
+          "description": "Searched alternative trains"
+        },
+        {
+          "name": "apps:rail-travel:select_first_available",
+          "description": "Selected first available train"
+        },
+        {
+          "name": "apps:rail-travel:confirm_ticket_change",
+          "description": "Confirmed ticket change"
+        },
+        {
+          "name": "apps:rail-travel:identify_intermediate_hub",
+          "description": "Identified hub city"
+        },
+        {
+          "name": "apps:rail-travel:search_segment_1",
+          "description": "Searched segment 1"
+        },
+        {
+          "name": "apps:rail-travel:select_earliest_train_segment1",
+          "description": "Selected earliest train for segment 1"
+        },
+        {
+          "name": "apps:rail-travel:search_segment_2",
+          "description": "Searched segment 2"
+        },
+        {
+          "name": "apps:rail-travel:select_earliest_train_segment2",
+          "description": "Selected earliest train for segment 2"
+        },
+        {
+          "name": "apps:rail-travel:create_new_passenger",
+          "description": "Created new passenger"
+        },
+        {
+          "name": "apps:rail-travel:create_multi_segment_order",
+          "description": "Created multi-segment order"
+        },
+        {
+          "name": "apps:rail-travel:verify_combined_summary",
+          "description": "Verified order summary"
+        },
+        {
+          "name": "apps:rail-travel:count_passengers",
+          "description": "Counted registered passengers"
+        },
+        {
+          "name": "apps:rail-travel:search_for_next_monday",
+          "description": "Searched for next Monday"
+        },
+        {
+          "name": "apps:rail-travel:sort_by_ticket_price",
+          "description": "Sorted by ticket price"
+        },
+        {
+          "name": "apps:rail-travel:identify_three_cheapest",
+          "description": "Identified 3 cheapest trains"
+        },
+        {
+          "name": "apps:rail-travel:calculate_group_costs",
+          "description": "Calculated group costs"
+        },
+        {
+          "name": "apps:rail-travel:select_best_group_option",
+          "description": "Selected best group option"
+        },
+        {
+          "name": "apps:rail-travel:select_all_passengers",
+          "description": "Selected all passengers"
+        },
+        {
+          "name": "apps:rail-travel:create_group_order",
+          "description": "Created group order"
+        },
+        {
+          "name": "apps:rail-travel:verify_total_price",
+          "description": "Verified total price"
+        },
+        {
+          "name": "apps:rail-travel:navigate_to_trip_history",
+          "description": "Navigated to trip history"
+        },
+        {
+          "name": "apps:rail-travel:identify_most_recent_completed_trip",
+          "description": "Identified most recent completed trip"
+        },
+        {
+          "name": "apps:rail-travel:find_confirmed_future_order",
+          "description": "Found confirmed future order"
+        },
+        {
+          "name": "apps:rail-travel:select_highest_availability_train",
+          "description": "Selected highest availability train"
+        },
+        {
+          "name": "apps:rail-travel:record_updated_statistics",
+          "description": "Recorded updated statistics"
+        },
+        {
+          "name": "apps:rail-travel:verify_changed_trip_in_history",
+          "description": "Verified changed trip in history"
+        }
+      ]
+    }
+  }
+}

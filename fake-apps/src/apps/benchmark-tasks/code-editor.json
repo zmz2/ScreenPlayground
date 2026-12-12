@@ -1,0 +1,1144 @@
+{
+  "appId": "code-editor",
+  "appName": "代码工作区",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "code-editor__easy__001",
+      "appId": "code-editor",
+      "title": "Set the Code Language to a Specific Value",
+      "difficulty": "easy",
+      "instruction": "Change the current document's programming language to a language that is different from the current language setting. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can change the code document's language configuration.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready"
+        ],
+        "resetGuarantee": "Code document loaded with a language already set"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "language_selection",
+        "selectionRule": "select any programming language that is different from the current doc.language value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "doc.language changed from its initial value",
+        "The new language value is a non-empty string",
+        "The set_language event was emitted with the new language",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:code-editor:set_language",
+            "reward": 20,
+            "once": true,
+            "label": "Changed code language"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:code-editor:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:code-editor:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "same_language",
+            "penalty": -15,
+            "condition": "Language value did not change from initial value"
+          }
+        ],
+        "doneCondition": "Code language successfully changed to a different value and result verified in detail view and list view",
+        "failureCondition": "Language unchanged or set to empty value",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify doc.language actually differs from its initial value",
+        "Check the set_language event carries the new language"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "configuration"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDifferentLanguage()",
+        "successValidator": "assertLanguageChanged()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing language configuration change.",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "target": "store.code.doc.language",
+        "value": "javascript",
+        "description": "Language has been changed from default javascript"
+      }
+    },
+    {
+      "id": "code-editor__easy__002",
+      "appId": "code-editor",
+      "title": "Toggle Source and Render Mode",
+      "difficulty": "easy",
+      "instruction": "Switch the code editor from its current mode to the opposite mode (source to render, or render to source). Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can toggle between source and render modes in the code editor.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready"
+        ],
+        "resetGuarantee": "Code editor loaded with mode set to either source or render"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "mode_toggle",
+        "selectionRule": "toggle from current mode to the opposite mode",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "mode state changed from its initial value",
+        "The toggle_mode event was emitted",
+        "updatePreview was triggered after mode change",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:code-editor:toggle_mode",
+            "reward": 15,
+            "once": true,
+            "label": "Toggled editor mode"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:code-editor:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:code-editor:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Editor mode successfully toggled to opposite value and result verified in detail view and list view",
+        "failureCondition": "Mode did not change",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify mode actually changed from its initial state",
+        "Check preview update was triggered"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "mode_switching"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOppositeMode()",
+        "successValidator": "assertModeToggled()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Simple mode toggle task.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.code.mode",
+        "expected": "render",
+        "description": "Mode has been toggled to render"
+      }
+    },
+    {
+      "id": "code-editor__easy__003",
+      "appId": "code-editor",
+      "title": "Set a Title for the Code Document",
+      "difficulty": "easy",
+      "instruction": "Set a title for the current code document. The title should be meaningful and relate to the code's purpose. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can set a title on a code document.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready"
+        ],
+        "resetGuarantee": "Code document loaded"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "document_title",
+        "selectionRule": "set a title that is different from the current doc.title value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "doc.title is non-empty and differs from its initial value",
+        "doc.dirty is true after title change",
+        "The title was set via setTitle action",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 45,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:code-editor:set_title",
+            "reward": 15,
+            "once": true,
+            "label": "Set code document title"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:code-editor:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:code-editor:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "empty_title",
+            "penalty": -15,
+            "condition": "Document title is empty"
+          }
+        ],
+        "doneCondition": "Code document title set to a non-empty, different value and result verified in detail view and list view",
+        "failureCondition": "Title empty or unchanged",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify doc.title differs from its initial value",
+        "Check doc.dirty flag is true after change"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNewDocumentTitle()",
+        "successValidator": "assertTitleSet()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task testing code document title setting.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.code.doc.dirty",
+        "expected": true,
+        "description": "Document has unsaved changes"
+      }
+    },
+    {
+      "id": "code-editor__medium__001",
+      "appId": "code-editor",
+      "title": "Write Code, Run It, and Verify Console Output",
+      "difficulty": "medium",
+      "instruction": "Write a short program in the current language that prints at least 2 distinct output lines. Run the code and verify the console shows the expected output without errors. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test code writing, execution, and output verification workflow.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready"
+        ],
+        "resetGuarantee": "Code document loaded with a runnable language set"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "code_output",
+        "selectionRule": "write code that produces at least 2 distinct console output lines, execute it, and confirm logs contain both lines",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "doc.content contains valid code for the current language",
+        "run action was invoked",
+        "logs array contains at least 2 entries",
+        "No error entries exist in the logs",
+        "The run event was emitted with correct language and line count",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 80,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:code-editor:edit_content",
+            "reward": 15,
+            "once": true,
+            "label": "Wrote code content"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:code-editor:run",
+            "reward": 25,
+            "once": true,
+            "label": "Executed code"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:code-editor:verify_output",
+            "reward": 15,
+            "once": true,
+            "label": "Verified console output"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:code-editor:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:code-editor:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:code-editor:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "execution_error",
+            "penalty": -20,
+            "condition": "Code execution produced error log entries"
+          },
+          {
+            "name": "insufficient_output",
+            "penalty": -15,
+            "condition": "Fewer than 2 distinct output lines in logs"
+          }
+        ],
+        "doneCondition": "Code written, executed successfully with 2+ output lines, no errors and changes verified in detail view, overview, and history log",
+        "failureCondition": "Code has errors or produces insufficient output",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the code actually runs without errors",
+        "Check logs contain at least 2 distinct output entries",
+        "Confirm no error-type log entries exist"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "code_writing",
+        "code_execution",
+        "output_verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveRunnableCodeWithOutput()",
+        "successValidator": "assertCodeExecutedWithCleanOutput()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing code writing and execution.",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "target": "store.code.doc.language",
+        "value": "javascript",
+        "description": "Language has been changed from default javascript"
+      }
+    },
+    {
+      "id": "code-editor__medium__002",
+      "appId": "code-editor",
+      "title": "Use Undo and Redo to Modify Code",
+      "difficulty": "medium",
+      "instruction": "Write some initial code content. Make at least 3 separate content modifications (each appending or inserting different code). Use undo to go back 2 steps, then redo to come forward 1 step. Verify the content state is correct after each operation. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test undo/redo workflow with code content across multiple edit steps.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready"
+        ],
+        "resetGuarantee": "Code document loaded with some initial content"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "edit_sequence",
+        "selectionRule": "perform at least 3 distinct setContent operations, undo twice, redo once, verify content state",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "At least 3 distinct content changes pushed to undoStack",
+        "After 2 undos, doc.content matches the state 2 edits ago",
+        "After 1 redo, doc.content matches the state 1 edit ago",
+        "undoStack and redoStack sizes reflect all operations correctly",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:code-editor:edit_content",
+            "reward": 15,
+            "once": true,
+            "label": "Made 3+ distinct edits"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:code-editor:undo",
+            "reward": 10,
+            "once": true,
+            "label": "Performed undo operations"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:code-editor:redo",
+            "reward": 10,
+            "once": true,
+            "label": "Performed redo operation"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:code-editor:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:code-editor:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:code-editor:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "insufficient_edits",
+            "penalty": -15,
+            "condition": "Fewer than 3 distinct edits before undo"
+          },
+          {
+            "name": "content_mismatch",
+            "penalty": -15,
+            "condition": "Content state after undo/redo does not match expected state"
+          }
+        ],
+        "doneCondition": "3+ edits made, undone twice, redone once with correct content state and changes verified in detail view, overview, and history log",
+        "failureCondition": "Not enough edits or undo/redo content mismatch",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify at least 3 distinct setContent calls were made",
+        "Check undoStack/redoStack sizes are correct after all operations",
+        "Confirm content after redo matches expected historical state"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "code_writing",
+        "undo_redo"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveEditSequence()",
+        "successValidator": "assertUndoRedoCorrectness()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing undo/redo with code edits.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "code.undoStack.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 edits added to undo stack"
+      }
+    },
+    {
+      "id": "code-editor__medium__003",
+      "appId": "code-editor",
+      "title": "Load a Task and Write Matching Code",
+      "difficulty": "medium",
+      "instruction": "Load a coding task from the task panel whose title has the most words (longest title). Read the task requirements, then write code that addresses the task's acceptance criteria. Run the code to verify it executes without errors. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test task loading, requirement analysis, and targeted code implementation.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready",
+          "tasks_available"
+        ],
+        "resetGuarantee": "At least 3 coding tasks available with varying title lengths"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "coding_task",
+        "selectionRule": "select the task whose title contains the maximum number of words (split by spaces), load it, write matching code, run it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The loaded task has the title with the most words among all available tasks",
+        "doc.content contains code relevant to the task requirements",
+        "doc.language matches the task's specified language",
+        "Code was run and produced no error log entries",
+        "The load_doc event was emitted with the task's id",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:code-editor:load_doc",
+            "reward": 15,
+            "once": true,
+            "label": "Loaded task with longest title"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:code-editor:edit_content",
+            "reward": 20,
+            "once": true,
+            "label": "Wrote task-matching code"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:code-editor:run",
+            "reward": 15,
+            "once": true,
+            "label": "Executed code successfully"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:code-editor:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:code-editor:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:code-editor:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task",
+            "penalty": -20,
+            "condition": "Loaded task does not have the longest title"
+          },
+          {
+            "name": "execution_error",
+            "penalty": -15,
+            "condition": "Code execution produced errors"
+          }
+        ],
+        "doneCondition": "Longest-title task loaded, relevant code written in correct language, executed without errors and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong task loaded, code irrelevant, or execution failed",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the selected task truly has the most words in its title",
+        "Check the code content is relevant to the task requirements",
+        "Confirm code language matches the task's specified language"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "code_writing",
+        "code_execution",
+        "task_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLongestTitleTask()",
+        "successValidator": "assertTaskLoadedAndCodeImplemented()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing task-based code implementation.",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "target": "store.code.doc.language",
+        "value": "javascript",
+        "description": "Language has been changed from default javascript"
+      }
+    },
+    {
+      "id": "code-editor__medium__004",
+      "appId": "code-editor",
+      "title": "Write Code, Save, and View in Preview Pane",
+      "difficulty": "medium",
+      "instruction": "Write HTML code that renders a visible element on the page. Save the document, then switch to the preview pane to verify the rendered output is correct. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test HTML code writing, saving, and preview verification workflow.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready"
+        ],
+        "resetGuarantee": "Code document loaded, language can be changed"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "html_output",
+        "selectionRule": "write HTML code containing at least one visible element (e.g., heading, paragraph, div with text), save and preview",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "doc.language is set to a value containing 'html'",
+        "doc.content contains valid HTML with at least one visible text element",
+        "save action was called (doc.dirty is false)",
+        "Mode was switched to render for preview",
+        "previewContent was updated via updatePreview",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr013",
+            "eventName": "apps:code-editor:set_language",
+            "reward": 10,
+            "once": true,
+            "label": "Set language to HTML"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:code-editor:edit_content",
+            "reward": 15,
+            "once": true,
+            "label": "Wrote HTML content"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:code-editor:save",
+            "reward": 10,
+            "once": true,
+            "label": "Saved document"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:code-editor:update_preview",
+            "reward": 15,
+            "once": true,
+            "label": "Viewed rendered preview"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:code-editor:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:code-editor:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:code-editor:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "not_html",
+            "penalty": -15,
+            "condition": "Language is not set to HTML"
+          },
+          {
+            "name": "unsaved",
+            "penalty": -10,
+            "condition": "Document not saved before preview"
+          }
+        ],
+        "doneCondition": "HTML code written, saved, and preview rendered and changes verified in detail view, overview, and history log",
+        "failureCondition": "Not HTML, not saved, or preview not checked",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify language contains 'html'",
+        "Check HTML content has visible text elements",
+        "Confirm preview was rendered after saving"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "code_writing",
+        "saving",
+        "mode_switching",
+        "preview_verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHtmlCodeWithVisibleElements()",
+        "successValidator": "assertHtmlSavedAndPreviewed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing HTML workflow with preview.",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "target": "store.code.doc.language",
+        "value": "javascript",
+        "description": "Language has been changed from default javascript"
+      }
+    },
+    {
+      "id": "code-editor__hard__001",
+      "appId": "code-editor",
+      "title": "Complete Multiple Tasks from History and Compare Outputs",
+      "difficulty": "hard",
+      "instruction": "Navigate to the task history page. Review the list of previously completed tasks. Return to the workspace and write a program that combines functionality from at least 2 different historical task types (e.g., data processing + CLI). Run the combined program and verify the output contains results from both functional areas. Clear the console, then run again to confirm clean output. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test history review, multi-task synthesis, code composition, execution verification, and console management.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready",
+          "history_available"
+        ],
+        "resetGuarantee": "Task history contains at least 3 completed tasks of different types"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "multi_task_synthesis",
+        "selectionRule": "review history, identify at least 2 distinct task types, write combined code addressing both, run twice (once after clearing console)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "History page was viewed (history view navigated to)",
+        "Code content addresses at least 2 distinct task domains",
+        "Code was run and produced output from both domains",
+        "Console was cleared (clearLogs called, logs array was emptied)",
+        "Code was run again after clear and produced new log entries",
+        "No error entries in the final log set",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr017",
+            "eventName": "apps:code-editor:view_history",
+            "reward": 15,
+            "once": true,
+            "label": "Reviewed task history"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:code-editor:edit_content",
+            "reward": 20,
+            "once": true,
+            "label": "Wrote multi-domain code"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:code-editor:run",
+            "reward": 15,
+            "once": true,
+            "label": "Executed combined code"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:code-editor:clear_logs",
+            "reward": 10,
+            "once": true,
+            "label": "Cleared console"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:code-editor:run_again",
+            "reward": 15,
+            "once": true,
+            "label": "Re-executed after clear"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:code-editor:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:code-editor:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "single_domain",
+            "penalty": -20,
+            "condition": "Code only addresses one task domain"
+          },
+          {
+            "name": "console_not_cleared",
+            "penalty": -15,
+            "condition": "Console was not cleared between runs"
+          },
+          {
+            "name": "errors_present",
+            "penalty": -15,
+            "condition": "Final execution has error log entries"
+          }
+        ],
+        "doneCondition": "History reviewed, multi-domain code written, run twice with clear between, no errors and final state verified on overview page and history log",
+        "failureCondition": "Single domain code, console not cleared, or errors in output",
+        "maxSteps": 20
+      },
+      "antiCheatNotes": [
+        "Verify the code addresses at least 2 distinct functional domains",
+        "Check logs were cleared between the two runs",
+        "Confirm second run produced fresh output without errors"
+      ],
+      "estimatedSteps": 17,
+      "requiredCapabilities": [
+        "navigation",
+        "history_review",
+        "code_writing",
+        "code_execution",
+        "console_management",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMultiTaskSynthesis()",
+        "successValidator": "assertMultiDomainCodeWithDualExecution()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task testing multi-task synthesis and execution verification.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.code.logs.length",
+        "expected": 0,
+        "description": "Logs are cleared after clearLogs call"
+      }
+    },
+    {
+      "id": "code-editor__hard__002",
+      "appId": "code-editor",
+      "title": "Write a Multi-Function Program with Error Handling and Clean Execution",
+      "difficulty": "hard",
+      "instruction": "Write a program that defines at least 3 functions, includes error handling (try/catch or equivalent), produces both informational and error output during execution. Run the code and verify the console shows a mix of info and error logs. Then modify the code to fix all error-producing sections so the second run produces only info/success logs. Run again to verify clean output. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test complex program development with error handling, debugging, and iterative improvement.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready"
+        ],
+        "resetGuarantee": "Code document loaded with a language that supports error handling"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "iterative_program",
+        "selectionRule": "write a 3+ function program with intentional error paths, run and verify mixed logs, fix errors, run again to verify clean logs",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Code defines at least 3 named functions",
+        "Code includes error handling constructs (try/catch or equivalent)",
+        "First run produces both info/log and error type entries in logs",
+        "Code was modified between runs",
+        "Second run produces no error type entries in logs",
+        "logs array has entries from both execution runs",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr022",
+            "eventName": "apps:code-editor:edit_content",
+            "reward": 20,
+            "once": true,
+            "label": "Wrote multi-function program"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:code-editor:run",
+            "reward": 15,
+            "once": true,
+            "label": "First execution with errors"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:code-editor:fix_errors",
+            "reward": 25,
+            "once": true,
+            "label": "Fixed error-producing code"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:code-editor:run_clean",
+            "reward": 20,
+            "once": true,
+            "label": "Second clean execution"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:code-editor:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:code-editor:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "insufficient_functions",
+            "penalty": -15,
+            "condition": "Fewer than 3 functions defined"
+          },
+          {
+            "name": "no_error_handling",
+            "penalty": -15,
+            "condition": "Code has no error handling constructs"
+          },
+          {
+            "name": "errors_not_fixed",
+            "penalty": -25,
+            "condition": "Second run still has error log entries"
+          }
+        ],
+        "doneCondition": "3+ function program written with error handling, first run had errors, code fixed, second run clean and final state verified on overview page and history log",
+        "failureCondition": "Insufficient functions, no error handling, or errors not fixed in second run",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify at least 3 named functions exist in the code",
+        "Check first run produced both info and error log entries",
+        "Confirm second run has zero error entries"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "code_writing",
+        "code_execution",
+        "debugging",
+        "iterative_improvement",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMultiFunctionWithErrorHandling()",
+        "successValidator": "assertIterativeDebugWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Hard task testing iterative debugging and error resolution.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.code.logs.length",
+        "expected": 0,
+        "description": "Logs are cleared after clearLogs call"
+      }
+    },
+    {
+      "id": "code-editor__hard__003",
+      "appId": "code-editor",
+      "title": "Create a Task Description, Write Implementation, and Run with Preview",
+      "difficulty": "hard",
+      "instruction": "Load a task from the task list whose title is alphabetically last. Set the task description as the current task. Write a complete HTML implementation that addresses the task requirements (must include at least one interactive element like a button or form). Set the language to HTML. Write the implementation code. Save the document. Switch to render mode and verify the preview renders correctly. Then switch back to source mode and make one additional improvement to the code, and save again. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complete task-to-implementation workflow including task selection, HTML development with interactive elements, save/preview cycle, and iterative improvement.",
+      "preconditions": {
+        "requires": [
+          "code_store_ready",
+          "task_store_ready"
+        ],
+        "resetGuarantee": "At least 3 coding tasks available with varying titles"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task_implementation",
+        "selectionRule": "select the task whose title is alphabetically last (lexicographic maximum), load it as current task, implement in HTML with interactive elements",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The loaded task has the alphabetically last title among available tasks",
+        "task.current has been set to the selected task",
+        "doc.language contains 'html'",
+        "doc.content contains HTML with at least one interactive element (button, input, form, etc.)",
+        "save was called at least once (doc.dirty was false at some point)",
+        "Mode was switched to render for preview verification",
+        "After preview, mode was switched back to source",
+        "Additional code improvement was made and saved",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 135,
+        "progressRewards": [
+          {
+            "id": "pr026",
+            "eventName": "apps:code-editor:load_doc",
+            "reward": 15,
+            "once": true,
+            "label": "Loaded alphabetically last task"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:code-editor:set_language",
+            "reward": 10,
+            "once": true,
+            "label": "Set language to HTML"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:code-editor:edit_content",
+            "reward": 20,
+            "once": true,
+            "label": "Wrote HTML with interactive elements"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:code-editor:save",
+            "reward": 10,
+            "once": true,
+            "label": "First save"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:code-editor:toggle_mode",
+            "reward": 15,
+            "once": true,
+            "label": "Previewed in render mode"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:code-editor:improve_and_save",
+            "reward": 20,
+            "once": true,
+            "label": "Improved code and saved again"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:code-editor:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:code-editor:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task",
+            "penalty": -20,
+            "condition": "Loaded task is not the alphabetically last one"
+          },
+          {
+            "name": "no_interactive_element",
+            "penalty": -15,
+            "condition": "HTML has no interactive elements"
+          },
+          {
+            "name": "no_improvement",
+            "penalty": -15,
+            "condition": "No code improvement was made after preview"
+          }
+        ],
+        "doneCondition": "Last task loaded, HTML with interactive elements written, previewed, improved, and saved and final state verified on overview page and history log",
+        "failureCondition": "Wrong task, no interactive elements, or no post-preview improvement",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify the loaded task has the alphabetically last title",
+        "Check HTML contains interactive elements (button, input, form, etc.)",
+        "Confirm code was modified after preview and saved again"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "task_management",
+        "code_writing",
+        "saving",
+        "mode_switching",
+        "preview_verification",
+        "iterative_improvement",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveAlphabeticallyLastTask()",
+        "successValidator": "assertCompleteTaskToImplementationWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task testing full task-to-code lifecycle with preview and iteration.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.code.logs.length",
+        "expected": 0,
+        "description": "Logs are cleared after clearLogs call"
+      }
+    }
+  ]
+}

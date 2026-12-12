@@ -1,0 +1,3187 @@
+{
+  "appId": "budget",
+  "appName": "Budget Tracker",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "budget__easy__001",
+        "appId": "budget",
+        "title": "Record a Simple Expense Entry",
+        "difficulty": "easy",
+        "instruction": "Record a new expense entry with an amount, select a category from the available expense categories, and add a short note.",
+        "goal": "Verify the agent can record a basic expense transaction using the ledger form.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger is freshly loaded with random entries and categories available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category",
+          "selectionRule": "select the expense category with the current minimum total spending (lowest expenseByCategory value)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new expense entry exists in the entries list",
+          "The entry has a valid positive amount",
+          "The entry's category matches the least-spent category at the time of selection",
+          "The entry has a non-empty note field"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:budget:record_expense",
+              "reward": 20,
+              "once": true,
+              "label": "Recorded expense entry"
+            },
+            {
+              "id": "pr001b",
+              "eventName": "apps:budget:quick_add_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Completed quick add entry"
+            },
+            {
+              "id": "pr001c",
+              "eventName": "apps:budget:set_category",
+              "reward": 15,
+              "once": true,
+              "label": "Selected expense category"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category",
+              "penalty": -10,
+              "condition": "Selected category is not the one with minimum current spending"
+            }
+          ],
+          "doneCondition": "New expense entry recorded with correct category and a note",
+          "failureCondition": "Expense entry was not created or has invalid data",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the category selection is based on actual expenseByCategory data",
+          "Check the note field is not empty"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "category_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLeastSpentCategory()",
+          "successValidator": "assertNewExpenseEntryWithCorrectCategory()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Easy task testing basic expense recording with dynamic category selection.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Recorded expense entry",
+            "successSignals": [
+              "apps:budget:record_expense"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001b",
+            "label": "Completed quick add entry",
+            "successSignals": [
+              "apps:budget:quick_add_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001c",
+            "label": "Selected expense category",
+            "successSignals": [
+              "apps:budget:set_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "quickEntryCount",
+          "value": 0,
+          "description": "At least one expense entry was recorded"
+        }
+      },
+      {
+        "id": "budget__easy__002",
+        "appId": "budget",
+        "title": "View Current Balance and Budget Insights",
+        "difficulty": "easy",
+        "instruction": "Navigate to the ledger overview and read the current balance figure showing income minus expenses. View the budget insights and envelope to understand daily available budget.",
+        "goal": "Verify the agent can navigate to the overview and read the balance state.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has at least some income and expense entries"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "balance_value",
+          "selectionRule": "read the current balance getter value directly from the store state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Current page is the ledger or overview page",
+          "The agent correctly reports the balance value matching the store balance getter",
+          "The reported value equals totalIncome minus totalExpense"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:budget:view_net_worth",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to overview"
+            },
+            {
+              "id": "pr002b",
+              "eventName": "apps:budget:view_insight",
+              "reward": 25,
+              "once": true,
+              "label": "Viewed budget insights"
+            },
+            {
+              "id": "pr002c",
+              "eventName": "apps:budget:view_budget_envelope",
+              "reward": 25,
+              "once": true,
+              "label": "Viewed budget envelope"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Agent correctly reports the current balance value",
+          "failureCondition": "Agent navigates to wrong page or reports incorrect balance",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the agent reads the actual balance, not a hardcoded value",
+          "The balance varies per reset"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCurrentBalance()",
+          "successValidator": "assertReportedBalanceMatchesStore()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Simple navigation and data reading task.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Navigated to overview",
+            "successSignals": [
+              "apps:budget:view_net_worth"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002b",
+            "label": "Viewed budget insights",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002c",
+            "label": "Viewed budget envelope",
+            "successSignals": [
+              "apps:budget:view_budget_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "insightViews",
+          "value": 0,
+          "description": "Budget overview has been viewed"
+        }
+      },
+      {
+        "id": "budget__easy__003",
+        "appId": "budget",
+        "title": "Filter Transactions by Type",
+        "difficulty": "easy",
+        "instruction": "On the ledger page, apply a filter to show only income transactions or only expense transactions, whichever type has fewer entries currently.",
+        "goal": "Verify the agent can filter transactions by type with dynamic selection.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has both income and expense entries with different counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "transaction_type",
+          "selectionRule": "count income entries and expense entries separately, select the type with the minimum count",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "filter state is set to either 'income' or 'expense' (not 'all')",
+          "filteredEntries list contains only entries of the selected type",
+          "The selected type has fewer entries than the other type"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:budget:set_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Applied type filter"
+            },
+            {
+              "id": "pr003b",
+              "eventName": "apps:budget:filter_transactions",
+              "reward": 20,
+              "once": true,
+              "label": "Set transaction filter"
+            },
+            {
+              "id": "pr003c",
+              "eventName": "apps:budget:set_category",
+              "reward": 25,
+              "once": true,
+              "label": "Filtered transactions by type"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_type_selected",
+              "penalty": -10,
+              "condition": "Selected type is not the one with the minimum entry count"
+            }
+          ],
+          "doneCondition": "Transactions filtered to show only the less common type",
+          "failureCondition": "Filter not applied or wrong type selected",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the type selection is based on actual entry counts",
+          "Check filteredEntries only contains the selected type"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLessCommonTransactionType()",
+          "successValidator": "assertFilteredEntriesMatchType()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Easy task testing transaction type filtering with dynamic selection.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Applied type filter",
+            "successSignals": [
+              "apps:budget:set_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr003b",
+            "label": "Set transaction filter",
+            "successSignals": [
+              "apps:budget:filter_transactions"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr003c",
+            "label": "Filtered transactions by type",
+            "successSignals": [
+              "apps:budget:set_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "filter",
+          "operator": "!=",
+          "value": "all",
+          "description": "Ledger is filtered to show only one transaction type"
+        }
+      },
+      {
+        "id": "budget__medium__001",
+        "appId": "budget",
+        "title": "Set Monthly Budget Limit and Allocate Envelopes",
+        "difficulty": "medium",
+        "instruction": "Navigate to the budget planning page, set a new monthly budget limit, then allocate budget envelopes for at least three different expense categories. The envelope allocations should be proportional to each category's current spending relative to total expenses.",
+        "goal": "Complete budget planning including setting overall limit and proportional envelope allocations.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has expense entries across multiple categories"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category_caps",
+          "selectionRule": "select the 3 categories with the highest current spending and allocate envelopes proportional to their share of total expenses",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "monthlyLimit state has been changed from its initial value",
+          "At least 3 envelope allocations have been made",
+          "The allocated categories are the top 3 by current spending",
+          "Envelope allocation values are proportional to each category's spending share"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:budget:view_budget_envelope",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to planning page"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:budget:set_limit",
+              "reward": 15,
+              "once": true,
+              "label": "Set monthly budget limit"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:budget:assign_envelope",
+              "reward": 25,
+              "once": true,
+              "label": "Allocated budget envelopes"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_categories_selected",
+              "penalty": -15,
+              "condition": "Allocated categories are not the top 3 by spending"
+            },
+            {
+              "name": "allocations_not_proportional",
+              "penalty": -10,
+              "condition": "Envelope allocations do not reflect proportional spending distribution"
+            }
+          ],
+          "doneCondition": "Monthly limit and at least 3 proportional envelope allocations have been set",
+          "failureCondition": "Planning page not reached or envelopes not allocated correctly",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the selected categories are truly the top 3 by expenseByCategory",
+          "Check allocation values are proportional, not arbitrary numbers"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "comparison",
+          "calculation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTop3SpendingCategories()",
+          "successValidator": "assertProportionalEnvelopeAllocations()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task testing budget planning with proportional calculation.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Navigated to planning page",
+            "successSignals": [
+              "apps:budget:view_budget_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Set monthly budget limit",
+            "successSignals": [
+              "apps:budget:set_limit"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Allocated budget envelopes",
+            "successSignals": [
+              "apps:budget:assign_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "envelopeAssignedTotal",
+          "value": 0,
+          "description": "At least one envelope allocation has been made"
+        }
+      },
+      {
+        "id": "budget__medium__002",
+        "appId": "budget",
+        "title": "Sort Transactions by Amount and Find Largest Expense",
+        "difficulty": "medium",
+        "instruction": "On the ledger page, sort all transactions by amount in descending order and identify the single largest expense entry. Report its category, amount, and note.",
+        "goal": "Complete sorting functionality combined with data reading to identify the maximum expense.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has at least 5 expense entries with varying amounts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "expense_entry",
+          "selectionRule": "filter entries to type 'expense', sort by amount descending, select the first entry (maximum amount)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "sortBy state is set to 'amount'",
+          "categoryFilter or filter is set to show only expenses",
+          "The agent correctly identifies the expense with the maximum amount",
+          "The reported category, amount, and note match the actual largest expense entry"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:budget:set_sort",
+              "reward": 10,
+              "once": true,
+              "label": "Applied amount sort"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:budget:set_filter",
+              "reward": 10,
+              "once": true,
+              "label": "Filtered to expenses only"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:budget:view_insight",
+              "reward": 20,
+              "once": true,
+              "label": "Identified largest expense"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_expense_identified",
+              "penalty": -15,
+              "condition": "Identified expense is not the one with the absolute maximum amount"
+            }
+          ],
+          "doneCondition": "Largest expense correctly identified with category, amount, and note",
+          "failureCondition": "Sort not applied or wrong expense identified",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the sort state actually changed to 'amount'",
+          "Check the identified expense truly has the maximum amount across all expenses"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "filtering",
+          "data_reading",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargestExpense()",
+          "successValidator": "assertLargestExpenseCorrectlyIdentified()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task combining sorting, filtering, and data reading.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Applied amount sort",
+            "successSignals": [
+              "apps:budget:set_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Filtered to expenses only",
+            "successSignals": [
+              "apps:budget:set_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Identified largest expense",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "sortBy",
+              "value": "amount",
+              "description": "Transactions sorted by amount"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "budget__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "budget__medium__003",
+        "appId": "budget",
+        "title": "Record Income and Expense Then Check Balance Change",
+        "difficulty": "medium",
+        "instruction": "First record a new income entry with a specific amount and category, then record a new expense entry with a smaller amount. After both entries are recorded, verify that the balance has increased by the difference between the income and expense amounts.",
+        "goal": "Complete sequential recording of income and expense entries with balance verification.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger is in a valid state with existing balance"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "amount_pair",
+          "selectionRule": "choose an income amount that is larger than the chosen expense amount, ensuring positive net change",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new income entry was added to entries",
+          "A new expense entry was added to entries after the income entry",
+          "The income amount is greater than the expense amount",
+          "The final balance equals the initial balance plus income amount minus expense amount"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:budget:record_income",
+              "reward": 15,
+              "once": true,
+              "label": "Recorded income entry"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:budget:record_expense",
+              "reward": 15,
+              "once": true,
+              "label": "Recorded expense entry"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:budget:view_budget_envelope",
+              "reward": 15,
+              "once": true,
+              "label": "Verified balance change"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "income_not_larger",
+              "penalty": -10,
+              "condition": "Income amount is not greater than expense amount"
+            },
+            {
+              "name": "balance_mismatch",
+              "penalty": -15,
+              "condition": "Final balance does not match expected calculation"
+            }
+          ],
+          "doneCondition": "Income and expense recorded, balance correctly changed by the net difference",
+          "failureCondition": "Either entry not recorded or balance calculation is wrong",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the income entry was recorded before the expense entry",
+          "Check the balance change matches the exact net difference"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "form_filling",
+          "sequential_reasoning",
+          "calculation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveValidIncomeExpensePair()",
+          "successValidator": "assertBalanceChangeCorrect()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing sequential recording and balance verification.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Recorded income entry",
+            "successSignals": [
+              "apps:budget:record_income"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Recorded expense entry",
+            "successSignals": [
+              "apps:budget:record_expense"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Verified balance change",
+            "successSignals": [
+              "apps:budget:view_budget_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "quickEntryCount",
+          "value": 1,
+          "description": "At least 2 entries (income and expense) were recorded"
+        }
+      },
+      {
+        "id": "budget__medium__004",
+        "appId": "budget",
+        "title": "Delete a Transaction and Verify Balance Update",
+        "difficulty": "medium",
+        "instruction": "Find the expense transaction with the smallest amount in the ledger, delete it, and then verify that the balance has increased by exactly that amount.",
+        "goal": "Complete transaction deletion and the downstream effect on balance calculation.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has at least 3 expense entries with varying amounts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "expense_entry",
+          "selectionRule": "filter to expense type only, select the entry with the minimum amount value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The expense entry with the minimum amount no longer exists in the entries list",
+          "The current balance equals the previous balance plus the deleted entry's amount",
+          "totalExpense has decreased by exactly the deleted entry's amount"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:budget:filter_transactions",
+              "reward": 10,
+              "once": true,
+              "label": "Identified smallest expense"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:budget:delete_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Deleted transaction"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:budget:view_insight",
+              "reward": 20,
+              "once": true,
+              "label": "Verified balance updated correctly"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_entry_deleted",
+              "penalty": -15,
+              "condition": "Deleted entry is not the expense with the minimum amount"
+            },
+            {
+              "name": "balance_not_updated",
+              "penalty": -10,
+              "condition": "Balance did not change by the expected amount"
+            }
+          ],
+          "doneCondition": "Smallest expense deleted and balance correctly updated",
+          "failureCondition": "Wrong entry deleted or balance not properly updated",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the deleted entry was truly the smallest expense",
+          "Check balance changed by exactly the deleted amount, not some other value"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "comparison",
+          "deletion",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSmallestExpense()",
+          "successValidator": "assertBalanceUpdatedAfterDeletion()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task testing deletion with downstream balance verification.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Identified smallest expense",
+            "successSignals": [
+              "apps:budget:filter_transactions"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Deleted transaction",
+            "successSignals": [
+              "apps:budget:delete_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Verified balance updated correctly",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "filterHitCount",
+              "value": 0,
+              "description": "Transactions were filtered to locate the target expense"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "budget__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "budget__hard__001",
+        "appId": "budget",
+        "title": "Full Budget Planning Cycle with Bill Plan and Payment",
+        "difficulty": "hard",
+        "instruction": "Navigate to the planning page and set a monthly budget limit. Then create a new bill plan with a name, amount, and due date. After creating the bill plan, navigate back to the ledger and record an expense entry for a different category. Then find the bill plan you just created and pay it from an account with sufficient balance. Finally, verify that the account balance decreased by the bill amount and the bill plan is marked as paid.",
+        "goal": "Complete complete budget planning cycle including limit setting, bill creation, expense recording, bill payment, and balance verification.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized",
+            "accounts_have_balance"
+          ],
+          "resetGuarantee": "At least one account has sufficient balance to pay a new bill"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "bill_and_account",
+          "selectionRule": "create a bill with an amount less than the maximum available account balance, then pay it from the account with the highest current balance",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "monthlyLimit has been changed from its initial value",
+          "A new bill plan exists in billPlans with name, amount, and dueDay set",
+          "A new expense entry was recorded in a category different from any bill-related category",
+          "The bill plan is marked as paid (paid = true)",
+          "The paying account's balance decreased by exactly the bill amount",
+          "The bill payment was recorded in the activity log"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr016",
+              "eventName": "apps:budget:set_limit",
+              "reward": 15,
+              "once": true,
+              "label": "Set monthly budget limit"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:budget:add_bill_plan",
+              "reward": 20,
+              "once": true,
+              "label": "Created bill plan"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:budget:record_expense",
+              "reward": 15,
+              "once": true,
+              "label": "Recorded expense entry"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:budget:pay_bill",
+              "reward": 25,
+              "once": true,
+              "label": "Paid bill from account"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:budget:view_bill_risk",
+              "reward": 20,
+              "once": true,
+              "label": "Verified payment effects on balance and bill status"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "bill_not_paid",
+              "penalty": -25,
+              "condition": "Bill plan is not marked as paid after payment attempt"
+            },
+            {
+              "name": "balance_not_decreased",
+              "penalty": -20,
+              "condition": "Account balance did not decrease by the bill amount"
+            },
+            {
+              "name": "wrong_account_used",
+              "penalty": -10,
+              "condition": "Bill was not paid from the account with the highest balance"
+            }
+          ],
+          "doneCondition": "Budget limit set, bill created and paid, expense recorded, all balances verified",
+          "failureCondition": "Any step in the planning cycle fails or verification shows incorrect state",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the bill was paid from the account with the highest balance",
+          "Check the bill plan's paid flag is actually set to true",
+          "Confirm the account balance decreased by exactly the bill amount"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "bill_management",
+          "payment",
+          "calculation",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestBalanceAccount()",
+          "successValidator": "assertCompleteBudgetPlanningCycle()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task covering full budget planning cycle with payment and verification.",
+        "stages": [
+          {
+            "id": "pr016",
+            "label": "Set monthly budget limit",
+            "successSignals": [
+              "apps:budget:set_limit"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Created bill plan",
+            "successSignals": [
+              "apps:budget:add_bill_plan"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Recorded expense entry",
+            "successSignals": [
+              "apps:budget:record_expense"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Paid bill from account",
+            "successSignals": [
+              "apps:budget:pay_bill"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Verified payment effects on balance and bill status",
+            "successSignals": [
+              "apps:budget:view_bill_risk"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "quickEntryCount",
+              "value": 0,
+              "description": "At least one expense entry was recorded"
+            },
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "billPlans.0.paid",
+              "value": true,
+              "description": "Bill plan has been paid"
+            }
+          ]
+        }
+      },
+      {
+        "id": "budget__hard__002",
+        "appId": "budget",
+        "title": "Expense Analysis with Category Trend and Budget Alert Response",
+        "difficulty": "hard",
+        "instruction": "Analyze all expense categories to find the category that is closest to exceeding its category cap (highest spending-to-cap ratio). View that category's trend details. Then record 3 new expense entries in that same category with amounts that will push it over its cap. After each entry, check whether a budget alert has been triggered. Finally, adjust the category cap upward to accommodate the new spending and verify the budget alert is resolved.",
+        "goal": "Complete a complex expense analysis, trend viewing, multi-entry recording with alert monitoring, and budget adjustment.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized",
+            "category_caps_set"
+          ],
+          "resetGuarantee": "All expense categories have caps set and varied spending levels"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category_at_risk",
+          "selectionRule": "accept ties for the highest reset spending-to-cap ratio below 100%, bind the trend, three new entries, alert, cap change, and final insight to the same category",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected category is tied for the highest reset spending-to-cap ratio below 100%",
+          "The target category trend is viewed before new expenses are recorded",
+          "Exactly three new expenses are recorded, all in the target category",
+          "Their total pushes target-category spending above its reset cap and produces an alert for that category",
+          "The target cap is subsequently raised to at least final spending, resolving the category alert",
+          "The updated insight is reviewed after the cap change"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr021",
+              "eventName": "apps:budget:view_category_trend",
+              "reward": 35,
+              "once": true,
+              "label": "Viewed the target category trend"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:budget:record_expense",
+              "reward": 20,
+              "once": false,
+              "label": "Recorded target-category expenses"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:budget:budget_alert",
+              "reward": 15,
+              "once": true,
+              "label": "Observed the budget alert"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:budget:set_category_cap",
+              "reward": 20,
+              "once": true,
+              "label": "Adjusted the category cap"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:budget:view_insight",
+              "reward": 15,
+              "once": true,
+              "label": "Reviewed the updated insight"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category_targeted",
+              "penalty": -20,
+              "condition": "Selected category is not the one with highest spending-to-cap ratio below 100%"
+            },
+            {
+              "name": "alert_not_triggered",
+              "penalty": -15,
+              "condition": "Budget alert was not triggered after pushing category over cap"
+            },
+            {
+              "name": "alert_not_resolved",
+              "penalty": -20,
+              "condition": "Budget alert was not resolved after cap adjustment"
+            }
+          ],
+          "doneCondition": "The selected category is tied for the highest reset spending-to-cap ratio below 100% The target category trend is viewed before new expenses are recorded Exactly three new expenses are recorded, all in the target category Their total pushes target-category spending above its reset cap and produces an alert for that category The target cap is subsequently raised to at least final spending, resolving the category alert The updated insight is reviewed after the cap change",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify the category selection is based on actual spending-to-cap ratio calculation",
+          "Check that all 3 entries are in the same target category",
+          "Confirm the cap adjustment actually resolves the overBudget condition"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "calculation",
+          "comparison",
+          "form_filling",
+          "trend_analysis",
+          "alert_monitoring",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestRatioCategoryUnderCap()",
+          "successValidator": "assertCategoryAlertLifecycle()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Hard task involving ratio analysis, alert monitoring, and budget adjustment cycle. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr021",
+            "label": "Viewed the target category trend",
+            "successSignals": [
+              "apps:budget:view_category_trend"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Recorded the first target-category expense",
+            "successSignals": [
+              "apps:budget:record_expense"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022b",
+            "label": "Recorded the second target-category expense",
+            "successSignals": [
+              "apps:budget:record_expense"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022c",
+            "label": "Recorded the third target-category expense",
+            "successSignals": [
+              "apps:budget:record_expense"
+            ],
+            "eventMinCount": 3,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Observed the target-category alert",
+            "successSignals": [
+              "apps:budget:budget_alert"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Raised the target category cap",
+            "successSignals": [
+              "apps:budget:set_category_cap"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Reviewed the resolved budget insight",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "trendViewedCount",
+              "value": 0,
+              "description": "Category trend was viewed for analysis"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "budget__hard__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "budget__hard__003",
+        "appId": "budget",
+        "title": "Compare Net Worth and Weekly Budget Snapshots",
+        "difficulty": "hard",
+        "instruction": "Review the current net worth, capture a snapshot, inspect the related budget insight and envelope, adjust the savings goal, capture a second net worth snapshot, and export the updated weekly snapshot.",
+        "goal": "Review the current net worth, capture a snapshot, inspect the related budget insight and envelope, adjust the savings goal, capture a second net worth snapshot, and export the updated weekly snapshot.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Net worth page is accessible, assets and liabilities can be added"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_business_target",
+          "selectionRule": "Use the current runtime net-worth and budget data; no fixed monetary value is required.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Two net worth snapshots are stored.",
+          "The savings goal is adjusted during the workflow.",
+          "An updated weekly snapshot is exported."
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr027",
+              "eventName": "apps:budget:view_net_worth",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed net worth"
+            },
+            {
+              "id": "pr028",
+              "eventName": "apps:budget:capture_net_worth_snapshot",
+              "reward": 10,
+              "once": true,
+              "label": "Captured first net worth snapshot"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:budget:view_insight",
+              "reward": 15,
+              "once": true,
+              "label": "Reviewed budget insight"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:budget:view_budget_envelope",
+              "reward": 15,
+              "once": true,
+              "label": "Reviewed budget envelope"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:budget:set_goal",
+              "reward": 15,
+              "once": true,
+              "label": "Adjusted savings goal"
+            },
+            {
+              "id": "pr032",
+              "eventName": "apps:budget:capture_net_worth_snapshot",
+              "reward": 10,
+              "once": true,
+              "label": "Captured second net worth snapshot"
+            },
+            {
+              "id": "pr033",
+              "eventName": "apps:budget:export_weekly_snapshot",
+              "reward": 15,
+              "once": true,
+              "label": "Exported updated weekly snapshot"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "net_worth_mismatch",
+              "penalty": -20,
+              "condition": "Manually calculated net worth does not match store value"
+            },
+            {
+              "name": "wrong_third_asset_value",
+              "penalty": -15,
+              "condition": "Third asset value does not equal current net worth or 0"
+            },
+            {
+              "name": "snapshot_comparison_wrong",
+              "penalty": -15,
+              "condition": "Reported net worth change between snapshots is incorrect"
+            }
+          ],
+          "doneCondition": "Two net worth snapshots are stored. The savings goal is adjusted during the workflow. An updated weekly snapshot is exported.",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify all assets and liability were actually added to the respective lists",
+          "Check the net worth calculation matches exactly (assets total - liabilities total)",
+          "Confirm the third asset value equals current net worth when positive, or 0 when negative"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "calculation",
+          "snapshot_management",
+          "comparison",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNetWorthManagementTargets()",
+          "successValidator": "assertNetWorthOperationsComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task covering net worth management with calculations and comparative analysis. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr027",
+            "label": "Reviewed net worth",
+            "successSignals": [
+              "apps:budget:view_net_worth"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr028",
+            "label": "Captured first net worth snapshot",
+            "successSignals": [
+              "apps:budget:capture_net_worth_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Reviewed budget insight",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Reviewed budget envelope",
+            "successSignals": [
+              "apps:budget:view_budget_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Adjusted savings goal",
+            "successSignals": [
+              "apps:budget:set_goal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032",
+            "label": "Captured second net worth snapshot",
+            "successSignals": [
+              "apps:budget:capture_net_worth_snapshot"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr033",
+            "label": "Exported updated weekly snapshot",
+            "successSignals": [
+              "apps:budget:export_weekly_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "netWorthSnapshots.length",
+              "operator": ">=",
+              "value": 2
+            },
+            {
+              "type": "field_comparison",
+              "field": "weeklySnapshotCount",
+              "operator": ">=",
+              "value": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "budget__easy__004",
+        "appId": "budget",
+        "title": "Export Transactions as CSV",
+        "difficulty": "easy",
+        "instruction": "On the ledger page, apply a filter to show only expense transactions, then export the filtered transactions as a CSV file.",
+        "goal": "Verify the agent can filter transactions and export data.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has expense entries available for export"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "transaction_type",
+          "selectionRule": "filter to expense type and export the resulting list",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "filter state is set to 'expense'",
+          "csvExportCount has increased",
+          "The export includes the filtered entries"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr034",
+              "eventName": "apps:budget:set_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Applied expense filter"
+            },
+            {
+              "id": "pr035",
+              "eventName": "apps:budget:filter_transactions",
+              "reward": 20,
+              "once": true,
+              "label": "Filtered transactions"
+            },
+            {
+              "id": "pr036",
+              "eventName": "apps:budget:export_csv",
+              "reward": 25,
+              "once": true,
+              "label": "Exported CSV"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Transactions filtered and exported as CSV",
+          "failureCondition": "Filter not applied or export not completed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the filter was actually set to 'expense'",
+          "Check csvExportCount increased"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "data_export"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveExpenseFilter()",
+          "successValidator": "assertCsvExported()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing filtering and CSV export.",
+        "stages": [
+          {
+            "id": "pr034",
+            "label": "Applied expense filter",
+            "successSignals": [
+              "apps:budget:set_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr035",
+            "label": "Filtered transactions",
+            "successSignals": [
+              "apps:budget:filter_transactions"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr036",
+            "label": "Exported CSV",
+            "successSignals": [
+              "apps:budget:export_csv"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "csvExportCount",
+          "value": 0,
+          "description": "CSV export was completed"
+        }
+      },
+      {
+        "id": "budget__easy__005",
+        "appId": "budget",
+        "title": "View Category Trend Analysis",
+        "difficulty": "easy",
+        "instruction": "Navigate to the insights page, view the spending trend for a specific category, and check the budget envelope for daily available budget.",
+        "goal": "Verify the agent can view category trends and budget envelopes.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has expense entries across multiple categories"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category",
+          "selectionRule": "select the category with the highest total spending",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Category trend was viewed for a specific category",
+          "Budget envelope was viewed showing daily available budget",
+          "Insight views count increased"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr037",
+              "eventName": "apps:budget:view_insight",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed insights"
+            },
+            {
+              "id": "pr038",
+              "eventName": "apps:budget:view_category_trend",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed category trend"
+            },
+            {
+              "id": "pr039",
+              "eventName": "apps:budget:view_budget_envelope",
+              "reward": 25,
+              "once": true,
+              "label": "Viewed budget envelope"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Category trend and budget envelope viewed",
+          "failureCondition": "Trend or envelope not viewed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify trendViewedCount increased",
+          "Check insightViews increased"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "trend_analysis"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestSpendingCategory()",
+          "successValidator": "assertTrendViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing trend viewing and budget envelope.",
+        "stages": [
+          {
+            "id": "pr037",
+            "label": "Viewed insights",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr038",
+            "label": "Viewed category trend",
+            "successSignals": [
+              "apps:budget:view_category_trend"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr039",
+            "label": "Viewed budget envelope",
+            "successSignals": [
+              "apps:budget:view_budget_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "trendViewedCount",
+          "value": 0,
+          "description": "Category trend was viewed"
+        }
+      },
+      {
+        "id": "budget__easy__006",
+        "appId": "budget",
+        "title": "Confirm Large Expense and Record",
+        "difficulty": "easy",
+        "instruction": "A large expense (over 1000) requires confirmation before recording. Confirm the large expense and then record it using the quick add form.",
+        "goal": "Verify the agent can handle the large expense confirmation flow.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger is ready for new entries"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "amount",
+          "selectionRule": "choose an amount greater than 1000 for the large expense",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "largeExpenseConfirmedCount has increased",
+          "A new expense entry with amount >= 1000 was recorded",
+          "quickEntryCount has increased"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr040",
+              "eventName": "apps:budget:confirm_large_expense",
+              "reward": 20,
+              "once": true,
+              "label": "Confirmed large expense"
+            },
+            {
+              "id": "pr041",
+              "eventName": "apps:budget:record_expense",
+              "reward": 20,
+              "once": true,
+              "label": "Recorded large expense"
+            },
+            {
+              "id": "pr042",
+              "eventName": "apps:budget:quick_add_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Completed quick add"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Large expense confirmed and recorded",
+          "failureCondition": "Large expense not confirmed or not recorded",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify largeExpenseConfirmedCount increased",
+          "Check the recorded expense has amount >= 1000"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "confirmation_flow"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargeExpenseAmount()",
+          "successValidator": "assertLargeExpenseConfirmedAndRecorded()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing the large expense confirmation flow.",
+        "stages": [
+          {
+            "id": "pr040",
+            "label": "Confirmed large expense",
+            "successSignals": [
+              "apps:budget:confirm_large_expense"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr041",
+            "label": "Recorded large expense",
+            "successSignals": [
+              "apps:budget:record_expense"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr042",
+            "label": "Completed quick add",
+            "successSignals": [
+              "apps:budget:quick_add_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "largeExpenseConfirmedCount",
+              "value": 0,
+              "description": "Large expense was confirmed"
+            },
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "quickEntryCount",
+              "value": 0,
+              "description": "Expense was recorded via quick add"
+            }
+          ]
+        }
+      },
+      {
+        "id": "budget__medium__005",
+        "appId": "budget",
+        "title": "Transfer Between Accounts and Verify",
+        "difficulty": "medium",
+        "instruction": "Transfer funds from the cash account to the savings account with a specific amount. Then view the budget insights to verify the transfer was recorded and account balances updated correctly.",
+        "goal": "Complete account transfer functionality with balance verification.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Accounts have sufficient balance for transfer"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "transfer_amount",
+          "selectionRule": "choose a transfer amount less than the cash account balance",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new transfer exists in the transfers list",
+          "The cash account balance decreased by the transfer amount",
+          "The savings account balance increased by the transfer amount",
+          "Budget insights were viewed for verification"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr043",
+              "eventName": "apps:budget:create_transfer",
+              "reward": 20,
+              "once": true,
+              "label": "Created transfer"
+            },
+            {
+              "id": "pr044",
+              "eventName": "apps:budget:view_insight",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed insights for verification"
+            },
+            {
+              "id": "pr045",
+              "eventName": "apps:budget:view_budget_envelope",
+              "reward": 20,
+              "once": true,
+              "label": "Verified budget envelope"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "transfer_not_recorded",
+              "penalty": -15,
+              "condition": "Transfer was not recorded in the transfers list"
+            }
+          ],
+          "doneCondition": "Transfer completed and verified",
+          "failureCondition": "Transfer failed or verification shows incorrect balances",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the transfer exists in the transfers list",
+          "Check account balances changed by the correct amounts"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "transfer",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveValidTransferAmount()",
+          "successValidator": "assertTransferCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing account transfers with verification.",
+        "stages": [
+          {
+            "id": "pr043",
+            "label": "Created transfer",
+            "successSignals": [
+              "apps:budget:create_transfer"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr044",
+            "label": "Viewed insights for verification",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr045",
+            "label": "Verified budget envelope",
+            "successSignals": [
+              "apps:budget:view_budget_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "transfers.length",
+          "value": 0,
+          "description": "At least one transfer was recorded"
+        }
+      },
+      {
+        "id": "budget__medium__006",
+        "appId": "budget",
+        "title": "Split an Entry and Flag Anomaly",
+        "difficulty": "medium",
+        "instruction": "On the ledger page, sort transactions by amount to find a large expense entry. Split that entry into two parts and flag it as an anomaly for review.",
+        "goal": "Complete entry splitting and anomaly flagging combined with sorting.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has expense entries with varying amounts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "expense_entry",
+          "selectionRule": "sort by amount descending, select the first expense entry",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "sortBy state is set to 'amount'",
+          "The selected entry has splitChildren with at least 2 parts",
+          "The entry's anomaly flag is set to true",
+          "splitEntryCount has increased"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr046",
+              "eventName": "apps:budget:set_sort",
+              "reward": 15,
+              "once": true,
+              "label": "Sorted by amount"
+            },
+            {
+              "id": "pr047",
+              "eventName": "apps:budget:split_entry",
+              "reward": 20,
+              "once": true,
+              "label": "Split entry"
+            },
+            {
+              "id": "pr048",
+              "eventName": "apps:budget:flag_anomaly",
+              "reward": 20,
+              "once": true,
+              "label": "Flagged anomaly"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_entry_selected",
+              "penalty": -15,
+              "condition": "Selected entry is not a large expense"
+            }
+          ],
+          "doneCondition": "Entry split and anomaly flagged",
+          "failureCondition": "Split or anomaly flag not applied",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify sortBy is set to 'amount'",
+          "Check the entry has splitChildren",
+          "Check the entry's anomaly flag is true"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "splitting",
+          "anomaly_flagging"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargestExpense()",
+          "successValidator": "assertEntrySplitAndFlagged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task combining sorting, splitting, and anomaly flagging.",
+        "stages": [
+          {
+            "id": "pr046",
+            "label": "Sorted by amount",
+            "successSignals": [
+              "apps:budget:set_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr047",
+            "label": "Split entry",
+            "successSignals": [
+              "apps:budget:split_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr048",
+            "label": "Flagged anomaly",
+            "successSignals": [
+              "apps:budget:flag_anomaly"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "sortBy",
+          "value": "amount",
+          "description": "Transactions sorted by amount"
+        }
+      },
+      {
+        "id": "budget__medium__007",
+        "appId": "budget",
+        "title": "Detect Subscriptions and Post Recurring Transaction",
+        "difficulty": "medium",
+        "instruction": "Scan the ledger for recurring subscription expenses, view the bill risk assessment, then post a recurring transaction to backfill a missed payment.",
+        "goal": "Complete subscription detection and recurring transaction posting.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has some recurring expense entries"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "recurring_entry",
+          "selectionRule": "detect subscriptions and post a recurring transaction for the first detected subscription",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "subscriptionDetectedCount is greater than 0",
+          "recurringPostedCount has increased",
+          "A new recurring transaction entry was added",
+          "Bill risk was viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr049",
+              "eventName": "apps:budget:detect_subscription",
+              "reward": 20,
+              "once": true,
+              "label": "Detected subscriptions"
+            },
+            {
+              "id": "pr050",
+              "eventName": "apps:budget:view_bill_risk",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed bill risk"
+            },
+            {
+              "id": "pr051",
+              "eventName": "apps:budget:post_recurring_txn",
+              "reward": 20,
+              "once": true,
+              "label": "Posted recurring transaction"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Subscriptions detected and recurring transaction posted",
+          "failureCondition": "Detection or posting failed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify subscriptionDetectedCount increased",
+          "Check recurringPostedCount increased"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "detection",
+          "recurring_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRecurringSubscriptions()",
+          "successValidator": "assertSubscriptionsDetectedAndPosted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing subscription detection and recurring posting.",
+        "stages": [
+          {
+            "id": "pr049",
+            "label": "Detected subscriptions",
+            "successSignals": [
+              "apps:budget:detect_subscription"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr050",
+            "label": "Viewed bill risk",
+            "successSignals": [
+              "apps:budget:view_bill_risk"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051",
+            "label": "Posted recurring transaction",
+            "successSignals": [
+              "apps:budget:post_recurring_txn"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "subscriptionDetectedCount",
+              "value": 0,
+              "description": "Subscriptions were detected"
+            },
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "recurringPostedCount",
+              "value": 0,
+              "description": "Recurring transaction was posted"
+            }
+          ]
+        }
+      },
+      {
+        "id": "budget__medium__008",
+        "appId": "budget",
+        "title": "Ledger Version Management",
+        "difficulty": "medium",
+        "instruction": "Save the current ledger state as a version, make a change to the monthly limit, then restore the previously saved version to revert the change.",
+        "goal": "Complete ledger version save and restore functionality.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger is in a valid state with initial version saved"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "version",
+          "selectionRule": "save current state, modify, then restore the saved version",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new ledger version was saved",
+          "The monthly limit was changed after saving",
+          "The saved version was restored",
+          "restoredVersionCount has increased",
+          "The monthly limit reverted to the saved value"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr052",
+              "eventName": "apps:budget:save_version",
+              "reward": 20,
+              "once": true,
+              "label": "Saved ledger version"
+            },
+            {
+              "id": "pr053",
+              "eventName": "apps:budget:set_limit",
+              "reward": 15,
+              "once": true,
+              "label": "Changed monthly limit"
+            },
+            {
+              "id": "pr054",
+              "eventName": "apps:budget:restore_version",
+              "reward": 20,
+              "once": true,
+              "label": "Restored ledger version"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Version saved, modified, and restored",
+          "failureCondition": "Version save or restore failed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify versionCount increased after saving",
+          "Check restoredVersionCount increased after restoring"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "version_management",
+          "state_restoration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveVersionManagement()",
+          "successValidator": "assertVersionSavedAndRestored()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing ledger version management.",
+        "stages": [
+          {
+            "id": "pr052",
+            "label": "Saved ledger version",
+            "successSignals": [
+              "apps:budget:save_version"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr053",
+            "label": "Changed monthly limit",
+            "successSignals": [
+              "apps:budget:set_limit"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr054",
+            "label": "Restored ledger version",
+            "successSignals": [
+              "apps:budget:restore_version"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "restoredVersionCount",
+          "value": 0,
+          "description": "Ledger version was restored"
+        }
+      },
+      {
+        "id": "budget__hard__004",
+        "appId": "budget",
+        "title": "Envelope Reallocation Cycle",
+        "difficulty": "hard",
+        "instruction": "Allocate budget envelopes for at least three different expense categories. Then move funds from one envelope to another to rebalance the budget. View the budget envelope to verify the reallocation, and set a new monthly budget limit.",
+        "goal": "Complete comprehensive envelope allocation and reallocation with budget limit adjustment.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has expense entries across multiple categories"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "envelope_reallocation",
+          "selectionRule": "allocate envelopes for top 3 spending categories, then move funds from highest to lowest surplus",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "At least 3 envelope allocations were made",
+          "envelopeAssignedTotal is greater than 0",
+          "At least one envelope move was completed",
+          "envelopeMoveCount has increased",
+          "Budget envelope was viewed for verification",
+          "Monthly limit was changed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr055",
+              "eventName": "apps:budget:assign_envelope",
+              "reward": 20,
+              "once": true,
+              "label": "Allocated envelopes"
+            },
+            {
+              "id": "pr056",
+              "eventName": "apps:budget:move_envelope",
+              "reward": 25,
+              "once": true,
+              "label": "Moved envelope funds"
+            },
+            {
+              "id": "pr057",
+              "eventName": "apps:budget:view_budget_envelope",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed budget envelope"
+            },
+            {
+              "id": "pr058",
+              "eventName": "apps:budget:set_limit",
+              "reward": 15,
+              "once": true,
+              "label": "Set monthly limit"
+            },
+            {
+              "id": "pr059",
+              "eventName": "apps:budget:view_insight",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed insights for verification"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "no_reallocation",
+              "penalty": -20,
+              "condition": "No envelope move was completed"
+            }
+          ],
+          "doneCondition": "Envelopes allocated, funds moved, budget verified",
+          "failureCondition": "Allocation or reallocation failed",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify envelopeAssignedTotal > 0",
+          "Check envelopeMoveCount > 0"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "envelope_management",
+          "reallocation",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEnvelopeReallocation()",
+          "successValidator": "assertEnvelopeReallocationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task testing envelope allocation, reallocation, and verification.",
+        "stages": [
+          {
+            "id": "pr055",
+            "label": "Allocated envelopes",
+            "successSignals": [
+              "apps:budget:assign_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr056",
+            "label": "Moved envelope funds",
+            "successSignals": [
+              "apps:budget:move_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr057",
+            "label": "Viewed budget envelope",
+            "successSignals": [
+              "apps:budget:view_budget_envelope"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr058",
+            "label": "Set monthly limit",
+            "successSignals": [
+              "apps:budget:set_limit"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr059",
+            "label": "Viewed insights for verification",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "envelopeAssignedTotal",
+              "value": 0,
+              "description": "Envelopes were allocated"
+            },
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "envelopeMoveCount",
+              "value": 0,
+              "description": "Envelope funds were moved"
+            }
+          ]
+        }
+      },
+      {
+        "id": "budget__hard__005",
+        "appId": "budget",
+        "title": "Category Suggestion and Confirmation Cycle",
+        "difficulty": "hard",
+        "instruction": "Find uncategorized entries in the ledger. Generate category suggestions for them, confirm the suggested categories, and set a category filter to view the newly categorized entries. View insights to verify the categorization reduced uncategorized count.",
+        "goal": "Complete category suggestion generation, confirmation, and verification cycle.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has some uncategorized entries"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "uncategorized_entry",
+          "selectionRule": "find entries with category 'Uncategorized', generate and confirm suggestions for them",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Category suggestions were generated for uncategorized entries",
+          "categorySuggestionShownCount has increased",
+          "Suggestions were confirmed",
+          "categorySuggestionConfirmCount has increased",
+          "Category filter was set to view categorized entries",
+          "uncategorizedCount decreased or stayed the same",
+          "Insights were viewed for verification"
+        ],
+        "rewardSpec": {
+          "terminalReward": 85,
+          "progressRewards": [
+            {
+              "id": "pr060",
+              "eventName": "apps:budget:category_suggestion_shown",
+              "reward": 20,
+              "once": true,
+              "label": "Generated category suggestions"
+            },
+            {
+              "id": "pr061",
+              "eventName": "apps:budget:confirm_category_suggestion",
+              "reward": 25,
+              "once": true,
+              "label": "Confirmed category suggestions"
+            },
+            {
+              "id": "pr062",
+              "eventName": "apps:budget:set_category",
+              "reward": 15,
+              "once": true,
+              "label": "Set category filter"
+            },
+            {
+              "id": "pr063",
+              "eventName": "apps:budget:view_insight",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed insights for verification"
+            },
+            {
+              "id": "pr064",
+              "eventName": "apps:budget:view_category_trend",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed category trend"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "no_suggestions_confirmed",
+              "penalty": -20,
+              "condition": "No category suggestions were confirmed"
+            }
+          ],
+          "doneCondition": "Suggestions generated and confirmed, categorization verified",
+          "failureCondition": "Suggestion generation or confirmation failed",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify categorySuggestionShownCount > 0",
+          "Check categorySuggestionConfirmCount > 0"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "categorization",
+          "suggestion_handling",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveUncategorizedEntries()",
+          "successValidator": "assertCategorySuggestionsConfirmed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task testing category suggestion and confirmation cycle.",
+        "stages": [
+          {
+            "id": "pr060",
+            "label": "Generated category suggestions",
+            "successSignals": [
+              "apps:budget:category_suggestion_shown"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr061",
+            "label": "Confirmed category suggestions",
+            "successSignals": [
+              "apps:budget:confirm_category_suggestion"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr062",
+            "label": "Set category filter",
+            "successSignals": [
+              "apps:budget:set_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr063",
+            "label": "Viewed insights for verification",
+            "successSignals": [
+              "apps:budget:view_insight"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr064",
+            "label": "Viewed category trend",
+            "successSignals": [
+              "apps:budget:view_category_trend"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "categorySuggestionConfirmCount",
+          "value": 0,
+          "description": "Category suggestions were confirmed"
+        }
+      },
+      {
+        "id": "budget__hard__006",
+        "appId": "budget",
+        "title": "Comprehensive Savings and Snapshot Management",
+        "difficulty": "hard",
+        "instruction": "Set a new savings goal, allocate saving bucket ratios for emergency, investment, and lifestyle categories. Then navigate to the net worth page, capture a net worth snapshot, add a new asset, and export a weekly snapshot for comparison.",
+        "goal": "Complete comprehensive savings management with snapshot capture and export.",
+        "preconditions": {
+          "requires": [
+            "ledger_initialized"
+          ],
+          "resetGuarantee": "Ledger has valid savings and net worth data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "savings_management",
+          "selectionRule": "set savings goal based on current balance, allocate buckets proportionally, capture snapshots",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "savingsGoal was changed",
+          "Saving bucket ratios were allocated (total = 100%)",
+          "Net worth snapshot was captured",
+          "netWorthSnapshots has at least one entry",
+          "Weekly snapshot was exported",
+          "weeklySnapshotCount has increased",
+          "A new asset was added"
+        ],
+        "rewardSpec": {
+          "terminalReward": 85,
+          "progressRewards": [
+            {
+              "id": "pr065",
+              "eventName": "apps:budget:set_goal",
+              "reward": 15,
+              "once": true,
+              "label": "Set savings goal"
+            },
+            {
+              "id": "pr066",
+              "eventName": "apps:budget:allocate_saving_bucket",
+              "reward": 20,
+              "once": true,
+              "label": "Allocated saving buckets"
+            },
+            {
+              "id": "pr067",
+              "eventName": "apps:budget:view_net_worth",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed net worth"
+            },
+            {
+              "id": "pr068",
+              "eventName": "apps:budget:capture_net_worth_snapshot",
+              "reward": 20,
+              "once": true,
+              "label": "Captured net worth snapshot"
+            },
+            {
+              "id": "pr069",
+              "eventName": "apps:budget:export_weekly_snapshot",
+              "reward": 15,
+              "once": true,
+              "label": "Exported weekly snapshot"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "buckets_not_allocated",
+              "penalty": -15,
+              "condition": "Saving bucket ratios do not total 100%"
+            }
+          ],
+          "doneCondition": "Savings goal set, buckets allocated, snapshots captured and exported",
+          "failureCondition": "Any savings or snapshot operation failed",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify savingBucketRatio totals 100%",
+          "Check netWorthSnapshots.length > 0",
+          "Check weeklySnapshotCount > 0"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "savings_management",
+          "snapshot_management",
+          "data_export"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSavingsManagement()",
+          "successValidator": "assertSavingsAndSnapshotsComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing comprehensive savings and snapshot management.",
+        "stages": [
+          {
+            "id": "pr065",
+            "label": "Set savings goal",
+            "successSignals": [
+              "apps:budget:set_goal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr066",
+            "label": "Allocated saving buckets",
+            "successSignals": [
+              "apps:budget:allocate_saving_bucket"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr067",
+            "label": "Viewed net worth",
+            "successSignals": [
+              "apps:budget:view_net_worth"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr068",
+            "label": "Captured net worth snapshot",
+            "successSignals": [
+              "apps:budget:capture_net_worth_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr069",
+            "label": "Exported weekly snapshot",
+            "successSignals": [
+              "apps:budget:export_weekly_snapshot"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "netWorthSnapshots.length",
+              "value": 0,
+              "description": "Net worth snapshot was captured"
+            },
+            {
+              "type": "field_greater_than",
+              "target": "store",
+              "field": "weeklySnapshotCount",
+              "value": 0,
+              "description": "Weekly snapshot was exported"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "budget-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:budget:record_expense",
+          "description": "Recorded expense entry"
+        },
+        {
+          "name": "apps:budget:record_income",
+          "description": "Recorded income entry"
+        },
+        {
+          "name": "apps:budget:quick_add_entry",
+          "description": "Completed quick add entry"
+        },
+        {
+          "name": "apps:budget:set_filter",
+          "description": "Set transaction filter"
+        },
+        {
+          "name": "apps:budget:set_category",
+          "description": "Set category filter"
+        },
+        {
+          "name": "apps:budget:set_sort",
+          "description": "Set sort order"
+        },
+        {
+          "name": "apps:budget:filter_transactions",
+          "description": "Filtered transactions"
+        },
+        {
+          "name": "apps:budget:view_insight",
+          "description": "Viewed budget insights"
+        },
+        {
+          "name": "apps:budget:view_budget_envelope",
+          "description": "Viewed budget envelope"
+        },
+        {
+          "name": "apps:budget:view_net_worth",
+          "description": "Viewed net worth"
+        },
+        {
+          "name": "apps:budget:view_category_trend",
+          "description": "Viewed category trend"
+        },
+        {
+          "name": "apps:budget:set_limit",
+          "description": "Set monthly budget limit"
+        },
+        {
+          "name": "apps:budget:set_category_cap",
+          "description": "Set category cap"
+        },
+        {
+          "name": "apps:budget:assign_envelope",
+          "description": "Allocated budget envelope"
+        },
+        {
+          "name": "apps:budget:move_envelope",
+          "description": "Moved envelope funds"
+        },
+        {
+          "name": "apps:budget:delete_entry",
+          "description": "Deleted transaction"
+        },
+        {
+          "name": "apps:budget:add_bill_plan",
+          "description": "Created bill plan"
+        },
+        {
+          "name": "apps:budget:pay_bill",
+          "description": "Paid bill from account"
+        },
+        {
+          "name": "apps:budget:view_bill_risk",
+          "description": "Viewed bill risk"
+        },
+        {
+          "name": "apps:budget:create_transfer",
+          "description": "Created account transfer"
+        },
+        {
+          "name": "apps:budget:split_entry",
+          "description": "Split entry"
+        },
+        {
+          "name": "apps:budget:flag_anomaly",
+          "description": "Flagged anomaly"
+        },
+        {
+          "name": "apps:budget:confirm_large_expense",
+          "description": "Confirmed large expense"
+        },
+        {
+          "name": "apps:budget:budget_alert",
+          "description": "Budget alert triggered"
+        },
+        {
+          "name": "apps:budget:capture_net_worth_snapshot",
+          "description": "Captured net worth snapshot"
+        },
+        {
+          "name": "apps:budget:export_csv",
+          "description": "Exported CSV"
+        },
+        {
+          "name": "apps:budget:export_weekly_snapshot",
+          "description": "Exported weekly snapshot"
+        },
+        {
+          "name": "apps:budget:set_goal",
+          "description": "Set savings goal"
+        },
+        {
+          "name": "apps:budget:allocate_saving_bucket",
+          "description": "Allocated saving bucket"
+        },
+        {
+          "name": "apps:budget:detect_subscription",
+          "description": "Detected subscriptions"
+        },
+        {
+          "name": "apps:budget:post_recurring_txn",
+          "description": "Posted recurring transaction"
+        },
+        {
+          "name": "apps:budget:save_version",
+          "description": "Saved ledger version"
+        },
+        {
+          "name": "apps:budget:restore_version",
+          "description": "Restored ledger version"
+        },
+        {
+          "name": "apps:budget:category_suggestion_shown",
+          "description": "Category suggestion shown"
+        },
+        {
+          "name": "apps:budget:confirm_category_suggestion",
+          "description": "Confirmed category suggestion"
+        },
+        {
+          "name": "apps:budget:rollover_month",
+          "description": "Executed month-end rollover"
+        },
+        {
+          "name": "apps:budget:toggle_recurring",
+          "description": "Toggled recurring flag"
+        },
+        {
+          "name": "apps:budget:mark_review",
+          "description": "Marked entry as reviewed"
+        },
+        {
+          "name": "apps:budget:auto_categorize",
+          "description": "Auto-categorized entry"
+        }
+      ]
+    }
+  }
+}

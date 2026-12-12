@@ -1,0 +1,3936 @@
+{
+  "appId": "driving-quiz",
+  "appName": "DrivingQuiz Pro",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "driving-quiz__easy__001",
+        "appId": "driving-quiz",
+        "title": "Start Daily Practice Session",
+        "difficulty": "easy",
+        "instruction": "Navigate to the practice section and start today's daily practice question set.",
+        "goal": "Verify the agent can access the practice module and initiate a daily practice session.",
+        "preconditions": {
+          "requires": [
+            "practice_questions_available"
+          ],
+          "resetGuarantee": "At least 10 practice questions must be available for daily selection"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "practice_set",
+          "selectionRule": "Select the daily practice set generated for the current date",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Practice section is displayed",
+          "Daily practice set is initiated with at least one question visible",
+          "Question text, answer options, and question number are displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "nav_practice_001",
+              "eventName": "apps:driving-quiz:navigate_to_practice",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to practice"
+            },
+            {
+              "id": "start_daily_001",
+              "eventName": "apps:driving-quiz:start_daily_practice",
+              "reward": 15,
+              "once": true,
+              "label": "Started daily practice"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_section",
+              "penalty": -2,
+              "condition": "Navigated to wrong section instead of practice"
+            }
+          ],
+          "doneCondition": "Daily practice session is active with first question displayed",
+          "failureCondition": "Cannot start daily practice after 5 attempts",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Daily questions are selected dynamically each day",
+          "Agent must use the daily practice feature, not random practice"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "session_start"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDailyPracticeSet(today())",
+          "successValidator": "getCurrentPage() === 'practice' && getActiveSession().type === 'daily' && getActiveSession().questionCount >= 1"
+        },
+        "resetRequirements": {
+          "mustIncludeQuestions": true,
+          "minItems": 10
+        },
+        "notes": "Basic practice initiation task",
+        "stages": [
+          {
+            "id": "nav_practice_001",
+            "label": "Navigated to practice",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "start_daily_001",
+            "label": "Started daily practice",
+            "successSignals": [
+              "apps:driving-quiz:start_daily_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "todayQuestions.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Daily practice questions are available"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:start_daily_practice"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__easy__002",
+        "appId": "driving-quiz",
+        "title": "View Wrong Answers History",
+        "difficulty": "easy",
+        "instruction": "Navigate to the mistakes section and view your list of previously answered incorrect questions.",
+        "goal": "Verify the agent can access the wrong answers / mistakes history page.",
+        "preconditions": {
+          "requires": [
+            "wrong_answers_exist"
+          ],
+          "resetGuarantee": "At least 3 previously incorrect answers must exist in the history"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "wrong_answer_list",
+          "selectionRule": "Display all wrong answers sorted by date descending (most recent first)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Mistakes / wrong answers page is displayed",
+          "At least one wrong answer entry is visible",
+          "Each entry shows the question, user's answer, and correct answer"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "nav_mistakes_001",
+              "eventName": "apps:driving-quiz:navigate_to_mistakes",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to mistakes"
+            },
+            {
+              "id": "view_list_001",
+              "eventName": "apps:driving-quiz:view_wrong_answers",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed wrong answers list"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_section",
+              "penalty": -2,
+              "condition": "Navigated to wrong section instead of mistakes"
+            }
+          ],
+          "doneCondition": "Wrong answers list is displayed with at least one entry",
+          "failureCondition": "Cannot access mistakes section after 5 attempts",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Wrong answer history content depends on previous activity",
+          "Agent must not confuse mistakes with favorites"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "history_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveWrongAnswersSortedByDate(desc)",
+          "successValidator": "getCurrentPage() === 'mistakes' && getWrongAnswerCount() >= 1"
+        },
+        "resetRequirements": {
+          "mustIncludeWrongAnswers": true,
+          "minItems": 3
+        },
+        "notes": "Basic mistakes viewing - ensure wrong answer data exists",
+        "stages": [
+          {
+            "id": "nav_mistakes_001",
+            "label": "Navigated to mistakes",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mistakes"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_list_001",
+            "label": "Viewed wrong answers list",
+            "successSignals": [
+              "apps:driving-quiz:view_wrong_answers"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "mistakeBook.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Wrong answers history is available"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:view_wrong_answers"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__easy__003",
+        "appId": "driving-quiz",
+        "title": "View Profile and Stats",
+        "difficulty": "easy",
+        "instruction": "Navigate to your profile page and view your learning statistics, including total questions answered, accuracy rate, and practice streak.",
+        "goal": "Verify the agent can access the profile page and view all statistical information.",
+        "preconditions": {
+          "requires": [
+            "user_profile_with_stats"
+          ],
+          "resetGuarantee": "User profile must have statistics data populated"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "profile_stats",
+          "selectionRule": "Display all available statistics sections on the profile page",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Profile page is displayed",
+          "Total questions answered is visible",
+          "Accuracy rate (percentage) is displayed",
+          "Practice streak (consecutive days) is shown"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "nav_profile_001",
+              "eventName": "apps:driving-quiz:navigate_to_profile",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to profile"
+            },
+            {
+              "id": "view_stats_001",
+              "eventName": "apps:driving-quiz:view_statistics",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed statistics"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_view",
+              "penalty": -2,
+              "condition": "Did not view all three required statistics"
+            }
+          ],
+          "doneCondition": "All three statistics (total answered, accuracy, streak) are visible",
+          "failureCondition": "Cannot access profile after 5 attempts",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Statistics values are dynamic based on user activity",
+          "Agent must view all stats sections, not just one"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "statistics_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveUserProfileWithStats()",
+          "successValidator": "getCurrentPage() === 'profile' && getStat('totalAnswered') != null && getStat('accuracy') != null && getStat('streak') != null"
+        },
+        "resetRequirements": {
+          "mustIncludeUserProfile": true,
+          "minItems": 1
+        },
+        "notes": "Basic profile stats viewing",
+        "stages": [
+          {
+            "id": "nav_profile_001",
+            "label": "Navigated to profile",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_stats_001",
+            "label": "Viewed statistics",
+            "successSignals": [
+              "apps:driving-quiz:view_statistics"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "stats.answeredTotal",
+              "operator": ">",
+              "value": 0,
+              "description": "Profile statistics are available"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:view_statistics"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__medium__001",
+        "appId": "driving-quiz",
+        "title": "Complete the Weakest Special-Practice Category",
+        "difficulty": "medium",
+        "instruction": "Use the current category accuracy summary to choose a category tied for the lowest accuracy, then complete every question in that category's special-practice set.",
+        "goal": "Finish one complete special-practice set for a dynamically selected weakest category.",
+        "preconditions": {
+          "requires": [
+            "special_topics_available"
+          ],
+          "resetGuarantee": "At least 3 special topics must exist, each with a different number of questions (minimum 5 per topic)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "minimum_accuracy_category",
+          "selectionRule": "compute correct divided by answered for every visible category, treating unattempted categories as zero, and accept ties for the minimum",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected category is tied for the lowest reset accuracy, including unattempted categories at zero",
+          "Every generated special-practice question belongs to the selected category",
+          "Every question in the selected set has exactly one recorded answer"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "select_001",
+              "eventName": "apps:driving-quiz:set_special_category",
+              "reward": 10,
+              "once": true,
+              "label": "Selected a weakest category"
+            },
+            {
+              "id": "answer_005",
+              "eventName": "apps:driving-quiz:answer_special_question",
+              "reward": 15,
+              "once": true,
+              "label": "Completed five special-practice questions",
+              "eventMinCount": 5
+            },
+            {
+              "id": "answer_010",
+              "eventName": "apps:driving-quiz:answer_special_question",
+              "reward": 15,
+              "once": true,
+              "label": "Completed ten special-practice questions",
+              "eventMinCount": 10
+            },
+            {
+              "id": "answer_015",
+              "eventName": "apps:driving-quiz:answer_special_question",
+              "reward": 15,
+              "once": true,
+              "label": "Completed fifteen special-practice questions",
+              "eventMinCount": 15
+            },
+            {
+              "id": "answer_020",
+              "eventName": "apps:driving-quiz:answer_special_question",
+              "reward": 15,
+              "once": true,
+              "label": "Completed the special-practice set",
+              "eventMinCount": 20
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category",
+              "penalty": -15,
+              "condition": "Selected category is not tied for minimum reset accuracy"
+            },
+            {
+              "name": "incomplete_set",
+              "penalty": -15,
+              "condition": "Any question in the selected set remains unanswered"
+            }
+          ],
+          "doneCondition": "Every question in a minimum-accuracy category special set has been answered",
+          "failureCondition": "Wrong category or incomplete special-practice set",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Topic question counts vary per run - agent must count and compare",
+          "All questions in the topic must be answered - partial completion is not sufficient",
+          "Score page must be viewed after completing all questions"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "comparison",
+          "question_answering",
+          "result_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSpecialTopics().maxBy(questionCount)",
+          "successValidator": "getCompletedTopic().id === targetTopic.id && getCompletedTopic().answeredCount === getCompletedTopic().totalCount && getScoreView().topicId === targetTopic.id"
+        },
+        "resetRequirements": {
+          "mustIncludeTopics": true,
+          "minItems": 3
+        },
+        "notes": "Tests topic identification by question count and full topic completion",
+        "stages": [
+          {
+            "id": "select_001",
+            "label": "Selected a weakest category",
+            "successSignals": [
+              "apps:driving-quiz:set_special_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "answer_005",
+            "label": "Completed five special-practice questions",
+            "successSignals": [
+              "apps:driving-quiz:answer_special_question"
+            ],
+            "eventMinCount": 5,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "answer_010",
+            "label": "Completed ten special-practice questions",
+            "successSignals": [
+              "apps:driving-quiz:answer_special_question"
+            ],
+            "eventMinCount": 10,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "answer_015",
+            "label": "Completed fifteen special-practice questions",
+            "successSignals": [
+              "apps:driving-quiz:answer_special_question"
+            ],
+            "eventMinCount": 15,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "answer_020",
+            "label": "Completed the special-practice set",
+            "successSignals": [
+              "apps:driving-quiz:answer_special_question"
+            ],
+            "eventMinCount": 20,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "specialSession.answers",
+              "description": "The complete special-practice set has recorded answers."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "driving-quiz__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "driving-quiz__medium__002",
+        "appId": "driving-quiz",
+        "title": "Take a Mock Exam",
+        "difficulty": "medium",
+        "instruction": "Start a full mock exam, answer all questions in the exam, submit it when complete, and view your exam results including the score and pass/fail status.",
+        "goal": "Verify the agent can complete an entire mock exam workflow from start to results viewing.",
+        "preconditions": {
+          "requires": [
+            "mock_exam_available"
+          ],
+          "resetGuarantee": "At least 1 mock exam with a full set of questions (minimum 20 questions) must be available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "mock_exam",
+          "selectionRule": "Select the most recent mock exam set available",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Mock exam is started successfully",
+          "All exam questions are answered",
+          "Exam is submitted",
+          "Results page shows score and pass/fail status",
+          "Score matches the number of correct answers"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "nav_exam_001",
+              "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to mock exam"
+            },
+            {
+              "id": "start_exam_001",
+              "eventName": "apps:driving-quiz:start_mock_exam",
+              "reward": 10,
+              "once": true,
+              "label": "Started mock exam"
+            },
+            {
+              "id": "answer_all_001",
+              "eventName": "apps:driving-quiz:answer_all_exam_questions",
+              "reward": 20,
+              "once": true,
+              "label": "Answered all exam questions"
+            },
+            {
+              "id": "submit_001",
+              "eventName": "apps:driving-quiz:submit_mock_exam",
+              "reward": 15,
+              "once": true,
+              "label": "Submitted exam"
+            },
+            {
+              "id": "view_results_001",
+              "eventName": "apps:driving-quiz:view_exam_results",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed exam results"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_exam",
+              "penalty": -6,
+              "condition": "Exam submitted with unanswered questions"
+            },
+            {
+              "name": "results_missing",
+              "penalty": -3,
+              "condition": "Did not view results after submission"
+            }
+          ],
+          "doneCondition": "Exam submitted with all questions answered and results page displayed",
+          "failureCondition": "Incomplete exam or results not viewed after 14 steps",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Mock exam questions are a randomized set",
+          "Agent must answer every question - no skipping allowed for success",
+          "Results must show both score and pass/fail status"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "exam_taking",
+          "question_answering",
+          "submission",
+          "results_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLatestMockExam()",
+          "successValidator": "getSubmittedExam().id === targetExam.id && getSubmittedExam().answeredCount === getSubmittedExam().totalCount && getResultsView().score != null && getResultsView().passStatus != null"
+        },
+        "resetRequirements": {
+          "mustIncludeMockExam": true,
+          "minItems": 1
+        },
+        "notes": "Full mock exam workflow - requires answering all questions",
+        "stages": [
+          {
+            "id": "nav_exam_001",
+            "label": "Navigated to mock exam",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "start_exam_001",
+            "label": "Started mock exam",
+            "successSignals": [
+              "apps:driving-quiz:start_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "answer_all_001",
+            "label": "Answered all exam questions",
+            "successSignals": [
+              "apps:driving-quiz:answer_all_exam_questions"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "submit_001",
+            "label": "Submitted exam",
+            "successSignals": [
+              "apps:driving-quiz:submit_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_results_001",
+            "label": "Viewed exam results",
+            "successSignals": [
+              "apps:driving-quiz:view_exam_results"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "examSession.submitted",
+          "value": true,
+          "description": "Mock exam has been submitted"
+        }
+      },
+      {
+        "id": "driving-quiz__medium__003",
+        "appId": "driving-quiz",
+        "title": "Review and Unfavorite Questions",
+        "difficulty": "medium",
+        "instruction": "Navigate to your favorites list. Find the favorite question that was added earliest (oldest), review its content and the correct answer, and then remove it from your favorites.",
+        "goal": "Verify the agent can access favorites, identify the oldest favorite by date, review it, and perform the unfavoriting action.",
+        "preconditions": {
+          "requires": [
+            "favorited_questions_exist"
+          ],
+          "resetGuarantee": "At least 4 favorited questions with different addition dates must exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "favorited_question",
+          "selectionRule": "Select the favorited question with the minimum (earliest/oldest) added_date",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Favorites list is displayed",
+          "The oldest favorited question is correctly identified and opened",
+          "Question content and correct answer are reviewed",
+          "The question is successfully removed from favorites",
+          "Favorites list count decreases by 1"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "nav_fav_003",
+              "eventName": "apps:driving-quiz:navigate_to_favorites",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the favorites shelf"
+            },
+            {
+              "id": "remove_003",
+              "eventName": "apps:driving-quiz:remove_from_favorites",
+              "reward": 30,
+              "once": true,
+              "label": "Removed an oldest favorite"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_question",
+              "penalty": -5,
+              "condition": "Removed wrong question (not the oldest favorite)"
+            },
+            {
+              "name": "not_reviewed",
+              "penalty": -3,
+              "condition": "Did not review question content before unfavoriting"
+            }
+          ],
+          "doneCondition": "Exactly one reset-oldest favorite is removed after opening the favorites shelf",
+          "failureCondition": "Wrong favorite, multiple removals, or no removal",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Favorite addition dates are dynamic",
+          "Agent must sort or compare dates to find the oldest",
+          "Unfavorite action must be confirmed - verify count change"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "detail_viewing",
+          "unfavorite_action",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFavoritesSortedByDate(asc).first()",
+          "successValidator": "getFavoriteCount() === originalCount - 1 && removedQuestion.id === targetQuestion.id"
+        },
+        "resetRequirements": {
+          "mustIncludeFavorites": true,
+          "minItems": 4
+        },
+        "notes": "Tests date-based sorting, content review, and state-modifying action",
+        "stages": [
+          {
+            "id": "nav_fav_003",
+            "label": "Opened the favorites shelf",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "remove_003",
+            "label": "Removed an oldest favorite",
+            "successSignals": [
+              "apps:driving-quiz:remove_from_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "favorites.length",
+                  "operator": ">",
+                  "value": 0,
+                  "description": "Favorites list is accessible"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "driving-quiz__medium__003",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:remove_from_favorites"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__medium__004",
+        "appId": "driving-quiz",
+        "title": "Analyze Exam History for Best Score",
+        "difficulty": "medium",
+        "instruction": "Open exam history and leave the detailed breakdown of an attempt tied for the highest score visible.",
+        "goal": "Verify the agent can browse exam history, identify the best-scoring attempt, and review its detailed question-by-question breakdown.",
+        "preconditions": {
+          "requires": [
+            "exam_history_with_scores"
+          ],
+          "resetGuarantee": "At least 4 completed exam attempts with varying scores must exist in history"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "exam_attempt",
+          "selectionRule": "accept ties for maximum reset exam score and bind the visible detail event to the exact exam ID and score",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exam history page is displayed",
+          "The exam attempt with the highest score is correctly identified",
+          "Detailed breakdown is viewed showing correct and incorrect answers",
+          "Score displayed in detail matches the highest score from the list"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "nav_hist_004",
+              "eventName": "apps:driving-quiz:navigate_to_exam_history",
+              "reward": 15,
+              "once": true,
+              "label": "Opened exam history"
+            },
+            {
+              "id": "view_detail_001",
+              "eventName": "apps:driving-quiz:view_exam_breakdown",
+              "reward": 35,
+              "once": true,
+              "label": "Opened a highest-score exam breakdown"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_exam",
+              "penalty": -5,
+              "condition": "Viewed breakdown of wrong exam (not highest score)"
+            },
+            {
+              "name": "incomplete_detail",
+              "penalty": -3,
+              "condition": "Did not view full question-by-question breakdown"
+            }
+          ],
+          "doneCondition": "The detail view carries the exact ID and score of a reset-highest exam attempt",
+          "failureCondition": "Wrong exam or no detailed breakdown is opened",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Exam scores are dynamic - highest must be found at runtime",
+          "Breakdown must show individual question results, not just summary",
+          "Multiple exams may have the same score - agent must handle ties consistently"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "score_comparison",
+          "detail_viewing",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveExamHistory().maxBy(score)",
+          "successValidator": "getDetailView().examId === targetExam.id && getDetailView().score === targetExam.score && getDetailView().questionResults.length === targetExam.totalQuestions"
+        },
+        "resetRequirements": {
+          "mustIncludeExamHistory": true,
+          "minItems": 4
+        },
+        "notes": "Tests history navigation, score ranking, and detailed result review",
+        "stages": [
+          {
+            "id": "nav_hist_004",
+            "label": "Opened exam history",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_exam_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_detail_001",
+            "label": "Opened a highest-score exam breakdown",
+            "successSignals": [
+              "apps:driving-quiz:view_exam_breakdown"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "stats.examCount",
+                  "operator": ">",
+                  "value": 0,
+                  "description": "Exam history is available"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "driving-quiz__medium__004",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:view_exam_breakdown"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__hard__001",
+        "appId": "driving-quiz",
+        "title": "Complete a Focused Weakness Cycle",
+        "difficulty": "hard",
+        "instruction": "Use the mistake history to choose a category tied for the largest number of mistakes, answer three different questions in its special-practice set, answer one daily-practice question, and finish on the updated learning profile.",
+        "goal": "Complete a bounded cross-workspace practice cycle driven by reset mistake frequency.",
+        "preconditions": {
+          "requires": [
+            "wrong_answers_with_topics",
+            "special_topics_available",
+            "daily_practice_available",
+            "profile_stats_available"
+          ],
+          "resetGuarantee": "At least 8 wrong answers spanning at least 3 different topics must exist. Each topic in wrong answers must have a corresponding special topic training module."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_mistake_category_bounded_cycle",
+          "selectionRule": "accept ties for maximum reset mistake count, bind three unique special answers to that category, then require a later daily answer and profile destination",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The special-practice category is tied for the largest reset mistake count",
+          "Three distinct special-practice questions in that category receive answers",
+          "A daily-practice question receives an answer afterward",
+          "The final workspace is the 'profile' tab"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "weak_select_001",
+              "eventName": "apps:driving-quiz:set_special_category",
+              "reward": 15,
+              "once": true,
+              "label": "Selected a maximum-mistake category"
+            },
+            {
+              "id": "weak_answer_001",
+              "eventName": "apps:driving-quiz:answer_special_question",
+              "reward": 10,
+              "once": true,
+              "label": "Answered the first target-category question"
+            },
+            {
+              "id": "weak_answer_002",
+              "eventName": "apps:driving-quiz:answer_special_question",
+              "reward": 10,
+              "once": true,
+              "label": "Answered the second target-category question",
+              "eventMinCount": 2
+            },
+            {
+              "id": "weak_answer_003",
+              "eventName": "apps:driving-quiz:answer_special_question",
+              "reward": 15,
+              "once": true,
+              "label": "Answered the third target-category question",
+              "eventMinCount": 3
+            },
+            {
+              "id": "daily_answer_001",
+              "eventName": "apps:driving-quiz:answer_today_question",
+              "reward": 20,
+              "once": true,
+              "label": "Answered a later daily-practice question"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_topic",
+              "penalty": -8,
+              "condition": "Selected wrong topic for training (not the one with most wrong answers)"
+            },
+            {
+              "name": "topic_incomplete",
+              "penalty": -5,
+              "condition": "Topic training not fully completed"
+            },
+            {
+              "name": "daily_skipped",
+              "penalty": -4,
+              "condition": "Daily practice not started after topic training"
+            },
+            {
+              "name": "stats_skipped",
+              "penalty": -3,
+              "condition": "Profile stats not checked at the end"
+            }
+          ],
+          "doneCondition": "A maximum-mistake category receives three answers, followed by one daily answer and the profile destination",
+          "failureCondition": "Wrong category, duplicate/insufficient answers, wrong order, or wrong final tab",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Topic frequency must be computed from actual wrong answer data",
+          "Topic training must match the identified weakest topic exactly",
+          "Daily practice must occur AFTER topic training, not before",
+          "Accuracy rate must be viewed even if it hasn't changed yet",
+          "This is a 4-module workflow: mistakes -> topics -> practice -> profile"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "frequency_counting",
+          "topic_training",
+          "question_answering",
+          "practice_session",
+          "statistics_viewing",
+          "multi_module_workflow",
+          "sequential_execution"
+        ],
+        "validationHooks": {
+          "targetResolver": "getWrongAnswers().groupBy(topic).maxBy(count)",
+          "successValidator": "identifiedTopic === expectedWeakestTopic && getCompletedTopicTraining().id === targetTopic.id && getDailySession().started === true && getProfileStats().accuracy != null"
+        },
+        "resetRequirements": {
+          "mustIncludeWrongAnswers": true,
+          "mustIncludeTopics": true,
+          "minItems": 3
+        },
+        "notes": "Data-driven improvement cycle spanning mistake analysis, targeted practice, general practice, and stats verification",
+        "stages": [
+          {
+            "id": "weak_select_001",
+            "label": "Selected a maximum-mistake category",
+            "successSignals": [
+              "apps:driving-quiz:set_special_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "weak_answer_001",
+            "label": "Answered the first target-category question",
+            "successSignals": [
+              "apps:driving-quiz:answer_special_question"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "weak_answer_002",
+            "label": "Answered the second target-category question",
+            "successSignals": [
+              "apps:driving-quiz:answer_special_question"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "weak_answer_003",
+            "label": "Answered the third target-category question",
+            "successSignals": [
+              "apps:driving-quiz:answer_special_question"
+            ],
+            "eventMinCount": 3,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "daily_answer_001",
+            "label": "Answered a later daily-practice question",
+            "successSignals": [
+              "apps:driving-quiz:answer_today_question"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "currentTab",
+              "value": "profile",
+              "description": "The updated learning profile is the final workspace."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "driving-quiz__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "driving-quiz__hard__002",
+        "appId": "driving-quiz",
+        "title": "Comprehensive Exam Preparation with Favorites and Mistakes Review",
+        "difficulty": "hard",
+        "instruction": "Complete a mock exam after reviewing the overlap between favorite and previously missed questions, then use the result to refine the favorites list.",
+        "goal": "Complete a mock exam after reviewing the overlap between favorite and previously missed questions, then use the result to refine the favorites list.",
+        "preconditions": {
+          "requires": [
+            "favorited_questions",
+            "wrong_answers_history",
+            "mock_exam_available",
+            "exam_history_with_scores"
+          ],
+          "resetGuarantee": "At least 5 favorited questions, at least 3 wrong answers, at least 2 of which overlap with favorites. At least 3 previous exam attempts in history. Mock exam must be available with scoring."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "question",
+          "selectionRule": "Step 1: Find the intersection of favorited questions AND wrong answers (questions that are both favorited and answered incorrectly). Step 2: After mock exam, if score > historical average, find the question answered incorrectly in the mock exam with the maximum point value and add it to favorites.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Favorites list is accessed and reviewed",
+          "Questions that are both favorited AND in wrong answers are identified",
+          "Each overlapping question is re-answered in the favorites view",
+          "Full mock exam is taken after favorites review",
+          "Mock exam score is compared with historical average score",
+          "If mock score > average, the highest-point wrong question from the mock exam is added to favorites",
+          "All actions are performed in the correct sequence"
+        ],
+        "rewardSpec": {
+          "terminalReward": 25,
+          "progressRewards": [
+            {
+              "id": "nav_fav_001",
+              "eventName": "apps:driving-quiz:navigate_to_favorites",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to favorites"
+            },
+            {
+              "id": "nav_mistakes_001",
+              "eventName": "apps:driving-quiz:navigate_to_mistakes",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to mistakes"
+            },
+            {
+              "id": "cross_ref_001",
+              "eventName": "apps:driving-quiz:cross_reference_fav_and_mistakes",
+              "reward": 15,
+              "once": true,
+              "label": "Cross-referenced favorites and mistakes"
+            },
+            {
+              "id": "reanswer_001",
+              "eventName": "apps:driving-quiz:reanswer_overlapping_questions",
+              "reward": 15,
+              "once": true,
+              "label": "Re-answered overlapping questions"
+            },
+            {
+              "id": "nav_mock_001",
+              "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to mock exam"
+            },
+            {
+              "id": "take_mock_001",
+              "eventName": "apps:driving-quiz:take_full_mock_exam",
+              "reward": 20,
+              "once": true,
+              "label": "Took full mock exam"
+            },
+            {
+              "id": "calc_avg_001",
+              "eventName": "apps:driving-quiz:calculate_historical_average",
+              "reward": 15,
+              "once": true,
+              "label": "Calculated historical average"
+            },
+            {
+              "id": "compare_001",
+              "eventName": "apps:driving-quiz:compare_mock_vs_average",
+              "reward": 10,
+              "once": true,
+              "label": "Compared mock vs average"
+            },
+            {
+              "id": "conditional_fav_001",
+              "eventName": "apps:driving-quiz:add_highest_point_wrong_to_favorites",
+              "reward": 15,
+              "once": true,
+              "label": "Conditionally added question to favorites"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missed_overlap",
+              "penalty": -6,
+              "condition": "Failed to identify a question that is both favorited and in wrong answers"
+            },
+            {
+              "name": "reanswer_skipped",
+              "penalty": -4,
+              "condition": "Did not re-answer an overlapping question"
+            },
+            {
+              "name": "mock_incomplete",
+              "penalty": -5,
+              "condition": "Mock exam not fully completed"
+            },
+            {
+              "name": "comparison_wrong",
+              "penalty": -4,
+              "condition": "Incorrect comparison of mock score vs historical average"
+            },
+            {
+              "name": "conditional_error",
+              "penalty": -4,
+              "condition": "Conditional favorite action performed incorrectly (added when below average, or wrong question when above)"
+            }
+          ],
+          "doneCondition": "All overlapping questions re-answered, mock exam completed, comparison done, and conditional favorite action executed correctly",
+          "failureCondition": "Any step failed or incorrect conditional logic after 30 steps",
+          "maxSteps": 28
+        },
+        "antiCheatNotes": [
+          "Set intersection (favorites AND mistakes) must be computed at runtime",
+          "Re-answering must happen in the favorites view context",
+          "Mock exam must be complete before comparison",
+          "Historical average must exclude the current mock exam attempt",
+          "Conditional favorite action depends on mock score vs average comparison",
+          "If mock score <= average, no favorite should be added"
+        ],
+        "estimatedSteps": 25,
+        "requiredCapabilities": [
+          "navigation",
+          "set_intersection",
+          "question_review",
+          "question_answering",
+          "exam_taking",
+          "statistical_calculation",
+          "conditional_logic",
+          "favorite_management",
+          "multi_module_workflow"
+        ],
+        "validationHooks": {
+          "targetResolver": "getFavorites().intersect(getWrongAnswers()).then(overlap => overlap)",
+          "successValidator": "overlapQuestions.every(q => q.reanswered) && mockExam.completed === true && (mockExam.score > historicalAverage ? getFavorites().contains(highestPointWrongQuestion) : getFavorites().count === originalFavCount)"
+        },
+        "resetRequirements": {
+          "mustIncludeFavorites": true,
+          "mustIncludeWrongAnswers": true,
+          "mustIncludeExamHistory": true,
+          "minItems": 3
+        },
+        "notes": "Complex preparation workflow requiring set operations, conditional actions, and statistical comparison",
+        "stages": [
+          {
+            "id": "nav_fav_001",
+            "label": "Navigated to favorites",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_mistakes_001",
+            "label": "Navigated to mistakes",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mistakes"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "cross_ref_001",
+            "label": "Cross-referenced favorites and mistakes",
+            "successSignals": [
+              "apps:driving-quiz:cross_reference_fav_and_mistakes"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "reanswer_001",
+            "label": "Re-answered overlapping questions",
+            "successSignals": [
+              "apps:driving-quiz:reanswer_overlapping_questions"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_mock_001",
+            "label": "Navigated to mock exam",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "take_mock_001",
+            "label": "Took full mock exam",
+            "successSignals": [
+              "apps:driving-quiz:take_full_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "calc_avg_001",
+            "label": "Calculated historical average",
+            "successSignals": [
+              "apps:driving-quiz:calculate_historical_average"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "compare_001",
+            "label": "Compared mock vs average",
+            "successSignals": [
+              "apps:driving-quiz:compare_mock_vs_average"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "conditional_fav_001",
+            "label": "Conditionally added question to favorites",
+            "successSignals": [
+              "apps:driving-quiz:add_highest_point_wrong_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "stats.examCount",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one mock exam has been taken"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:compare_mock_vs_average"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__hard__003",
+        "appId": "driving-quiz",
+        "title": "Full Study Cycle with Topic Mastery Assessment",
+        "difficulty": "hard",
+        "instruction": "Review the available topic training, focus on the weakest topic, and complete a mock exam that records the new study result.",
+        "goal": "Review the available topic training, focus on the weakest topic, and complete a mock exam that records the new study result.",
+        "preconditions": {
+          "requires": [
+            "special_topics_available",
+            "wrong_answers_with_topics",
+            "mock_exam_available",
+            "exam_history_available",
+            "favorite_system_available"
+          ],
+          "resetGuarantee": "At least 4 special topics must exist, each with at least 5 questions. At least 5 wrong answers spanning multiple topics must exist. At least 2 previous mock exam scores must be in history."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "topic",
+          "selectionRule": "Step 1: Complete all topics. Step 2: Calculate accuracy rate for each topic (correct/total). Step 3: Select the topic with the minimum accuracy rate. Step 4: Filter wrong answers by that topic and select the first 3 by date descending.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All available special topics are completed (every topic's full training is done)",
+          "Accuracy rate is calculated for each topic",
+          "The topic with the lowest accuracy rate is correctly identified",
+          "Wrong answers are filtered to show only questions from the weakest topic",
+          "Exactly 3 questions from the filtered list are favorited",
+          "Mock exam is taken after all preparation steps",
+          "Mock exam score is compared with the previous highest mock score from history"
+        ],
+        "rewardSpec": {
+          "terminalReward": 10,
+          "progressRewards": [
+            {
+              "id": "nav_topics_001",
+              "eventName": "apps:driving-quiz:navigate_to_topics",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to topics"
+            },
+            {
+              "id": "complete_all_001",
+              "eventName": "apps:driving-quiz:complete_all_topic_trainings",
+              "reward": 20,
+              "once": true,
+              "label": "Completed all topic trainings"
+            },
+            {
+              "id": "calc_accuracy_001",
+              "eventName": "apps:driving-quiz:calculate_topic_accuracies",
+              "reward": 15,
+              "once": true,
+              "label": "Calculated accuracy rates per topic"
+            },
+            {
+              "id": "identify_weakest_001",
+              "eventName": "apps:driving-quiz:identify_weakest_topic",
+              "reward": 10,
+              "once": true,
+              "label": "Identified weakest topic"
+            },
+            {
+              "id": "nav_mistakes_001",
+              "eventName": "apps:driving-quiz:navigate_to_mistakes",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to mistakes"
+            },
+            {
+              "id": "filter_topic_001",
+              "eventName": "apps:driving-quiz:filter_wrong_by_topic",
+              "reward": 10,
+              "once": true,
+              "label": "Filtered wrong answers by weakest topic"
+            },
+            {
+              "id": "batch_fav_001",
+              "eventName": "apps:driving-quiz:batch_favorite_top3",
+              "reward": 15,
+              "once": true,
+              "label": "Favorited top 3 filtered questions"
+            },
+            {
+              "id": "nav_mock_001",
+              "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to mock exam"
+            },
+            {
+              "id": "take_mock_001",
+              "eventName": "apps:driving-quiz:take_mock_exam",
+              "reward": 20,
+              "once": true,
+              "label": "Took mock exam"
+            },
+            {
+              "id": "nav_history_001",
+              "eventName": "apps:driving-quiz:navigate_to_exam_history",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to exam history"
+            },
+            {
+              "id": "compare_best_001",
+              "eventName": "apps:driving-quiz:compare_with_historical_best",
+              "reward": 10,
+              "once": true,
+              "label": "Compared with historical best"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "topic_missed",
+              "penalty": -8,
+              "condition": "At least one special topic was not completed"
+            },
+            {
+              "name": "wrong_weakest",
+              "penalty": -6,
+              "condition": "Incorrectly identified weakest topic"
+            },
+            {
+              "name": "filter_wrong",
+              "penalty": -5,
+              "condition": "Wrong answer filter did not correctly isolate weakest topic questions"
+            },
+            {
+              "name": "wrong_fav_count",
+              "penalty": -5,
+              "condition": "Number of favorited questions is not exactly 3"
+            },
+            {
+              "name": "mock_skipped",
+              "penalty": -4,
+              "condition": "Mock exam not taken"
+            },
+            {
+              "name": "comparison_skipped",
+              "penalty": -3,
+              "condition": "Did not compare with historical best score"
+            }
+          ],
+          "doneCondition": "All topics completed, weakest identified, 3 questions favorited, mock taken, and score compared with historical best",
+          "failureCondition": "Any topic incomplete, wrong weakest topic, wrong favorite count, or missing comparison after 35 steps",
+          "maxSteps": 30
+        },
+        "antiCheatNotes": [
+          "ALL topics must be completed - not just some",
+          "Accuracy must be computed per topic as correct/total",
+          "Wrong answer filter must match topic name/category exactly",
+          "Exactly 3 questions must be favorited - not 2, not 4",
+          "Historical best must exclude the current mock exam",
+          "This is the most comprehensive study cycle task"
+        ],
+        "estimatedSteps": 28,
+        "requiredCapabilities": [
+          "navigation",
+          "bulk_completion",
+          "accuracy_calculation",
+          "minimum_finding",
+          "topic_filtering",
+          "batch_operations",
+          "favorite_management",
+          "exam_taking",
+          "score_comparison",
+          "multi_module_workflow",
+          "sustained_context"
+        ],
+        "validationHooks": {
+          "targetResolver": "getAllTopics().then(topics => Promise.all(topics.map(complete))).then(results => results.minBy(accuracyRate))",
+          "successValidator": "getAllCompletedTopics().length === getAllTopics().length && identifiedWeakestTopic === expectedWeakest && getNewFavorites().filter(q => q.topic === weakestTopic).length === 3 && mockExam.completed === true && comparisonViewed === true"
+        },
+        "resetRequirements": {
+          "mustIncludeTopics": true,
+          "mustIncludeWrongAnswers": true,
+          "mustIncludeExamHistory": true,
+          "minItems": 4
+        },
+        "notes": "Most comprehensive study cycle - tests bulk operations, performance analysis, filtering, batch actions, and comparative assessment across all app modules",
+        "stages": [
+          {
+            "id": "nav_topics_001",
+            "label": "Navigated to topics",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_topics"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "complete_all_001",
+            "label": "Completed all topic trainings",
+            "successSignals": [
+              "apps:driving-quiz:complete_all_topic_trainings"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "calc_accuracy_001",
+            "label": "Calculated accuracy rates per topic",
+            "successSignals": [
+              "apps:driving-quiz:calculate_topic_accuracies"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "identify_weakest_001",
+            "label": "Identified weakest topic",
+            "successSignals": [
+              "apps:driving-quiz:identify_weakest_topic"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_mistakes_001",
+            "label": "Navigated to mistakes",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mistakes"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "filter_topic_001",
+            "label": "Filtered wrong answers by weakest topic",
+            "successSignals": [
+              "apps:driving-quiz:filter_wrong_by_topic"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "batch_fav_001",
+            "label": "Favorited top 3 filtered questions",
+            "successSignals": [
+              "apps:driving-quiz:batch_favorite_top3"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_mock_001",
+            "label": "Navigated to mock exam",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "take_mock_001",
+            "label": "Took mock exam",
+            "successSignals": [
+              "apps:driving-quiz:take_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_history_001",
+            "label": "Navigated to exam history",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_exam_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "compare_best_001",
+            "label": "Compared with historical best",
+            "successSignals": [
+              "apps:driving-quiz:compare_with_historical_best"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "stats.examCount",
+              "operator": ">",
+              "value": 0,
+              "description": "Mock exam has been taken"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:compare_with_historical_best"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__easy__004",
+        "appId": "driving-quiz",
+        "title": "Begin Practice in a Weakest Category",
+        "difficulty": "easy",
+        "instruction": "Begin special practice in a category tied for the lowest current profile accuracy and answer one question there.",
+        "goal": "Start a targeted practice session from the current category statistics.",
+        "preconditions": {
+          "requires": [
+            "special_topics_available"
+          ],
+          "resetGuarantee": "At least 3 special topics must exist with different question counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "minimum_accuracy_category_first_answer",
+          "selectionRule": "compute reset correct/answered by category with zero for unattempted categories, accept minimum ties, and require one answer in the selected set",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected category is tied for minimum reset accuracy, treating unattempted categories as zero",
+          "At least one generated question in that category receives an answer"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "select_004",
+              "eventName": "apps:driving-quiz:set_special_category",
+              "reward": 25,
+              "once": true,
+              "label": "Selected a weakest category"
+            },
+            {
+              "id": "answer_004",
+              "eventName": "apps:driving-quiz:answer_special_question",
+              "reward": 25,
+              "once": true,
+              "label": "Answered its first practice question"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A minimum-accuracy category is selected and has a recorded special-practice answer",
+          "failureCondition": "Wrong category or no answer is recorded",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Topic question counts vary per run"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSpecialTopics().maxBy(questionCount)",
+          "successValidator": "getCurrentPage() === 'topics' && getSelectedTopic() != null"
+        },
+        "resetRequirements": {
+          "mustIncludeTopics": true,
+          "minItems": 3
+        },
+        "notes": "Basic topic browsing and selection",
+        "stages": [
+          {
+            "id": "select_004",
+            "label": "Selected a weakest category",
+            "successSignals": [
+              "apps:driving-quiz:set_special_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "answer_004",
+            "label": "Answered its first practice question",
+            "successSignals": [
+              "apps:driving-quiz:answer_special_question"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "specialQuestions.length",
+                  "operator": ">",
+                  "value": 0,
+                  "description": "Special topic questions are available"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "driving-quiz__easy__004",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:answer_special_question"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__easy__005",
+        "appId": "driving-quiz",
+        "title": "View Exam History List",
+        "difficulty": "easy",
+        "instruction": "Navigate to the exam history section and view the list of your previous exam attempts sorted by score.",
+        "goal": "Verify the agent can access exam history and sort by score.",
+        "preconditions": {
+          "requires": [
+            "exam_history_available"
+          ],
+          "resetGuarantee": "At least 1 previous exam attempt must exist in history"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "exam_history",
+          "selectionRule": "Display all exam attempts sorted by score descending",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exam history page is displayed",
+          "Exam attempts are sorted by score"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "nav_history_005",
+              "eventName": "apps:driving-quiz:navigate_to_exam_history",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to exam history"
+            },
+            {
+              "id": "sort_005",
+              "eventName": "apps:driving-quiz:sort_history_by_score",
+              "reward": 15,
+              "once": true,
+              "label": "Sorted by score"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Exam history sorted by score",
+          "failureCondition": "Cannot access exam history after 5 attempts",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Exam history content depends on previous activity"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveExamHistory()",
+          "successValidator": "getCurrentPage() === 'exam_history' && isSortedByScore()"
+        },
+        "resetRequirements": {
+          "mustIncludeExamHistory": true,
+          "minItems": 1
+        },
+        "notes": "Basic exam history viewing",
+        "stages": [
+          {
+            "id": "nav_history_005",
+            "label": "Navigated to exam history",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_exam_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "sort_005",
+            "label": "Sorted by score",
+            "successSignals": [
+              "apps:driving-quiz:sort_history_by_score"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "stats.examCount",
+              "operator": ">",
+              "value": 0,
+              "description": "Exam history is available"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:sort_history_by_score"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__easy__006",
+        "appId": "driving-quiz",
+        "title": "Start and Submit a Mock Exam",
+        "difficulty": "easy",
+        "instruction": "Navigate to the mock exam section, start a new exam, and submit it to see your results.",
+        "goal": "Verify the agent can start and submit a mock exam.",
+        "preconditions": {
+          "requires": [
+            "mock_exam_available"
+          ],
+          "resetGuarantee": "Mock exam must be available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "mock_exam",
+          "selectionRule": "Start the latest available mock exam",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Mock exam is started",
+          "Exam is submitted",
+          "Results are displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "nav_exam_006",
+              "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to mock exam"
+            },
+            {
+              "id": "start_exam_006",
+              "eventName": "apps:driving-quiz:start_mock_exam",
+              "reward": 15,
+              "once": true,
+              "label": "Started mock exam"
+            },
+            {
+              "id": "submit_006",
+              "eventName": "apps:driving-quiz:submit_mock_exam",
+              "reward": 15,
+              "once": true,
+              "label": "Submitted exam"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Mock exam submitted",
+          "failureCondition": "Cannot submit exam after 5 attempts",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Mock exam questions are randomized"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "exam_taking",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLatestMockExam()",
+          "successValidator": "getExamSession().submitted === true"
+        },
+        "resetRequirements": {
+          "mustIncludeMockExam": true,
+          "minItems": 1
+        },
+        "notes": "Basic mock exam start and submit",
+        "stages": [
+          {
+            "id": "nav_exam_006",
+            "label": "Navigated to mock exam",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "start_exam_006",
+            "label": "Started mock exam",
+            "successSignals": [
+              "apps:driving-quiz:start_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "submit_006",
+            "label": "Submitted exam",
+            "successSignals": [
+              "apps:driving-quiz:submit_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "examSession.submitted",
+          "value": true,
+          "description": "Mock exam has been submitted"
+        }
+      },
+      {
+        "id": "driving-quiz__medium__005",
+        "appId": "driving-quiz",
+        "title": "Complete Daily Practice and Check Stats",
+        "difficulty": "medium",
+        "instruction": "Navigate to the practice section, start daily practice, answer at least one question, then navigate to your profile stats to check your accuracy rate.",
+        "goal": "Verify the agent can complete daily practice and view updated statistics.",
+        "preconditions": {
+          "requires": [
+            "practice_questions_available",
+            "user_profile_with_stats"
+          ],
+          "resetGuarantee": "At least 10 practice questions and profile stats must be available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "daily_practice",
+          "selectionRule": "Select today's daily practice set",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Daily practice is started",
+          "At least one question is answered",
+          "Profile stats page is viewed with accuracy rate displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "nav_practice_005",
+              "eventName": "apps:driving-quiz:navigate_to_practice",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to practice"
+            },
+            {
+              "id": "start_daily_005",
+              "eventName": "apps:driving-quiz:start_daily_practice",
+              "reward": 10,
+              "once": true,
+              "label": "Started daily practice"
+            },
+            {
+              "id": "nav_stats_005",
+              "eventName": "apps:driving-quiz:navigate_to_profile_stats",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to profile stats"
+            },
+            {
+              "id": "check_acc_005",
+              "eventName": "apps:driving-quiz:check_accuracy_rate",
+              "reward": 10,
+              "once": true,
+              "label": "Checked accuracy rate"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Daily practice done and stats checked",
+          "failureCondition": "Cannot complete practice and check stats after 8 steps",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Practice questions are dynamically selected"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "practice",
+          "statistics_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDailyPracticeSet(today())",
+          "successValidator": "getTodaySession().answers.length > 0 && getProfileStats().accuracy != null"
+        },
+        "resetRequirements": {
+          "mustIncludeQuestions": true,
+          "minItems": 10
+        },
+        "notes": "Practice completion with stats verification",
+        "stages": [
+          {
+            "id": "nav_practice_005",
+            "label": "Navigated to practice",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "start_daily_005",
+            "label": "Started daily practice",
+            "successSignals": [
+              "apps:driving-quiz:start_daily_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_stats_005",
+            "label": "Navigated to profile stats",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_profile_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "check_acc_005",
+            "label": "Checked accuracy rate",
+            "successSignals": [
+              "apps:driving-quiz:check_accuracy_rate"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "Object.keys(store.todaySession.answers).length",
+          "operator": ">",
+          "value": 0,
+          "description": "Daily practice questions have been answered"
+        }
+      },
+      {
+        "id": "driving-quiz__medium__006",
+        "appId": "driving-quiz",
+        "title": "Resolve the Oldest Mistake in the Weakest Category",
+        "difficulty": "medium",
+        "instruction": "Find a category tied for the most mistake records, remove an oldest mistake from that category, and begin sequential practice with the remaining mistake set.",
+        "goal": "Turn mistake-frequency analysis into a concrete cleanup and ordered follow-up session.",
+        "preconditions": {
+          "requires": [
+            "wrong_answers_with_topics"
+          ],
+          "resetGuarantee": "At least 3 wrong answers spanning multiple topics must exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_frequent_category_oldest_mistake",
+          "selectionRule": "accept ties for maximum category frequency and minimum wrongAt timestamp within those categories, remove one such item, then start ordered practice",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target category is tied for the largest reset mistake count",
+          "Exactly one oldest reset mistake in that category is removed",
+          "The mistake count decreases by exactly one",
+          "Sequential mistake practice starts only after the target removal"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "remove_006",
+              "eventName": "apps:driving-quiz:remove_mistake",
+              "reward": 25,
+              "once": true,
+              "label": "Removed the target mistake"
+            },
+            {
+              "id": "practice_006",
+              "eventName": "apps:driving-quiz:start_mistake_practice",
+              "reward": 25,
+              "once": true,
+              "label": "Started sequential practice"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_mistake",
+              "penalty": -15,
+              "condition": "Removed mistake is not an oldest item from a maximum-count category"
+            },
+            {
+              "name": "wrong_practice_mode",
+              "penalty": -10,
+              "condition": "Follow-up practice is not sequential"
+            }
+          ],
+          "doneCondition": "One exact target mistake is removed and sequential practice starts afterward",
+          "failureCondition": "Wrong removal, multiple removals, or no ordered follow-up practice",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Topic frequency must be computed from actual data"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "getWrongAnswers().groupBy(topic).maxBy(count)",
+          "successValidator": "getFilteredTopic() === expectedWeakestTopic"
+        },
+        "resetRequirements": {
+          "mustIncludeWrongAnswers": true,
+          "minItems": 3
+        },
+        "notes": "Mistake analysis and filtering",
+        "stages": [
+          {
+            "id": "remove_006",
+            "label": "Removed the target mistake",
+            "successSignals": [
+              "apps:driving-quiz:remove_mistake"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "practice_006",
+            "label": "Started sequential practice",
+            "successSignals": [
+              "apps:driving-quiz:start_mistake_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_equals",
+                  "field": "mistakePractice.active",
+                  "value": true,
+                  "description": "Mistake practice is active."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "driving-quiz__medium__006",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:start_mistake_practice"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__medium__007",
+        "appId": "driving-quiz",
+        "title": "Refresh the Favorites Shelf from Daily Practice",
+        "difficulty": "medium",
+        "instruction": "Save one question from daily practice to Favorites, then open the Favorites shelf and remove an oldest saved question.",
+        "goal": "Complete a cross-workspace favorite addition and exact oldest-item cleanup.",
+        "preconditions": {
+          "requires": [
+            "practice_questions_available",
+            "favorited_questions_exist"
+          ],
+          "resetGuarantee": "At least 4 favorited questions and practice questions must be available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "new_daily_favorite_oldest_replacement",
+          "selectionRule": "bind one new favorite event to a practice question, then accept reset addedAt ties for the oldest removed favorite",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A question not present in reset favorites is newly favorited from daily practice",
+          "A reset favorite tied for the earliest addedAt timestamp is removed afterward",
+          "The new favorite remains and the net favorite count is unchanged"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "nav_practice_007",
+              "eventName": "apps:driving-quiz:navigate_to_practice",
+              "reward": 10,
+              "once": true,
+              "label": "Opened daily practice"
+            },
+            {
+              "id": "add_fav_007",
+              "eventName": "apps:driving-quiz:toggle_favorite",
+              "reward": 20,
+              "once": true,
+              "label": "Saved a new practice question"
+            },
+            {
+              "id": "nav_fav_007",
+              "eventName": "apps:driving-quiz:navigate_to_favorites",
+              "reward": 10,
+              "once": true,
+              "label": "Opened Favorites"
+            },
+            {
+              "id": "remove_old_007",
+              "eventName": "apps:driving-quiz:remove_from_favorites",
+              "reward": 20,
+              "once": true,
+              "label": "Removed an oldest saved question"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "One new daily-practice favorite replaces one exact reset-oldest favorite",
+          "failureCondition": "No new favorite, wrong removal target, wrong order, or wrong final count",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Favorite dates are dynamic"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "favorite_management",
+          "sorting",
+          "review"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFavoritesSortedByDate(asc).first()",
+          "successValidator": "getFavoriteCount() > 0 && getOldestFavorite() != null"
+        },
+        "resetRequirements": {
+          "mustIncludeFavorites": true,
+          "minItems": 4
+        },
+        "notes": "Favorite management during practice",
+        "stages": [
+          {
+            "id": "nav_practice_007",
+            "label": "Opened daily practice",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "add_fav_007",
+            "label": "Saved a new practice question",
+            "successSignals": [
+              "apps:driving-quiz:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_fav_007",
+            "label": "Opened Favorites",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "remove_old_007",
+            "label": "Removed an oldest saved question",
+            "successSignals": [
+              "apps:driving-quiz:remove_from_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "favorites.length",
+                  "operator": ">",
+                  "value": 0,
+                  "description": "Favorites list is accessible"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "driving-quiz__medium__007",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:remove_from_favorites"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "driving-quiz__medium__008",
+        "appId": "driving-quiz",
+        "title": "Take Mock Exam and Review Wrong Answers",
+        "difficulty": "medium",
+        "instruction": "Navigate to the mock exam section, start and complete a full mock exam, view your results, then navigate to the mistakes section to review the wrong answers from the exam.",
+        "goal": "Verify the agent can complete a mock exam and review mistakes afterward.",
+        "preconditions": {
+          "requires": [
+            "mock_exam_available",
+            "wrong_answers_exist"
+          ],
+          "resetGuarantee": "Mock exam and wrong answers must be available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "mock_exam_with_review",
+          "selectionRule": "Take the latest mock exam and review resulting mistakes",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Mock exam is started and completed",
+          "All exam questions are answered",
+          "Exam is submitted and results viewed",
+          "Mistakes section is accessed",
+          "Wrong answers are reviewed and analyzed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "nav_exam_008",
+              "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to mock exam"
+            },
+            {
+              "id": "start_exam_008",
+              "eventName": "apps:driving-quiz:start_mock_exam",
+              "reward": 10,
+              "once": true,
+              "label": "Started mock exam"
+            },
+            {
+              "id": "answer_all_008",
+              "eventName": "apps:driving-quiz:answer_all_exam_questions",
+              "reward": 10,
+              "once": true,
+              "label": "Answered all exam questions"
+            },
+            {
+              "id": "submit_008",
+              "eventName": "apps:driving-quiz:submit_mock_exam",
+              "reward": 10,
+              "once": true,
+              "label": "Submitted exam"
+            },
+            {
+              "id": "view_results_008",
+              "eventName": "apps:driving-quiz:view_exam_results",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed exam results"
+            },
+            {
+              "id": "nav_mistakes_008",
+              "eventName": "apps:driving-quiz:navigate_to_mistakes",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to mistakes"
+            },
+            {
+              "id": "view_wrong_008",
+              "eventName": "apps:driving-quiz:view_wrong_answers",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed wrong answers"
+            },
+            {
+              "id": "analyze_008",
+              "eventName": "apps:driving-quiz:analyze_wrong_answer_topics",
+              "reward": 10,
+              "once": true,
+              "label": "Analyzed wrong answer topics"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Exam completed and mistakes reviewed",
+          "failureCondition": "Cannot complete exam and review after 10 steps",
+          "maxSteps": 9
+        },
+        "antiCheatNotes": [
+          "Exam questions are randomized",
+          "Mistakes depend on exam answers"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "exam_taking",
+          "submission",
+          "mistake_review"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLatestMockExam()",
+          "successValidator": "getExamSession().submitted === true && getMistakeBook().length > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeMockExam": true,
+          "minItems": 1
+        },
+        "notes": "Exam completion with mistake review",
+        "stages": [
+          {
+            "id": "nav_exam_008",
+            "label": "Navigated to mock exam",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "start_exam_008",
+            "label": "Started mock exam",
+            "successSignals": [
+              "apps:driving-quiz:start_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "answer_all_008",
+            "label": "Answered all exam questions",
+            "successSignals": [
+              "apps:driving-quiz:answer_all_exam_questions"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "submit_008",
+            "label": "Submitted exam",
+            "successSignals": [
+              "apps:driving-quiz:submit_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_results_008",
+            "label": "Viewed exam results",
+            "successSignals": [
+              "apps:driving-quiz:view_exam_results"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_mistakes_008",
+            "label": "Navigated to mistakes",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mistakes"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_wrong_008",
+            "label": "Viewed wrong answers",
+            "successSignals": [
+              "apps:driving-quiz:view_wrong_answers"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "analyze_008",
+            "label": "Analyzed wrong answer topics",
+            "successSignals": [
+              "apps:driving-quiz:analyze_wrong_answer_topics"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "examSession.submitted",
+          "value": true,
+          "description": "Mock exam has been submitted"
+        }
+      },
+      {
+        "id": "driving-quiz__hard__004",
+        "appId": "driving-quiz",
+        "title": "Complete Daily Practice, Special Topic, and Mock Exam Sequence",
+        "difficulty": "hard",
+        "instruction": "Complete a full study sequence: navigate to practice and start daily practice, then navigate to special topics and complete topic training, then take a mock exam and submit it, and finally check your profile stats.",
+        "goal": "Verify the agent can execute a multi-module study sequence spanning daily practice, topic training, mock exam, and stats review.",
+        "preconditions": {
+          "requires": [
+            "practice_questions_available",
+            "special_topics_available",
+            "mock_exam_available",
+            "profile_stats_available"
+          ],
+          "resetGuarantee": "All modules must be available with sufficient data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "study_sequence",
+          "selectionRule": "Complete daily practice, topic training, mock exam, and stats review in sequence",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Daily practice is started and a question is answered",
+          "Special topic training is completed",
+          "Mock exam is started and submitted",
+          "Profile stats are checked"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "nav_practice_h004",
+              "eventName": "apps:driving-quiz:navigate_to_practice",
+              "reward": 8,
+              "once": true,
+              "label": "Navigated to practice"
+            },
+            {
+              "id": "start_daily_h004",
+              "eventName": "apps:driving-quiz:start_daily_practice",
+              "reward": 8,
+              "once": true,
+              "label": "Started daily practice"
+            },
+            {
+              "id": "nav_topics_h004",
+              "eventName": "apps:driving-quiz:navigate_to_topics",
+              "reward": 8,
+              "once": true,
+              "label": "Navigated to topics"
+            },
+            {
+              "id": "identify_h004",
+              "eventName": "apps:driving-quiz:identify_largest_topic",
+              "reward": 8,
+              "once": true,
+              "label": "Identified largest topic"
+            },
+            {
+              "id": "select_h004",
+              "eventName": "apps:driving-quiz:select_topic",
+              "reward": 8,
+              "once": true,
+              "label": "Selected topic"
+            },
+            {
+              "id": "answer_topic_h004",
+              "eventName": "apps:driving-quiz:answer_all_topic_questions",
+              "reward": 8,
+              "once": true,
+              "label": "Answered all topic questions"
+            },
+            {
+              "id": "view_score_h004",
+              "eventName": "apps:driving-quiz:view_topic_score",
+              "reward": 8,
+              "once": true,
+              "label": "Viewed topic score"
+            },
+            {
+              "id": "nav_exam_h004",
+              "eventName": "apps:driving-quiz:navigate_to_mock_exam",
+              "reward": 8,
+              "once": true,
+              "label": "Navigated to mock exam"
+            },
+            {
+              "id": "start_exam_h004",
+              "eventName": "apps:driving-quiz:start_mock_exam",
+              "reward": 8,
+              "once": true,
+              "label": "Started mock exam"
+            },
+            {
+              "id": "submit_h004",
+              "eventName": "apps:driving-quiz:submit_mock_exam",
+              "reward": 8,
+              "once": true,
+              "label": "Submitted exam"
+            },
+            {
+              "id": "view_results_h004",
+              "eventName": "apps:driving-quiz:view_exam_results",
+              "reward": 8,
+              "once": true,
+              "label": "Viewed exam results"
+            },
+            {
+              "id": "nav_stats_h004",
+              "eventName": "apps:driving-quiz:navigate_to_profile_stats",
+              "reward": 8,
+              "once": true,
+              "label": "Navigated to profile stats"
+            },
+            {
+              "id": "check_acc_h004",
+              "eventName": "apps:driving-quiz:check_accuracy_rate",
+              "reward": 8,
+              "once": true,
+              "label": "Checked accuracy rate"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All modules completed in sequence",
+          "failureCondition": "Cannot complete sequence after 20 steps",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "All modules must be completed in the correct sequence"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "practice",
+          "topic_training",
+          "exam_taking",
+          "statistics_viewing",
+          "multi_module_workflow"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveStudySequence()",
+          "successValidator": "getTodaySession().answers.length > 0 && getExamSession().submitted === true"
+        },
+        "resetRequirements": {
+          "mustIncludeQuestions": true,
+          "mustIncludeTopics": true,
+          "minItems": 3
+        },
+        "notes": "Multi-module study sequence",
+        "stages": [
+          {
+            "id": "nav_practice_h004",
+            "label": "Navigated to practice",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "start_daily_h004",
+            "label": "Started daily practice",
+            "successSignals": [
+              "apps:driving-quiz:start_daily_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_topics_h004",
+            "label": "Navigated to topics",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_topics"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "identify_h004",
+            "label": "Identified largest topic",
+            "successSignals": [
+              "apps:driving-quiz:identify_largest_topic"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_h004",
+            "label": "Selected topic",
+            "successSignals": [
+              "apps:driving-quiz:select_topic"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "answer_topic_h004",
+            "label": "Answered all topic questions",
+            "successSignals": [
+              "apps:driving-quiz:answer_all_topic_questions"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_score_h004",
+            "label": "Viewed topic score",
+            "successSignals": [
+              "apps:driving-quiz:view_topic_score"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_exam_h004",
+            "label": "Navigated to mock exam",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "start_exam_h004",
+            "label": "Started mock exam",
+            "successSignals": [
+              "apps:driving-quiz:start_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "submit_h004",
+            "label": "Submitted exam",
+            "successSignals": [
+              "apps:driving-quiz:submit_mock_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_results_h004",
+            "label": "Viewed exam results",
+            "successSignals": [
+              "apps:driving-quiz:view_exam_results"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_stats_h004",
+            "label": "Navigated to profile stats",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_profile_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "check_acc_h004",
+            "label": "Checked accuracy rate",
+            "successSignals": [
+              "apps:driving-quiz:check_accuracy_rate"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "Object.keys(store.todaySession.answers).length",
+          "operator": ">",
+          "value": 0,
+          "description": "Daily practice has been completed"
+        }
+      },
+      {
+        "id": "driving-quiz__hard__005",
+        "appId": "driving-quiz",
+        "title": "Analyze Weakness, Train Targeted Topic, and Practice",
+        "difficulty": "hard",
+        "instruction": "Navigate to mistakes, analyze wrong answer topics to identify your weakest topic, navigate to topic training for that topic, complete the training, then start daily practice and check your profile stats for accuracy improvement.",
+        "goal": "Verify the agent can perform a weakness-driven improvement cycle: analyze mistakes, train weak topic, practice, and check stats.",
+        "preconditions": {
+          "requires": [
+            "wrong_answers_with_topics",
+            "special_topics_available",
+            "daily_practice_available",
+            "profile_stats_available"
+          ],
+          "resetGuarantee": "Wrong answers spanning multiple topics and all modules must be available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "weakness_cycle",
+          "selectionRule": "Identify weakest topic from mistakes, train it, then practice and verify",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Mistakes are analyzed by topic",
+          "Weakest topic is identified",
+          "Topic training is completed for the weakest topic",
+          "Daily practice is started",
+          "Profile stats are checked"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "nav_mistakes_h005",
+              "eventName": "apps:driving-quiz:navigate_to_mistakes",
+              "reward": 8,
+              "once": true,
+              "label": "Navigated to mistakes"
+            },
+            {
+              "id": "view_wrong_h005",
+              "eventName": "apps:driving-quiz:view_wrong_answers",
+              "reward": 8,
+              "once": true,
+              "label": "Viewed wrong answers"
+            },
+            {
+              "id": "analyze_h005",
+              "eventName": "apps:driving-quiz:analyze_wrong_answer_topics",
+              "reward": 8,
+              "once": true,
+              "label": "Analyzed wrong answer topics"
+            },
+            {
+              "id": "identify_weak_h005",
+              "eventName": "apps:driving-quiz:identify_weakest_topic",
+              "reward": 8,
+              "once": true,
+              "label": "Identified weakest topic"
+            },
+            {
+              "id": "nav_topic_h005",
+              "eventName": "apps:driving-quiz:navigate_to_topic_training",
+              "reward": 8,
+              "once": true,
+              "label": "Navigated to topic training"
+            },
+            {
+              "id": "identify_large_h005",
+              "eventName": "apps:driving-quiz:identify_largest_topic",
+              "reward": 8,
+              "once": true,
+              "label": "Identified largest topic"
+            },
+            {
+              "id": "select_h005",
+              "eventName": "apps:driving-quiz:select_topic",
+              "reward": 8,
+              "once": true,
+              "label": "Selected topic"
+            },
+            {
+              "id": "complete_h005",
+              "eventName": "apps:driving-quiz:complete_target_topic_training",
+              "reward": 8,
+              "once": true,
+              "label": "Completed target topic training"
+            },
+            {
+              "id": "nav_daily_h005",
+              "eventName": "apps:driving-quiz:navigate_to_daily_practice",
+              "reward": 8,
+              "once": true,
+              "label": "Navigated to daily practice"
+            },
+            {
+              "id": "start_daily_h005",
+              "eventName": "apps:driving-quiz:start_daily_session",
+              "reward": 8,
+              "once": true,
+              "label": "Started daily session"
+            },
+            {
+              "id": "nav_stats_h005",
+              "eventName": "apps:driving-quiz:navigate_to_profile_stats",
+              "reward": 8,
+              "once": true,
+              "label": "Navigated to profile stats"
+            },
+            {
+              "id": "check_acc_h005",
+              "eventName": "apps:driving-quiz:check_accuracy_rate",
+              "reward": 8,
+              "once": true,
+              "label": "Checked accuracy rate"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Weakness cycle completed",
+          "failureCondition": "Cannot complete cycle after 20 steps",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Weakest topic must be computed from actual mistake data"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "topic_training",
+          "practice",
+          "statistics_viewing",
+          "multi_module_workflow"
+        ],
+        "validationHooks": {
+          "targetResolver": "getWrongAnswers().groupBy(topic).maxBy(count)",
+          "successValidator": "identifiedTopic === expectedWeakest && getTodaySession().answers.length > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeWrongAnswers": true,
+          "mustIncludeTopics": true,
+          "minItems": 3
+        },
+        "notes": "Weakness-driven improvement cycle",
+        "stages": [
+          {
+            "id": "nav_mistakes_h005",
+            "label": "Navigated to mistakes",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_mistakes"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "view_wrong_h005",
+            "label": "Viewed wrong answers",
+            "successSignals": [
+              "apps:driving-quiz:view_wrong_answers"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "analyze_h005",
+            "label": "Analyzed wrong answer topics",
+            "successSignals": [
+              "apps:driving-quiz:analyze_wrong_answer_topics"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "identify_weak_h005",
+            "label": "Identified weakest topic",
+            "successSignals": [
+              "apps:driving-quiz:identify_weakest_topic"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_topic_h005",
+            "label": "Navigated to topic training",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_topic_training"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "identify_large_h005",
+            "label": "Identified largest topic",
+            "successSignals": [
+              "apps:driving-quiz:identify_largest_topic"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_h005",
+            "label": "Selected topic",
+            "successSignals": [
+              "apps:driving-quiz:select_topic"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "complete_h005",
+            "label": "Completed target topic training",
+            "successSignals": [
+              "apps:driving-quiz:complete_target_topic_training"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_daily_h005",
+            "label": "Navigated to daily practice",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_daily_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "start_daily_h005",
+            "label": "Started daily session",
+            "successSignals": [
+              "apps:driving-quiz:start_daily_session"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "nav_stats_h005",
+            "label": "Navigated to profile stats",
+            "successSignals": [
+              "apps:driving-quiz:navigate_to_profile_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "check_acc_h005",
+            "label": "Checked accuracy rate",
+            "successSignals": [
+              "apps:driving-quiz:check_accuracy_rate"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "Object.keys(store.todaySession.answers).length",
+          "operator": ">",
+          "value": 0,
+          "description": "Daily practice has been started after topic training"
+        }
+      },
+      {
+        "id": "driving-quiz__hard__006",
+        "appId": "driving-quiz",
+        "title": "Complete a Mock-Exam to Corrective-Practice Cycle",
+        "difficulty": "hard",
+        "instruction": "Start a new mock exam, answer at least five questions, and submit it. Follow the resulting mistakes with a sequential practice session, correct its first question, and finish on the learning profile with the updated statistics visible.",
+        "goal": "Complete a real cross-workspace cycle from assessment through targeted correction to updated profile statistics.",
+        "preconditions": {
+          "requires": [
+            "mock_exam_available",
+            "exam_history_with_scores",
+            "wrong_answers_with_topics",
+            "favorited_questions_exist",
+            "profile_stats_available"
+          ],
+          "resetGuarantee": "All modules must be available with sufficient data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "new_exam_corrective_cycle",
+          "selectionRule": "track one rollout-local exam and its resulting sequential mistake session, then require a correct first retry and profile destination",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly one new mock exam is started and submitted after at least five distinct answers",
+          "Exactly one new exam-history record is created",
+          "Sequential mistake practice starts after exam submission",
+          "The first question in that practice session is answered correctly",
+          "The final workspace is the 'profile' tab"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "exam_start_h006",
+              "eventName": "apps:driving-quiz:start_exam",
+              "reward": 15,
+              "once": true,
+              "label": "Started a new mock exam"
+            },
+            {
+              "id": "exam_answers_h006",
+              "eventName": "apps:driving-quiz:answer_exam_question",
+              "reward": 15,
+              "once": true,
+              "label": "Answered five mock-exam questions",
+              "eventMinCount": 5
+            },
+            {
+              "id": "exam_submit_h006",
+              "eventName": "apps:driving-quiz:submit_exam",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted the mock exam"
+            },
+            {
+              "id": "mistake_start_h006",
+              "eventName": "apps:driving-quiz:start_mistake_practice",
+              "reward": 15,
+              "once": true,
+              "label": "Started sequential mistake practice"
+            },
+            {
+              "id": "mistake_correct_h006",
+              "eventName": "apps:driving-quiz:answer_mistake_question",
+              "reward": 20,
+              "once": true,
+              "label": "Corrected the first practice question"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_exam",
+              "penalty": -20,
+              "condition": "Exam is submitted before five distinct answers or more than one new exam is created"
+            },
+            {
+              "name": "wrong_retry",
+              "penalty": -15,
+              "condition": "First sequential mistake-practice answer is not correct"
+            },
+            {
+              "name": "wrong_destination",
+              "penalty": -10,
+              "condition": "Final workspace is not the profile tab"
+            }
+          ],
+          "doneCondition": "One submitted exam leads to a correct first sequential retry and the updated profile",
+          "failureCondition": "Exam, history, corrective practice, answer correctness, or profile destination is missing",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "All modules must be reviewed in sequence",
+          "Cross-referencing requires set operations"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "exam_taking",
+          "history_review",
+          "data_analysis",
+          "favorite_management",
+          "statistics_viewing",
+          "multi_module_workflow",
+          "sustained_context"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullReviewCycle()",
+          "successValidator": "getExamSession().submitted === true && getMistakeBook().length > 0 && getFavorites().length > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeMockExam": true,
+          "mustIncludeWrongAnswers": true,
+          "mustIncludeFavorites": true,
+          "minItems": 3
+        },
+        "notes": "Comprehensive review cycle across all modules",
+        "stages": [
+          {
+            "id": "exam_start_h006",
+            "label": "Started a new mock exam",
+            "successSignals": [
+              "apps:driving-quiz:start_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "exam_answers_h006",
+            "label": "Answered five mock-exam questions",
+            "successSignals": [
+              "apps:driving-quiz:answer_exam_question"
+            ],
+            "eventMinCount": 5,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "exam_submit_h006",
+            "label": "Submitted the mock exam",
+            "successSignals": [
+              "apps:driving-quiz:submit_exam"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "mistake_start_h006",
+            "label": "Started sequential mistake practice",
+            "successSignals": [
+              "apps:driving-quiz:start_mistake_practice"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "mistake_correct_h006",
+            "label": "Corrected the first practice question",
+            "successSignals": [
+              "apps:driving-quiz:answer_mistake_question"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_equals",
+                  "field": "currentTab",
+                  "value": "profile",
+                  "description": "The updated learning profile is the final workspace."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "driving-quiz__hard__006",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:driving-quiz:answer_mistake_question"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "driving-quiz-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:driving-quiz:navigate_to_practice",
+          "description": "Navigated to practice"
+        },
+        {
+          "name": "apps:driving-quiz:start_daily_practice",
+          "description": "Started daily practice"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_mistakes",
+          "description": "Navigated to mistakes"
+        },
+        {
+          "name": "apps:driving-quiz:view_wrong_answers",
+          "description": "Viewed wrong answers list"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_profile",
+          "description": "Navigated to profile"
+        },
+        {
+          "name": "apps:driving-quiz:view_statistics",
+          "description": "Viewed statistics"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_topics",
+          "description": "Navigated to topics"
+        },
+        {
+          "name": "apps:driving-quiz:identify_largest_topic",
+          "description": "Identified topic with most questions"
+        },
+        {
+          "name": "apps:driving-quiz:select_topic",
+          "description": "Selected target topic"
+        },
+        {
+          "name": "apps:driving-quiz:answer_all_topic_questions",
+          "description": "Answered all questions in topic"
+        },
+        {
+          "name": "apps:driving-quiz:view_topic_score",
+          "description": "Viewed final score"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_mock_exam",
+          "description": "Navigated to mock exam"
+        },
+        {
+          "name": "apps:driving-quiz:start_mock_exam",
+          "description": "Started mock exam"
+        },
+        {
+          "name": "apps:driving-quiz:answer_all_exam_questions",
+          "description": "Answered all exam questions"
+        },
+        {
+          "name": "apps:driving-quiz:submit_mock_exam",
+          "description": "Submitted exam"
+        },
+        {
+          "name": "apps:driving-quiz:view_exam_results",
+          "description": "Viewed exam results"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_favorites",
+          "description": "Navigated to favorites"
+        },
+        {
+          "name": "apps:driving-quiz:sort_favorites_by_date",
+          "description": "Sorted favorites by date"
+        },
+        {
+          "name": "apps:driving-quiz:identify_oldest_favorite",
+          "description": "Identified oldest favorite"
+        },
+        {
+          "name": "apps:driving-quiz:review_question_and_answer",
+          "description": "Reviewed question and answer"
+        },
+        {
+          "name": "apps:driving-quiz:remove_from_favorites",
+          "description": "Removed from favorites"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_exam_history",
+          "description": "Navigated to exam history"
+        },
+        {
+          "name": "apps:driving-quiz:sort_history_by_score",
+          "description": "Sorted by score"
+        },
+        {
+          "name": "apps:driving-quiz:identify_best_exam",
+          "description": "Identified best-scoring exam"
+        },
+        {
+          "name": "apps:driving-quiz:view_exam_breakdown",
+          "description": "Viewed detailed breakdown"
+        },
+        {
+          "name": "apps:driving-quiz:verify_score_match",
+          "description": "Verified score matches"
+        },
+        {
+          "name": "apps:driving-quiz:analyze_wrong_answer_topics",
+          "description": "Analyzed wrong answer topics"
+        },
+        {
+          "name": "apps:driving-quiz:identify_weakest_topic",
+          "description": "Identified weakest topic"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_topic_training",
+          "description": "Navigated to topic training"
+        },
+        {
+          "name": "apps:driving-quiz:complete_target_topic_training",
+          "description": "Completed target topic training"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_daily_practice",
+          "description": "Navigated to daily practice"
+        },
+        {
+          "name": "apps:driving-quiz:start_daily_session",
+          "description": "Started daily practice"
+        },
+        {
+          "name": "apps:driving-quiz:navigate_to_profile_stats",
+          "description": "Navigated to profile stats"
+        },
+        {
+          "name": "apps:driving-quiz:check_accuracy_rate",
+          "description": "Checked accuracy rate"
+        },
+        {
+          "name": "apps:driving-quiz:cross_reference_fav_and_mistakes",
+          "description": "Cross-referenced favorites and mistakes"
+        },
+        {
+          "name": "apps:driving-quiz:reanswer_overlapping_questions",
+          "description": "Re-answered overlapping questions"
+        },
+        {
+          "name": "apps:driving-quiz:take_full_mock_exam",
+          "description": "Took full mock exam"
+        },
+        {
+          "name": "apps:driving-quiz:calculate_historical_average",
+          "description": "Calculated historical average"
+        },
+        {
+          "name": "apps:driving-quiz:compare_mock_vs_average",
+          "description": "Compared mock vs average"
+        },
+        {
+          "name": "apps:driving-quiz:add_highest_point_wrong_to_favorites",
+          "description": "Conditionally added question to favorites"
+        },
+        {
+          "name": "apps:driving-quiz:complete_all_topic_trainings",
+          "description": "Completed all topic trainings"
+        },
+        {
+          "name": "apps:driving-quiz:calculate_topic_accuracies",
+          "description": "Calculated accuracy rates per topic"
+        },
+        {
+          "name": "apps:driving-quiz:filter_wrong_by_topic",
+          "description": "Filtered wrong answers by weakest topic"
+        },
+        {
+          "name": "apps:driving-quiz:batch_favorite_top3",
+          "description": "Favorited top 3 filtered questions"
+        },
+        {
+          "name": "apps:driving-quiz:take_mock_exam",
+          "description": "Took mock exam"
+        },
+        {
+          "name": "apps:driving-quiz:compare_with_historical_best",
+          "description": "Compared with historical best"
+        }
+      ]
+    }
+  }
+}

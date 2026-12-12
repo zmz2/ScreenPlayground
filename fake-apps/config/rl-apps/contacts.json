@@ -1,0 +1,2786 @@
+{
+  "appId": "contacts",
+  "appName": "Contacts",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "contacts__easy__001",
+        "appId": "contacts",
+        "title": "Search for a Contact by Name",
+        "difficulty": "easy",
+        "instruction": "Use the search bar to find a contact whose name contains the most common first letter among all contacts in the list.",
+        "goal": "Verify the agent can use the search functionality with a dynamically determined search term.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "Contact list is freshly generated with random names and distribution"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "search_query",
+          "selectionRule": "count the first letter of every contact name and select the letter with the highest frequency, then use it as the search term",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "search state is not empty and matches the most common first letter",
+          "At least one contact is returned in the search results",
+          "All returned contacts have names starting with the searched letter"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:contacts:perform_search",
+              "reward": 15,
+              "once": true,
+              "label": "Performed contact search"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Search results show contacts whose names start with the most common first letter",
+          "failureCondition": "Search yields no results or search term does not match the most common first letter",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded name fragments",
+          "Verify the search term is dynamically computed from the actual contact list"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCommonFirstNameLetter()",
+          "successValidator": "assertSearchResultsMatchLetter()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Easy task testing basic search capability with dynamic target selection.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Performed contact search",
+            "successSignals": [
+              "apps:contacts:perform_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "search"
+                },
+                {
+                  "type": "field_comparison",
+                  "field": "contacts.length",
+                  "operator": ">",
+                  "value": 0
+                }
+              ],
+              "description": "Search was performed and results exist"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "contacts__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "contacts__easy__002",
+        "appId": "contacts",
+        "title": "Toggle the Longest Contact Name",
+        "difficulty": "easy",
+        "instruction": "Find the contact with the longest full name and toggle that contact's favorite status.",
+        "goal": "Find the contact with the longest full name and toggle that contact's favorite status.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Compare full-name lengths and apply the favorite change to the unique runtime maximum.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The contact changed during the rollout has the longest runtime full name."
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:contacts:toggle_favorite",
+              "reward": 25,
+              "once": true,
+              "label": "Changed a contact favorite status"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The contact changed during the rollout has the longest runtime full name.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "comparison",
+          "dynamic_target_selection",
+          "state_change"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Changed a contact favorite status",
+            "successSignals": [
+              "apps:contacts:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "custom",
+                  "check": "() => { const items = store.contacts || []; if (!items.length) return false; const target = items.reduce((best, item) => String(item.name?.full || \"\").length > String(best.name?.full || \"\").length ? item : best, items[0]); return store.lastFavoriteToggleId === target.id }"
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:contacts:toggle_favorite"
+                }
+              ]
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:contacts:toggle_favorite"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "contacts__easy__003",
+        "appId": "contacts",
+        "title": "Change Contact Sort Order",
+        "difficulty": "easy",
+        "instruction": "Navigate to the contacts list and change the sort order from the default to sort by name alphabetically.",
+        "goal": "Verify the agent can change the sort configuration of the contact list.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "Sort options include at least name and recent"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sort_option",
+          "selectionRule": "select the sort option that is NOT the current default sort value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "sort state is changed from the initial value",
+          "The new sort value is a valid sort option",
+          "Contact list is displayed in the new sort order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:contacts:change_sort",
+              "reward": 15,
+              "once": true,
+              "label": "Changed contact sort order"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Sort order has been changed to a non-default option",
+          "failureCondition": "Sort order remains unchanged or an invalid sort option was selected",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify the sort state actually changed from the initial value",
+          "Do not accept navigation without an actual sort change"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNonDefaultSortOption()",
+          "successValidator": "assertSortOrderChanged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Simple sort configuration change task.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Changed contact sort order",
+            "successSignals": [
+              "apps:contacts:change_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "field": "sort",
+          "value": "recent",
+          "description": "Sort has been changed from default 'recent'"
+        }
+      },
+      {
+        "id": "contacts__medium__001",
+        "appId": "contacts",
+        "title": "Create a New Contact with Full Details",
+        "difficulty": "medium",
+        "instruction": "Create a new contact with a name, phone number, email, company, and at least one tag. Fill in all available fields in the contact form.",
+        "goal": "Complete the complete contact creation flow with all fields populated.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "At least one tag exists for assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "tag_assignment",
+          "selectionRule": "assign the tag with the minimum number of currently assigned contacts (least used tag)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new contact exists in the contacts list that was not present before",
+          "The new contact has name, phone, email, and company fields all non-empty",
+          "The new contact has at least one tag assigned",
+          "The assigned tag is the one with the fewest existing assignments"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:contacts:navigate_to_new_contact",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to new contact form"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:contacts:fill_contact_details",
+              "reward": 15,
+              "once": true,
+              "label": "Filled contact details"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:contacts:assign_tag",
+              "reward": 10,
+              "once": true,
+              "label": "Assigned tag to contact"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:contacts:save_contact",
+              "reward": 15,
+              "once": true,
+              "label": "Saved new contact"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_fields",
+              "penalty": -10,
+              "condition": "Any of name, phone, email, or company fields are empty"
+            },
+            {
+              "name": "wrong_tag_assigned",
+              "penalty": -10,
+              "condition": "Assigned tag is not the least-used tag"
+            }
+          ],
+          "doneCondition": "New contact is saved with all fields populated and the least-used tag assigned",
+          "failureCondition": "Contact creation fails or any required field is empty",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the contact was actually created and persists in the list",
+          "Check all fields are non-empty, not just name",
+          "Confirm the tag assignment is the least-used one dynamically"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "tag_management",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLeastUsedTag()",
+          "successValidator": "assertNewContactCompleteWithTag()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium complexity full contact creation with tag assignment.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Navigated to new contact form",
+            "successSignals": [
+              "apps:contacts:navigate_to_new_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Filled contact details",
+            "successSignals": [
+              "apps:contacts:fill_contact_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Assigned tag to contact",
+            "successSignals": [
+              "apps:contacts:assign_tag"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Saved new contact",
+            "successSignals": [
+              "apps:contacts:save_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "field": "contacts.length",
+          "operator": ">",
+          "value": 0,
+          "description": "New contact was created and exists in the list"
+        }
+      },
+      {
+        "id": "contacts__medium__002",
+        "appId": "contacts",
+        "title": "Filter Contacts by Tag and Sort by Name",
+        "difficulty": "medium",
+        "instruction": "Filter the contact list to show only contacts with a specific tag, then sort them by name. Report the name of the first contact in the filtered and sorted list.",
+        "goal": "Complete tag filtering combined with sorting and data reading.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "Each tag has at least 2 contacts assigned"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "tag_filter",
+          "selectionRule": "select the tag that has the maximum number of contacts assigned to it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "selectedTags state contains exactly one tag id",
+          "sort state is set to a name-based sort option",
+          "The filtered list only contains contacts with the selected tag",
+          "The first contact in the sorted filtered list is correctly identified"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:contacts:apply_tag_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Applied tag filter"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:contacts:apply_sort",
+              "reward": 10,
+              "once": true,
+              "label": "Applied name sort"
+            },
+            {
+              "id": "pr010",
+              "eventName": "apps:contacts:read_first_contact",
+              "reward": 10,
+              "once": true,
+              "label": "Read first filtered contact name"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_tag_filter",
+              "penalty": -10,
+              "condition": "Selected tag is not the one with the most contacts"
+            }
+          ],
+          "doneCondition": "Contacts are filtered by the most populated tag and sorted by name",
+          "failureCondition": "Filter or sort not applied correctly, or wrong tag selected",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the tag filter is based on actual tag membership counts",
+          "Check the sort state changed and the first contact is correct"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "sorting",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostPopulatedTag()",
+          "successValidator": "assertFilteredAndSortedContacts()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Medium task combining tag filtering and sorting.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Applied tag filter",
+            "successSignals": [
+              "apps:contacts:apply_tag_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Applied name sort",
+            "successSignals": [
+              "apps:contacts:apply_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010",
+            "label": "Read first filtered contact name",
+            "successSignals": [
+              "apps:contacts:read_first_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "selectedTags.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_contains",
+              "field": "sort",
+              "value": "name"
+            }
+          ],
+          "description": "Contacts filtered by tag and sorted by name"
+        }
+      },
+      {
+        "id": "contacts__medium__003",
+        "appId": "contacts",
+        "title": "Edit an Existing Contact's Company and Tags",
+        "difficulty": "medium",
+        "instruction": "Find the contact who works at the company with the fewest employees, edit that contact to change their company name and add a new tag.",
+        "goal": "Complete contact editing with dynamic company selection based on employee count.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "Contacts have varied company assignments and at least one tag available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "contact",
+          "selectionRule": "group contacts by company, select the contact whose company has the minimum member count, then edit that contact",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The edited contact's company field has been changed from its original value",
+          "The edited contact has at least one new tag that was not previously assigned",
+          "The contact was originally from the smallest company group"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr011",
+              "eventName": "apps:contacts:find_contact_by_company_size",
+              "reward": 15,
+              "once": true,
+              "label": "Identified contact from smallest company"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:contacts:navigate_to_edit",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to edit form"
+            },
+            {
+              "id": "pr013",
+              "eventName": "apps:contacts:update_company_and_tags",
+              "reward": 15,
+              "once": true,
+              "label": "Updated company and tags"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:contacts:save_edit",
+              "reward": 10,
+              "once": true,
+              "label": "Saved contact edit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_contact_edited",
+              "penalty": -15,
+              "condition": "The edited contact was not from the smallest company"
+            },
+            {
+              "name": "company_unchanged",
+              "penalty": -10,
+              "condition": "Company field was not actually changed"
+            }
+          ],
+          "doneCondition": "Contact from smallest company has been edited with new company and tag",
+          "failureCondition": "Wrong contact edited or fields not actually changed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the contact was correctly identified as belonging to the smallest company",
+          "Check that the company value actually changed from the original",
+          "Confirm at least one new tag was added"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "form_filling",
+          "editing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveContactFromSmallestCompany()",
+          "successValidator": "assertContactEditedWithNewCompanyAndTag()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Medium task requiring grouping and editing with dynamic target.",
+        "stages": [
+          {
+            "id": "pr011",
+            "label": "Identified contact from smallest company",
+            "successSignals": [
+              "apps:contacts:find_contact_by_company_size"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Navigated to edit form",
+            "successSignals": [
+              "apps:contacts:navigate_to_edit"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013",
+            "label": "Updated company and tags",
+            "successSignals": [
+              "apps:contacts:update_company_and_tags"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Saved contact edit",
+            "successSignals": [
+              "apps:contacts:save_edit"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "contacts.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Contact was edited and exists in the list"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "contacts__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "contacts__medium__004",
+        "appId": "contacts",
+        "title": "View Recent Contacts and Star the Most Recent One",
+        "difficulty": "medium",
+        "instruction": "Navigate to the recent contacts view, find the most recently contacted person, and mark them as a favorite.",
+        "goal": "Complete recent contacts navigation and favorite management based on temporal data.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "At least 3 contacts have recentContactAt timestamps"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "contact",
+          "selectionRule": "select the contact with the most recent recentContactAt timestamp (latest date)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "recentOnly state was activated at some point during the task",
+          "The contact with the latest recentContactAt has its favorite set to true",
+          "The contact's favorite state changed from false to true during the operation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr015",
+              "eventName": "apps:contacts:view_recent_contacts",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed recent contacts"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:contacts:identify_most_recent",
+              "reward": 15,
+              "once": true,
+              "label": "Identified most recent contact"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:contacts:star_recent_contact",
+              "reward": 15,
+              "once": true,
+              "label": "Starred most recent contact"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_recent_contact",
+              "penalty": -10,
+              "condition": "Favorited contact does not have the latest recentContactAt timestamp"
+            }
+          ],
+          "doneCondition": "Most recently contacted person is now a favorite",
+          "failureCondition": "Wrong contact favorited or recent contacts not properly viewed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the selected contact has the latest recentContactAt, not just any recent contact",
+          "Check favorite state actually changed from false to true"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "temporal_reasoning",
+          "favorite_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostRecentlyContactedContact()",
+          "successValidator": "assertMostRecentContactStarred()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task testing temporal reasoning and favorite management.",
+        "stages": [
+          {
+            "id": "pr015",
+            "label": "Viewed recent contacts",
+            "successSignals": [
+              "apps:contacts:view_recent_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Identified most recent contact",
+            "successSignals": [
+              "apps:contacts:identify_most_recent"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Starred most recent contact",
+            "successSignals": [
+              "apps:contacts:star_recent_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "contacts.filter(c => c.favorite).length",
+              "operator": ">",
+              "value": 0,
+              "description": "At least one contact is favorited"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "contacts__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "contacts__hard__001",
+        "appId": "contacts",
+        "title": "Full Contact Lifecycle: Create, Edit, Favorite, Tag, and Delete",
+        "difficulty": "hard",
+        "instruction": "Create a new contact with all fields filled. Then edit the contact to change their company. Mark the contact as a favorite. Add a second tag that is different from the initial one. Finally, search for this contact by name and delete them from the list.",
+        "goal": "Complete the complete contact lifecycle management across creation, modification, favoriting, multi-tagging, and deletion.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "At least 3 tags exist for assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "tag_pair",
+          "selectionRule": "for initial tag select the tag with the minimum count, for the second tag select the tag with the maximum count among remaining tags",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new contact was created and initially present in the list",
+          "The contact's company was successfully changed from the original value",
+          "The contact was favorited at some point",
+          "The contact has exactly 2 tags assigned after the edit",
+          "The contact was ultimately deleted and no longer appears in the list"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr018",
+              "eventName": "apps:contacts:create_full_contact",
+              "reward": 15,
+              "once": true,
+              "label": "Created contact with all fields"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:contacts:edit_company",
+              "reward": 10,
+              "once": true,
+              "label": "Edited company field"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:contacts:favorite_contact",
+              "reward": 10,
+              "once": true,
+              "label": "Favorited contact"
+            },
+            {
+              "id": "pr021",
+              "eventName": "apps:contacts:add_second_tag",
+              "reward": 15,
+              "once": true,
+              "label": "Added second tag"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:contacts:search_and_delete",
+              "reward": 20,
+              "once": true,
+              "label": "Searched and deleted contact"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "contact_not_deleted",
+              "penalty": -30,
+              "condition": "Contact still exists in the list after deletion attempt"
+            },
+            {
+              "name": "only_one_tag",
+              "penalty": -15,
+              "condition": "Contact does not have exactly 2 tags before deletion"
+            },
+            {
+              "name": "company_not_changed",
+              "penalty": -10,
+              "condition": "Company field was never changed from original value"
+            }
+          ],
+          "doneCondition": "A new contact was created and initially present in the list The contact's company was successfully changed from the original value The contact was favorited at some point The contact has exactly 2 tags assigned after the edit The contact was ultimately deleted and no longer appears in the list",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the contact was fully created before any modifications",
+          "Check that all intermediate states were reached before deletion",
+          "Confirm the contact is completely removed from the list"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "editing",
+          "favorite_management",
+          "tag_management",
+          "search",
+          "deletion",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTagPairForLifecycle()",
+          "successValidator": "assertCompleteContactLifecycle()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task covering full contact CRUD lifecycle with state tracking. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr018",
+            "label": "Created contact with all fields",
+            "successSignals": [
+              "apps:contacts:create_full_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Edited company field",
+            "successSignals": [
+              "apps:contacts:edit_company"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Favorited contact",
+            "successSignals": [
+              "apps:contacts:favorite_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021",
+            "label": "Added second tag",
+            "successSignals": [
+              "apps:contacts:add_second_tag"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Searched and deleted contact",
+            "successSignals": [
+              "apps:contacts:search_and_delete"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "search",
+              "description": "The created contact was searched by name."
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:contacts:search_and_delete"
+            }
+          ],
+          "description": "The created contact completed the edit, favorite, tagging, search, and deletion lifecycle."
+        }
+      },
+      {
+        "id": "contacts__hard__002",
+        "appId": "contacts",
+        "title": "Advanced Contact Analysis and Group Restructuring",
+        "difficulty": "hard",
+        "instruction": "Group contacts by company, identify a company tied for the largest staff count, and ensure every contact in that company is favorited. Then group by tag, filter with a tag tied for the highest membership count, and sort the filtered contacts by name in ascending order.",
+        "goal": "Complete a complex multi-step contact analysis involving grouping, batch operations, tag analysis, and combined filtering/sorting.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "Contacts have varied company and tag assignments with clear distribution patterns"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "company_and_tag",
+          "selectionRule": "accept ties for the maximum company size and maximum tag membership, then verify the favoriting, tag filter, and name sort against runtime state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Company grouping was used to identify a company tied for the largest contact count",
+          "Every contact in one largest company is favorited",
+          "Tag grouping is active at completion",
+          "selectedTags contains a tag tied for the largest membership count",
+          "The filtered results are sorted by name ascending"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr023",
+              "eventName": "apps:contacts:identify_largest_company",
+              "reward": 15,
+              "once": true,
+              "label": "Identified company with most employees"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:contacts:set_company_group_mode",
+              "reward": 10,
+              "once": true,
+              "label": "Switched to company group mode"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:contacts:batch_favorite_company_contacts",
+              "reward": 20,
+              "once": true,
+              "label": "Favorited all contacts from largest company"
+            },
+            {
+              "id": "pr026",
+              "eventName": "apps:contacts:identify_most_common_tag",
+              "reward": 15,
+              "once": true,
+              "label": "Identified most common tag"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:contacts:filter_by_common_tag_and_sort",
+              "reward": 20,
+              "once": true,
+              "label": "Filtered by common tag and sorted"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_batch_favorite",
+              "penalty": -20,
+              "condition": "Not all contacts from the largest company were favorited"
+            },
+            {
+              "name": "wrong_tag_identified",
+              "penalty": -15,
+              "condition": "The identified most common tag does not match actual tag counts"
+            },
+            {
+              "name": "wrong_company",
+              "penalty": -15,
+              "condition": "The identified largest company does not match actual company counts"
+            }
+          ],
+          "doneCondition": "All contacts from largest company are favorited, then filtered by most common tag with name sort",
+          "failureCondition": "Any identification or batch operation step fails",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify the largest company identification is based on actual contact counts",
+          "Check every contact from that company was favorited, not just some",
+          "Confirm the most common tag is computed from the entire contact list"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "batch_operations",
+          "favorite_management",
+          "filtering",
+          "sorting",
+          "group_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargestCompanyAndMostCommonTag()",
+          "successValidator": "assertBatchFavoriteAndTagFilter()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 20
+        },
+        "notes": "Hard task requiring multi-step analysis, batch operations, and dynamic target identification.",
+        "stages": [
+          {
+            "id": "pr023",
+            "label": "Identified company with most employees",
+            "successSignals": [
+              "apps:contacts:identify_largest_company"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Switched to company group mode",
+            "successSignals": [
+              "apps:contacts:set_company_group_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Favorited all contacts from largest company",
+            "successSignals": [
+              "apps:contacts:batch_favorite_company_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr026",
+            "label": "Identified most common tag",
+            "successSignals": [
+              "apps:contacts:identify_most_common_tag"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Filtered by common tag and sorted",
+            "successSignals": [
+              "apps:contacts:filter_by_common_tag_and_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_equals",
+                  "field": "groupMode",
+                  "value": "tag"
+                },
+                {
+                  "type": "field_comparison",
+                  "field": "selectedTags.length",
+                  "operator": ">",
+                  "value": 0
+                }
+              ],
+              "description": "Group mode is tag and tags are selected for filtering"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "contacts__hard__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "contacts__hard__003",
+        "appId": "contacts",
+        "title": "Contact Data Migration and Reorganization",
+        "difficulty": "hard",
+        "instruction": "Create three contacts with distinct companies and distinct tags. Using company grouping, move every contact from one company tied for the second-largest staff count into a company tied for the largest count. Then switch to tag grouping, identify a least-common tag, and add a note to one contact carrying that tag.",
+        "goal": "Complete a complex contact reorganization involving creation, group-based analysis, batch editing across groups, and targeted deletion.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "At least 5 tags exist and contacts have varied company assignments"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "company_reorganization_and_least_tag_note",
+          "selectionRule": "accept ties in company and tag counts, move one complete second-largest company group into one largest group, then edit the note of a contact in a least-common tag",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Three new contacts were created with distinct companies and distinct tags",
+          "Every contact from one second-largest company was moved into one largest company",
+          "Tag grouping is active at completion",
+          "A contact carrying a least-common tag received a note edit"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr028",
+              "eventName": "apps:contacts:create_three_contacts",
+              "reward": 15,
+              "once": true,
+              "label": "Created 3 new contacts"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:contacts:identify_company_sizes",
+              "reward": 15,
+              "once": true,
+              "label": "Identified company size ranking"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:contacts:batch_move_contacts",
+              "reward": 25,
+              "once": true,
+              "label": "Moved all contacts from second-largest to largest company"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:contacts:switch_to_tag_mode",
+              "reward": 10,
+              "once": true,
+              "label": "Switched to tag group mode"
+            },
+            {
+              "id": "pr032",
+              "eventName": "apps:contacts:update_contact",
+              "reward": 20,
+              "once": true,
+              "label": "Added a note to a contact carrying a least-common tag"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_migration",
+              "penalty": -25,
+              "condition": "Not all contacts from the selected second-largest company were moved"
+            },
+            {
+              "name": "wrong_note_target",
+              "penalty": -20,
+              "condition": "The edited contact did not carry a least-common tag"
+            },
+            {
+              "name": "new_contacts_not_created",
+              "penalty": -15,
+              "condition": "Fewer than three qualifying contacts were created"
+            }
+          ],
+          "doneCondition": "Three contacts created, one full company group moved, and a least-common-tag contact note updated",
+          "failureCondition": "Any major step is missing or targets do not match runtime counts",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify 3 distinct new contacts were created with unique companies and tags",
+          "Confirm all contacts from second-largest company were moved, not just some",
+          "Check the deleted contact was truly from the least-populated tag group after reorganization"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation",
+          "editing",
+          "deletion",
+          "batch_operations",
+          "group_management",
+          "comparison",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCompanyReorganizationTargets()",
+          "successValidator": "assertCompleteContactReorganization()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Hard task involving creation, batch migration, and targeted deletion with dynamic analysis.",
+        "stages": [
+          {
+            "id": "pr028",
+            "label": "Created 3 new contacts",
+            "successSignals": [
+              "apps:contacts:create_three_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Identified company size ranking",
+            "successSignals": [
+              "apps:contacts:identify_company_sizes"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Moved all contacts from second-largest to largest company",
+            "successSignals": [
+              "apps:contacts:batch_move_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Switched to tag group mode",
+            "successSignals": [
+              "apps:contacts:switch_to_tag_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032",
+            "label": "Added a note to a contact carrying a least-common tag",
+            "successSignals": [
+              "apps:contacts:update_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "groupMode",
+              "value": "tag",
+              "description": "Group mode was switched to tag during reorganization"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "contacts__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "contacts__easy__004",
+        "appId": "contacts",
+        "title": "Filter Contacts to Show Favorites Only",
+        "difficulty": "easy",
+        "instruction": "Turn on the favorites-only filter to show only contacts that are marked as favorites in the contact list.",
+        "goal": "Verify the agent can toggle the favorites-only filter to narrow the contact list.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "At least one contact is marked as favorite"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "filter_toggle",
+          "selectionRule": "enable the favoriteOnly filter",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "favoriteOnly state is set to true",
+          "The contact list is refreshed after enabling the filter",
+          "Only favorite contacts are displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr_easy004_1",
+              "eventName": "apps:contacts:set_favorite_only",
+              "reward": 15,
+              "once": true,
+              "label": "Enabled favorites-only filter"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Favorites-only filter is enabled and list is refreshed",
+          "failureCondition": "Filter was not enabled or list not refreshed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify favoriteOnly is actually true in store state"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFavoriteOnlyToggle()",
+          "successValidator": "assertFavoriteOnlyEnabled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing favorites-only filter toggle.",
+        "stages": [
+          {
+            "id": "pr_easy004_1",
+            "label": "Enabled favorites-only filter",
+            "successSignals": [
+              "apps:contacts:set_favorite_only"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "field": "favoriteOnly",
+          "value": true,
+          "description": "Favorites-only filter is enabled"
+        }
+      },
+      {
+        "id": "contacts__easy__005",
+        "appId": "contacts",
+        "title": "Sort Contacts by Company Name",
+        "difficulty": "easy",
+        "instruction": "Change the sort order of the contact list to sort contacts by their company name.",
+        "goal": "Verify the agent can select a specific sort option from available choices.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "Sort options include company"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sort_option",
+          "selectionRule": "select the company sort option",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "sort state is changed to company",
+          "Contact list is displayed sorted by company name"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr_easy005_1",
+              "eventName": "apps:contacts:change_sort",
+              "reward": 15,
+              "once": true,
+              "label": "Changed sort to company"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Sort order is set to company",
+          "failureCondition": "Sort order is not company",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify sort state equals company"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCompanySortOption()",
+          "successValidator": "assertSortIsCompany()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing sort by company.",
+        "stages": [
+          {
+            "id": "pr_easy005_1",
+            "label": "Changed sort to company",
+            "successSignals": [
+              "apps:contacts:change_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "field": "sort",
+          "value": "company",
+          "description": "Sort is set to company"
+        }
+      },
+      {
+        "id": "contacts__easy__006",
+        "appId": "contacts",
+        "title": "Switch to Company Group Mode",
+        "difficulty": "easy",
+        "instruction": "Change the grouping mode of the contact list to group contacts by their company name.",
+        "goal": "Verify the agent can switch the group mode to company-based grouping.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "Contacts have varied company assignments"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "group_mode",
+          "selectionRule": "select company group mode",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "groupMode state is set to company",
+          "Contacts are displayed grouped by company"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr_easy006_1",
+              "eventName": "apps:contacts:set_company_group_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Switched to company group mode"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Group mode is set to company",
+          "failureCondition": "Group mode is not company",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify groupMode equals company"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "grouping"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCompanyGroupMode()",
+          "successValidator": "assertGroupModeIsCompany()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing company group mode.",
+        "stages": [
+          {
+            "id": "pr_easy006_1",
+            "label": "Switched to company group mode",
+            "successSignals": [
+              "apps:contacts:set_company_group_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "field": "groupMode",
+          "value": "company",
+          "description": "Group mode is set to company"
+        }
+      },
+      {
+        "id": "contacts__medium__005",
+        "appId": "contacts",
+        "title": "Filter by Tag and Sort by Name Descending",
+        "difficulty": "medium",
+        "instruction": "Select any available tag to filter the contact list, then change the sort order to sort by name in descending (Z-A) order.",
+        "goal": "Complete combined tag filtering and sort configuration.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "At least one tag exists with contacts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "tag_and_sort",
+          "selectionRule": "pick any tag and sort by nameDesc",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "At least one tag is selected for filtering",
+          "Sort order is set to nameDesc",
+          "Contact list reflects both the tag filter and the sort order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr_med005_1",
+              "eventName": "apps:contacts:apply_tag_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Applied tag filter"
+            },
+            {
+              "id": "pr_med005_2",
+              "eventName": "apps:contacts:apply_sort",
+              "reward": 15,
+              "once": true,
+              "label": "Applied name descending sort"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Tag filter and nameDesc sort are both applied",
+          "failureCondition": "Either tag filter or sort is missing",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify both selectedTags is non-empty and sort equals nameDesc"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyTagAndNameDescSort()",
+          "successValidator": "assertTagFilterAndNameDescSort()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task combining tag filter and descending name sort.",
+        "stages": [
+          {
+            "id": "pr_med005_1",
+            "label": "Applied tag filter",
+            "successSignals": [
+              "apps:contacts:apply_tag_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med005_2",
+            "label": "Applied name descending sort",
+            "successSignals": [
+              "apps:contacts:apply_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "selectedTags.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_equals",
+              "field": "sort",
+              "value": "nameDesc"
+            }
+          ],
+          "description": "Tag filter is active and sort is nameDesc"
+        }
+      },
+      {
+        "id": "contacts__medium__006",
+        "appId": "contacts",
+        "title": "View Recent Contacts and Sort by Creation Date",
+        "difficulty": "medium",
+        "instruction": "Enable the recent-only filter to view recently contacted people, then change the sort order to sort by creation date (newest first).",
+        "goal": "Complete recent filter and creation date sort combination.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "Contacts have recentContactAt timestamps"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "filter_and_sort",
+          "selectionRule": "enable recentOnly and sort by createdDesc",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "recentOnly state is set to true",
+          "Sort order is set to createdDesc",
+          "Contact list shows recently contacted people sorted by creation date"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr_med006_1",
+              "eventName": "apps:contacts:view_recent_contacts",
+              "reward": 15,
+              "once": true,
+              "label": "Enabled recent-only view"
+            },
+            {
+              "id": "pr_med006_2",
+              "eventName": "apps:contacts:apply_sort",
+              "reward": 15,
+              "once": true,
+              "label": "Applied creation date sort"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Recent filter and createdDesc sort are both applied",
+          "failureCondition": "Either recent filter or sort is missing",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify recentOnly is true and sort equals createdDesc"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRecentOnlyAndCreatedDescSort()",
+          "successValidator": "assertRecentOnlyAndCreatedDescSort()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task combining recent filter and creation date sort.",
+        "stages": [
+          {
+            "id": "pr_med006_1",
+            "label": "Enabled recent-only view",
+            "successSignals": [
+              "apps:contacts:view_recent_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med006_2",
+            "label": "Applied creation date sort",
+            "successSignals": [
+              "apps:contacts:apply_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_equals",
+                  "field": "recentOnly",
+                  "value": true
+                },
+                {
+                  "type": "field_equals",
+                  "field": "sort",
+                  "value": "createdDesc"
+                }
+              ],
+              "description": "Recent-only filter is enabled and sort is createdDesc"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "contacts__medium__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "contacts__medium__007",
+        "appId": "contacts",
+        "title": "Search by Company and Toggle Favorite",
+        "difficulty": "medium",
+        "instruction": "Search for contacts using a company name fragment from the list, then toggle the favorite status of the first contact in the search results.",
+        "goal": "Complete search combined with favorite toggle on a dynamically identified contact.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "Contacts have company names"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "search_and_toggle",
+          "selectionRule": "use a company fragment as search term and toggle first result",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Search state is not empty and contains a company fragment",
+          "At least one contact is returned in the search results",
+          "The first contact in the results has its favorite status toggled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr_med007_1",
+              "eventName": "apps:contacts:perform_search",
+              "reward": 15,
+              "once": true,
+              "label": "Searched by company fragment"
+            },
+            {
+              "id": "pr_med007_2",
+              "eventName": "apps:contacts:toggle_favorite",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled favorite on first result"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Search performed and favorite toggled on a result",
+          "failureCondition": "Search empty or no favorite toggle",
+          "maxSteps": 9
+        },
+        "antiCheatNotes": [
+          "Verify search is non-empty and at least one favorite exists"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "search",
+          "favorite_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCompanyFragmentAndFirstResult()",
+          "successValidator": "assertSearchAndFavoriteToggled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task combining search and favorite toggle.",
+        "stages": [
+          {
+            "id": "pr_med007_1",
+            "label": "Searched by company fragment",
+            "successSignals": [
+              "apps:contacts:perform_search"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med007_2",
+            "label": "Toggled favorite on first result",
+            "successSignals": [
+              "apps:contacts:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "search"
+                },
+                {
+                  "type": "field_comparison",
+                  "field": "contacts.filter(c => c.favorite).length",
+                  "operator": ">",
+                  "value": 0
+                }
+              ],
+              "description": "Search is active and at least one favorite contact exists"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "contacts__medium__007",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "contacts__medium__008",
+        "appId": "contacts",
+        "title": "Group by Tag and Filter by Favorite",
+        "difficulty": "medium",
+        "instruction": "Switch the contact list to tag grouping mode, then enable the favorites-only filter to show only favorite contacts within tag groups.",
+        "goal": "Complete combining tag group mode with favorites-only filter.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized"
+          ],
+          "resetGuarantee": "Contacts have tags and some are favorited"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "group_and_filter",
+          "selectionRule": "set groupMode to tag and enable favoriteOnly",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "groupMode state is set to tag",
+          "favoriteOnly state is set to true",
+          "Contact list shows only favorite contacts grouped by tag"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr_med008_1",
+              "eventName": "apps:contacts:switch_to_tag_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Switched to tag group mode"
+            },
+            {
+              "id": "pr_med008_2",
+              "eventName": "apps:contacts:set_favorite_only",
+              "reward": 15,
+              "once": true,
+              "label": "Enabled favorites-only filter"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Tag group mode and favorites-only filter are both active",
+          "failureCondition": "Either group mode or filter is missing",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify groupMode is tag and favoriteOnly is true"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "grouping",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTagGroupAndFavoriteOnly()",
+          "successValidator": "assertTagGroupAndFavoriteOnly()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task combining tag grouping and favorites filter.",
+        "stages": [
+          {
+            "id": "pr_med008_1",
+            "label": "Switched to tag group mode",
+            "successSignals": [
+              "apps:contacts:switch_to_tag_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_med008_2",
+            "label": "Enabled favorites-only filter",
+            "successSignals": [
+              "apps:contacts:set_favorite_only"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "groupMode",
+              "value": "tag"
+            },
+            {
+              "type": "field_equals",
+              "field": "favoriteOnly",
+              "value": true
+            }
+          ],
+          "description": "Group mode is tag and favorites-only filter is enabled"
+        }
+      },
+      {
+        "id": "contacts__hard__004",
+        "appId": "contacts",
+        "title": "Create Contact, Tag, Favorite, and Filter",
+        "difficulty": "hard",
+        "instruction": "Create a new contact with a name, phone number, email, company, and at least one tag. Then mark the new contact as a favorite, and finally enable the favorites-only filter to show only favorite contacts.",
+        "goal": "Complete the full lifecycle: create with details, favorite toggle, and filter activation.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "Tags are available for assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "create_favorite_filter",
+          "selectionRule": "create contact with all fields, favorite it, then filter by favorite",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new contact is created with name, phone, email, company, and tag",
+          "The new contact is marked as favorite",
+          "The favorites-only filter is enabled",
+          "The contact list shows only favorite contacts including the new one"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr_hard004_1",
+              "eventName": "apps:contacts:save_contact",
+              "reward": 15,
+              "once": true,
+              "label": "Saved new contact"
+            },
+            {
+              "id": "pr_hard004_2",
+              "eventName": "apps:contacts:assign_tag",
+              "reward": 10,
+              "once": true,
+              "label": "Assigned tag to contact"
+            },
+            {
+              "id": "pr_hard004_3",
+              "eventName": "apps:contacts:toggle_favorite",
+              "reward": 15,
+              "once": true,
+              "label": "Toggled favorite on new contact"
+            },
+            {
+              "id": "pr_hard004_4",
+              "eventName": "apps:contacts:set_favorite_only",
+              "reward": 10,
+              "once": true,
+              "label": "Enabled favorites-only filter"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Contact created, favorited, and favorites-only filter enabled",
+          "failureCondition": "Any step missing: creation, favorite, or filter",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify contact exists, is favorited, and favoriteOnly is true"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "tag_management",
+          "creation",
+          "favorite_management",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCreateFavoriteFilter()",
+          "successValidator": "assertCreateFavoriteFilter()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task testing create, favorite, and filter in sequence.",
+        "stages": [
+          {
+            "id": "pr_hard004_1",
+            "label": "Saved new contact",
+            "successSignals": [
+              "apps:contacts:save_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard004_2",
+            "label": "Assigned tag to contact",
+            "successSignals": [
+              "apps:contacts:assign_tag"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard004_3",
+            "label": "Toggled favorite on new contact",
+            "successSignals": [
+              "apps:contacts:toggle_favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard004_4",
+            "label": "Enabled favorites-only filter",
+            "successSignals": [
+              "apps:contacts:set_favorite_only"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "favoriteOnly",
+              "value": true
+            },
+            {
+              "type": "field_comparison",
+              "field": "contacts.filter(c => c.favorite).length",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Favorites-only filter is enabled and favorite contacts exist"
+        }
+      },
+      {
+        "id": "contacts__hard__005",
+        "appId": "contacts",
+        "title": "Multi-Step Reorganization: Sort, Group, and Filter",
+        "difficulty": "hard",
+        "instruction": "Perform a multi-step reorganization of the contact list: first sort contacts by name ascending, then switch to company group mode, then select any tag to filter by, and finally enable the favorites-only filter.",
+        "goal": "Complete the agent can perform multiple state changes in sequence to reach a complex final state.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "Contacts have companies, tags, and favorites"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_step_config",
+          "selectionRule": "set sort=nameAsc, groupMode=company, select any tag, enable favoriteOnly",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Sort order is set to nameAsc",
+          "Group mode is set to company",
+          "At least one tag is selected for filtering",
+          "Favorites-only filter is enabled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 85,
+          "progressRewards": [
+            {
+              "id": "pr_hard005_1",
+              "eventName": "apps:contacts:apply_sort",
+              "reward": 10,
+              "once": true,
+              "label": "Applied name ascending sort"
+            },
+            {
+              "id": "pr_hard005_2",
+              "eventName": "apps:contacts:set_company_group_mode",
+              "reward": 10,
+              "once": true,
+              "label": "Switched to company group mode"
+            },
+            {
+              "id": "pr_hard005_3",
+              "eventName": "apps:contacts:apply_tag_filter",
+              "reward": 10,
+              "once": true,
+              "label": "Applied tag filter"
+            },
+            {
+              "id": "pr_hard005_4",
+              "eventName": "apps:contacts:set_favorite_only",
+              "reward": 10,
+              "once": true,
+              "label": "Enabled favorites-only filter"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All four state changes applied: sort, group, tag filter, favorite filter",
+          "failureCondition": "Any of the four state changes is missing",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify all four conditions in finalCheck"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "grouping",
+          "filtering",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiStepConfig()",
+          "successValidator": "assertMultiStepConfig()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Hard task requiring four sequential state changes.",
+        "stages": [
+          {
+            "id": "pr_hard005_1",
+            "label": "Applied name ascending sort",
+            "successSignals": [
+              "apps:contacts:apply_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard005_2",
+            "label": "Switched to company group mode",
+            "successSignals": [
+              "apps:contacts:set_company_group_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard005_3",
+            "label": "Applied tag filter",
+            "successSignals": [
+              "apps:contacts:apply_tag_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard005_4",
+            "label": "Enabled favorites-only filter",
+            "successSignals": [
+              "apps:contacts:set_favorite_only"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_equals",
+                  "field": "sort",
+                  "value": "nameAsc"
+                },
+                {
+                  "type": "field_equals",
+                  "field": "groupMode",
+                  "value": "company"
+                },
+                {
+                  "type": "field_comparison",
+                  "field": "selectedTags.length",
+                  "operator": ">",
+                  "value": 0
+                },
+                {
+                  "type": "field_equals",
+                  "field": "favoriteOnly",
+                  "value": true
+                }
+              ],
+              "description": "Sort=nameAsc, groupMode=company, tags selected, favoriteOnly=true"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "contacts__hard__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "contacts__hard__006",
+        "appId": "contacts",
+        "title": "Create Two Contacts with Same Company and Group Verify",
+        "difficulty": "hard",
+        "instruction": "Create two new contacts assigned to the same company, each with a different tag. Then switch to company group mode and verify both contacts appear in the same company group.",
+        "goal": "Complete multi-contact creation with shared attributes and group mode verification.",
+        "preconditions": {
+          "requires": [
+            "contacts_initialized",
+            "tags_exist"
+          ],
+          "resetGuarantee": "At least two tags exist for assignment"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "create_pair_and_group",
+          "selectionRule": "create two contacts with same company and different tags, then group by company",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Two new contacts are created with the same company name",
+          "Each contact has a different tag assigned",
+          "Group mode is set to company",
+          "Both contacts appear in the same company group"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr_hard006_1",
+              "eventName": "apps:contacts:save_contact",
+              "reward": 15,
+              "once": true,
+              "label": "Saved first contact"
+            },
+            {
+              "id": "pr_hard006_2",
+              "eventName": "apps:contacts:assign_tag",
+              "reward": 10,
+              "once": true,
+              "label": "Assigned tag to contact"
+            },
+            {
+              "id": "pr_hard006_3",
+              "eventName": "apps:contacts:set_company_group_mode",
+              "reward": 15,
+              "once": true,
+              "label": "Switched to company group mode"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Two contacts created with same company, different tags, and company group mode active",
+          "failureCondition": "Missing contacts, wrong tags, or group mode not set",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify two contacts exist and groupMode is company"
+        ],
+        "estimatedSteps": 11,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "tag_management",
+          "creation",
+          "grouping",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCreatePairAndGroup()",
+          "successValidator": "assertCreatePairAndGroup()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Hard task testing multi-contact creation and group verification.",
+        "stages": [
+          {
+            "id": "pr_hard006_1",
+            "label": "Saved first contact",
+            "successSignals": [
+              "apps:contacts:save_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard006_2",
+            "label": "Assigned tag to contact",
+            "successSignals": [
+              "apps:contacts:assign_tag"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_hard006_3",
+            "label": "Switched to company group mode",
+            "successSignals": [
+              "apps:contacts:set_company_group_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "groupMode",
+              "value": "company"
+            },
+            {
+              "type": "field_comparison",
+              "field": "contacts.length",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Company group mode is active and contacts exist"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "contacts-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:contacts:perform_search",
+          "description": "Performed contact search"
+        },
+        {
+          "name": "apps:contacts:toggle_favorite",
+          "description": "Toggled contact favorite"
+        },
+        {
+          "name": "apps:contacts:change_sort",
+          "description": "Changed contact sort order"
+        },
+        {
+          "name": "apps:contacts:navigate_to_new_contact",
+          "description": "Navigated to new contact form"
+        },
+        {
+          "name": "apps:contacts:fill_contact_details",
+          "description": "Filled contact details"
+        },
+        {
+          "name": "apps:contacts:assign_tag",
+          "description": "Assigned tag to contact"
+        },
+        {
+          "name": "apps:contacts:save_contact",
+          "description": "Saved new contact"
+        },
+        {
+          "name": "apps:contacts:apply_tag_filter",
+          "description": "Applied tag filter"
+        },
+        {
+          "name": "apps:contacts:apply_sort",
+          "description": "Applied name sort"
+        },
+        {
+          "name": "apps:contacts:read_first_contact",
+          "description": "Read first filtered contact name"
+        },
+        {
+          "name": "apps:contacts:find_contact_by_company_size",
+          "description": "Identified contact from smallest company"
+        },
+        {
+          "name": "apps:contacts:navigate_to_edit",
+          "description": "Navigated to edit form"
+        },
+        {
+          "name": "apps:contacts:update_company_and_tags",
+          "description": "Updated company and tags"
+        },
+        {
+          "name": "apps:contacts:save_edit",
+          "description": "Saved contact edit"
+        },
+        {
+          "name": "apps:contacts:view_recent_contacts",
+          "description": "Viewed recent contacts"
+        },
+        {
+          "name": "apps:contacts:identify_most_recent",
+          "description": "Identified most recent contact"
+        },
+        {
+          "name": "apps:contacts:star_recent_contact",
+          "description": "Starred most recent contact"
+        },
+        {
+          "name": "apps:contacts:create_full_contact",
+          "description": "Created contact with all fields"
+        },
+        {
+          "name": "apps:contacts:edit_company",
+          "description": "Edited company field"
+        },
+        {
+          "name": "apps:contacts:favorite_contact",
+          "description": "Favorited contact"
+        },
+        {
+          "name": "apps:contacts:add_second_tag",
+          "description": "Added second tag"
+        },
+        {
+          "name": "apps:contacts:search_and_delete",
+          "description": "Searched and deleted contact"
+        },
+        {
+          "name": "apps:contacts:identify_largest_company",
+          "description": "Identified company with most employees"
+        },
+        {
+          "name": "apps:contacts:set_company_group_mode",
+          "description": "Switched to company group mode"
+        },
+        {
+          "name": "apps:contacts:batch_favorite_company_contacts",
+          "description": "Favorited all contacts from largest company"
+        },
+        {
+          "name": "apps:contacts:identify_most_common_tag",
+          "description": "Identified most common tag"
+        },
+        {
+          "name": "apps:contacts:filter_by_common_tag_and_sort",
+          "description": "Filtered by common tag and sorted"
+        },
+        {
+          "name": "apps:contacts:create_three_contacts",
+          "description": "Created 3 new contacts"
+        },
+        {
+          "name": "apps:contacts:identify_company_sizes",
+          "description": "Identified company size ranking"
+        },
+        {
+          "name": "apps:contacts:batch_move_contacts",
+          "description": "Moved all contacts from second-largest to largest company"
+        },
+        {
+          "name": "apps:contacts:switch_to_tag_mode",
+          "description": "Switched to tag group mode"
+        },
+        {
+          "name": "apps:contacts:identify_and_delete_least_tagged",
+          "description": "Identified least-populated tag and deleted contact"
+        }
+      ]
+    }
+  }
+}

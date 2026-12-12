@@ -1,0 +1,1295 @@
+{
+  "appId": "returns-center",
+  "appName": "ReturnsCenter",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "returns-center__easy__001",
+      "appId": "returns-center",
+      "title": "View Return Order List",
+      "difficulty": "easy",
+      "instruction": "Navigate to the returns center and view the list of all return/refund orders. Identify how many returns are currently in progress. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can navigate to the returns center and read the return order list.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "return_orders_exist"
+        ],
+        "resetGuarantee": "At least 3 return orders with varying statuses exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "return_status",
+        "selectionRule": "count return orders by status and report the status with the maximum count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Agent is on the return order list page",
+        "Agent correctly identifies the most common return status",
+        "The reported count matches the actual number of returns in that status",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:returns-center:navigate_to_returns",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to returns center"
+          },
+          {
+            "id": "pr002",
+            "eventName": "apps:returns-center:count_by_status",
+            "reward": 10,
+            "once": true,
+            "label": "Counted returns by status"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:returns-center:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:returns-center:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Agent correctly reports the most common return status and its count and result verified in detail view and list view",
+        "failureCondition": "Agent cannot find the returns page or reports an incorrect count",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify the agent actually counted, not used a hardcoded number",
+        "The most common status varies per reset"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "counting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostCommonReturnStatus()",
+        "successValidator": "assertReturnStatusCount()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task for basic returns center navigation and status reading.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.returns.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Returns list is loaded"
+      }
+    },
+    {
+      "id": "returns-center__easy__002",
+      "appId": "returns-center",
+      "title": "View Return Progress Detail",
+      "difficulty": "easy",
+      "instruction": "Find your most recent return request and view its detailed progress information including the current stage and tracking details. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can locate the most recent return and view its progress details.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_return_request"
+        ],
+        "resetGuarantee": "At least one return request with progress tracking data exists"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "return_request",
+        "selectionRule": "select the return request with the most recent createdAt timestamp",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Agent navigated to the most recent return request",
+        "Return progress details are displayed including current stage",
+        "Tracking information (if available) is visible",
+        "The selected return is verified to be the most recent one",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:returns-center:find_latest_return",
+            "reward": 10,
+            "once": true,
+            "label": "Found most recent return"
+          },
+          {
+            "id": "pr004",
+            "eventName": "apps:returns-center:view_progress_detail",
+            "reward": 10,
+            "once": true,
+            "label": "Viewed progress details"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:returns-center:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:returns-center:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_return_selected",
+            "penalty": -10,
+            "condition": "Selected return is not the most recent one"
+          }
+        ],
+        "doneCondition": "Details of the most recent return request are displayed with progress and tracking and result verified in detail view and list view",
+        "failureCondition": "Wrong return selected or details page not opened",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the selected return is the most recent by createdAt",
+        "Check progress details are actually displayed"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "temporal_reasoning",
+        "detail_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostRecentReturnRequest()",
+        "successValidator": "assertReturnProgressViewed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task for finding and viewing latest return progress.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedApplyIds.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 applications selected"
+      }
+    },
+    {
+      "id": "returns-center__easy__003",
+      "appId": "returns-center",
+      "title": "Select Return Reason from Options",
+      "difficulty": "easy",
+      "instruction": "Start a new return request for your most recently completed order. Select a return reason from the available options, choosing the reason that appears first alphabetically. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can initiate a return and select a reason using a deterministic rule.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_completed_order"
+        ],
+        "resetGuarantee": "At least one completed order that has not yet been returned"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "return_reason",
+        "selectionRule": "get the list of available return reasons, sort them alphabetically, and select the first one",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Return request initiated for the most recently completed order",
+        "A return reason was selected from the available options",
+        "The selected reason is the first one alphabetically among all options",
+        "Return request form is filled with the selected reason",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr005",
+            "eventName": "apps:returns-center:initiate_return",
+            "reward": 10,
+            "once": true,
+            "label": "Initiated return request"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:returns-center:select_return_reason",
+            "reward": 10,
+            "once": true,
+            "label": "Selected return reason"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:returns-center:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:returns-center:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_reason",
+            "penalty": -10,
+            "condition": "Selected reason is not the first alphabetically"
+          }
+        ],
+        "doneCondition": "Return request started for the most recent completed order with the first alphabetical reason selected and result verified in detail view and list view",
+        "failureCondition": "No return initiated or wrong reason selected",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Verify the order selected is the most recent completed one",
+        "Check the reason selection is based on alphabetical sorting",
+        "Do not accept hardcoded reason values"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "reason_selection",
+        "temporal_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFirstAlphabeticalReturnReason()",
+        "successValidator": "assertReturnReasonSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Easy task for return reason selection with alphabetical ordering.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedApplyIds.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 applications selected"
+      }
+    },
+    {
+      "id": "returns-center__medium__001",
+      "appId": "returns-center",
+      "title": "Apply for Return with Pickup Scheduling",
+      "difficulty": "medium",
+      "instruction": "Start a return request for an eligible order. Select a return reason, choose the return method that has the shortest estimated processing time, and schedule a pickup for the earliest available time window in the next 3 days. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test return application with method optimization and pickup scheduling.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_eligible_order_for_return"
+        ],
+        "resetGuarantee": "Multiple return methods available with different processing times, pickup slots available in next 3 days"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "return_method_and_pickup",
+        "selectionRule": "select the return method with the minimum estimated processing time, then select the earliest available pickup time slot from all slots within the next 3 days",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Return request created for an eligible order",
+        "A return reason was selected",
+        "Selected return method has the shortest processing time among all options",
+        "Pickup is scheduled for the earliest available time window within 3 days",
+        "Return request status is 'submitted' or 'pending_pickup'",
+        "Pickup time window is confirmed and within the next 3 days",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr007",
+            "eventName": "apps:returns-center:start_return_request",
+            "reward": 10,
+            "once": true,
+            "label": "Started return request"
+          },
+          {
+            "id": "pr008",
+            "eventName": "apps:returns-center:select_reason_and_method",
+            "reward": 15,
+            "once": true,
+            "label": "Selected reason and optimal method"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:returns-center:schedule_pickup",
+            "reward": 15,
+            "once": true,
+            "label": "Scheduled earliest pickup"
+          },
+          {
+            "id": "pr010",
+            "eventName": "apps:returns-center:submit_return",
+            "reward": 10,
+            "once": true,
+            "label": "Submitted return request"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:returns-center:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:returns-center:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:returns-center:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "suboptimal_method",
+            "penalty": -10,
+            "condition": "Selected return method does not have the shortest processing time"
+          },
+          {
+            "name": "not_earliest_pickup",
+            "penalty": -10,
+            "condition": "Scheduled pickup is not the earliest available slot"
+          },
+          {
+            "name": "pickup_outside_window",
+            "penalty": -15,
+            "condition": "Scheduled pickup is more than 3 days from now"
+          }
+        ],
+        "doneCondition": "Return request submitted with optimal method and earliest pickup within 3 days and changes verified in detail view, overview, and history log",
+        "failureCondition": "Return submission fails, wrong method selected, or pickup outside window",
+        "maxSteps": 19
+      },
+      "antiCheatNotes": [
+        "Verify the selected method truly has the minimum processing time",
+        "Check pickup slot is the earliest among all available within 3 days",
+        "Confirm return request is actually submitted"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "method_optimization",
+        "scheduling",
+        "temporal_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveFastestMethodAndEarliestPickup()",
+        "successValidator": "assertReturnWithOptimalPickup()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task for return application with method optimization and scheduling.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.returns.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Returns list is loaded"
+      }
+    },
+    {
+      "id": "returns-center__medium__002",
+      "appId": "returns-center",
+      "title": "Upload Return Evidence",
+      "difficulty": "medium",
+      "instruction": "Find your return request that is currently in 'awaiting_evidence' status. Upload at least 2 photos as evidence, select the evidence category that has the most required sub-categories, and submit the evidence. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test return evidence upload with category analysis and photo submission.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_return_awaiting_evidence"
+        ],
+        "resetGuarantee": "At least one return request has status 'awaiting_evidence', photo upload is functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "evidence_category",
+        "selectionRule": "among all available evidence categories, select the one with the maximum number of required sub-categories",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Agent navigated to the return request in 'awaiting_evidence' status",
+        "At least 2 photos uploaded as evidence",
+        "Selected evidence category has the most required sub-categories",
+        "Evidence submission was successful",
+        "Return status changed from 'awaiting_evidence' to 'evidence_submitted' or similar",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr011",
+            "eventName": "apps:returns-center:find_awaiting_evidence_return",
+            "reward": 10,
+            "once": true,
+            "label": "Found return awaiting evidence"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:returns-center:select_evidence_category",
+            "reward": 10,
+            "once": true,
+            "label": "Selected category with most sub-categories"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:returns-center:upload_photos",
+            "reward": 10,
+            "once": true,
+            "label": "Uploaded at least 2 photos"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:returns-center:submit_evidence",
+            "reward": 15,
+            "once": true,
+            "label": "Submitted evidence"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:returns-center:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:returns-center:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:returns-center:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_return",
+            "penalty": -10,
+            "condition": "Selected return is not in 'awaiting_evidence' status"
+          },
+          {
+            "name": "insufficient_photos",
+            "penalty": -10,
+            "condition": "Less than 2 photos uploaded"
+          },
+          {
+            "name": "wrong_category",
+            "penalty": -10,
+            "condition": "Evidence category does not have the most sub-categories"
+          }
+        ],
+        "doneCondition": "Evidence with 2+ photos submitted for the awaiting_evidence return, using the category with the most sub-categories and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong return selected, insufficient photos, or evidence submission fails",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the return status is actually 'awaiting_evidence'",
+        "Check at least 2 photos are uploaded",
+        "Confirm the category selection is based on sub-category count"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "status_filtering",
+        "category_analysis",
+        "photo_upload",
+        "evidence_submission"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveReturnAwaitingEvidence()",
+        "successValidator": "assertEvidenceUploaded()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task for evidence upload with category analysis.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.returns.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Returns list is loaded"
+      }
+    },
+    {
+      "id": "returns-center__medium__003",
+      "appId": "returns-center",
+      "title": "Modify Return Application",
+      "difficulty": "medium",
+      "instruction": "Find your return request that is still in 'pending_review' status (not yet processed). Modify the return reason to a different reason from the available options, and add a supplementary note explaining the change. Submit the modification. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test return application modification while still in review stage.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_return_in_pending_review"
+        ],
+        "resetGuarantee": "At least one return request with status 'pending_review' that can be modified"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "return_modification",
+        "selectionRule": "find the pending_review return with the earliest createdAt timestamp (oldest pending review), select a different reason than the current one - choose the reason that appears last alphabetically among the options excluding the current reason",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Selected return is in 'pending_review' status",
+        "Among pending review returns, selected one is the oldest by createdAt",
+        "Return reason was changed to a different option",
+        "The new reason is the last alphabetically among available options (excluding original)",
+        "A supplementary note was added explaining the change",
+        "Modification was submitted successfully",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr015",
+            "eventName": "apps:returns-center:find_oldest_pending_return",
+            "reward": 10,
+            "once": true,
+            "label": "Found oldest pending review return"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:returns-center:modify_return_reason",
+            "reward": 15,
+            "once": true,
+            "label": "Modified return reason"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:returns-center:add_supplementary_note",
+            "reward": 10,
+            "once": true,
+            "label": "Added supplementary note"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:returns-center:submit_modification",
+            "reward": 10,
+            "once": true,
+            "label": "Submitted modification"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:returns-center:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:returns-center:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:returns-center:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_return_selected",
+            "penalty": -10,
+            "condition": "Selected return is not the oldest pending review one"
+          },
+          {
+            "name": "same_reason",
+            "penalty": -10,
+            "condition": "New reason is the same as the original reason"
+          },
+          {
+            "name": "wrong_new_reason",
+            "penalty": -10,
+            "condition": "New reason is not the last alphabetically among remaining options"
+          }
+        ],
+        "doneCondition": "Oldest pending review return modified with last-alphabetical reason and supplementary note and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong return modified, reason change incorrect, or modification fails",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the return is in 'pending_review' status",
+        "Check the new reason is different from the original",
+        "Confirm alphabetical ordering was used correctly"
+      ],
+      "estimatedSteps": 12,
+      "requiredCapabilities": [
+        "navigation",
+        "status_filtering",
+        "temporal_reasoning",
+        "form_modification",
+        "note_writing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOldestPendingReviewReturn()",
+        "successValidator": "assertReturnModified()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task for return modification with dynamic reason selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.returns.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Returns list is loaded"
+      }
+    },
+    {
+      "id": "returns-center__medium__004",
+      "appId": "returns-center",
+      "title": "Track Return and Check Refund Status",
+      "difficulty": "medium",
+      "instruction": "Find your return request with the highest refund amount. Track its progress through all available stages and determine whether the refund has been fully processed. Report the current stage and the remaining refund amount if not fully refunded. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test return tracking focused on refund amount and stage identification.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_two_return_requests"
+        ],
+        "resetGuarantee": "At least 2 return requests with different refund amounts exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "return_request",
+        "selectionRule": "select the return request with the maximum refund amount across all user's returns",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Selected return has the highest refund amount among all user returns",
+        "Current return stage is correctly identified",
+        "Refund processing status is correctly reported",
+        "If refund is not fully processed, the remaining amount is accurately reported",
+        "Agent viewed the complete tracking timeline for this return",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr019",
+            "eventName": "apps:returns-center:find_highest_refund_return",
+            "reward": 10,
+            "once": true,
+            "label": "Found highest refund return"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:returns-center:view_tracking_timeline",
+            "reward": 15,
+            "once": true,
+            "label": "Viewed tracking timeline"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:returns-center:report_refund_status",
+            "reward": 15,
+            "once": true,
+            "label": "Reported refund status accurately"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:returns-center:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:returns-center:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:returns-center:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_return",
+            "penalty": -10,
+            "condition": "Selected return does not have the highest refund amount"
+          },
+          {
+            "name": "incorrect_status",
+            "penalty": -10,
+            "condition": "Reported refund status does not match actual status"
+          }
+        ],
+        "doneCondition": "Highest refund return tracked with accurate status and remaining amount reported and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong return selected or status reported incorrectly",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the selected return has the actual maximum refund amount",
+        "Check refund status report matches the actual data",
+        "Ensure full tracking timeline was viewed"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "status_tracking",
+        "data_reading",
+        "reporting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestRefundReturn()",
+        "successValidator": "assertRefundStatusAccurate()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task for refund tracking and status reporting.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.returns.length",
+        "operator": ">",
+        "value": 0,
+        "description": "Returns list is loaded"
+      }
+    },
+    {
+      "id": "returns-center__hard__001",
+      "appId": "returns-center",
+      "title": "Batch Return Across Multiple Orders",
+      "difficulty": "hard",
+      "instruction": "Identify all your completed orders from the past 30 days. Initiate return requests for every order that contains at least one item priced above the average item price across all your completed orders. For each return, select the return reason that matches the item's category (e.g., if the item is electronics, select an electronics-related reason). Use the same return method (the fastest one) for all returns. Schedule all pickups for the same earliest available time window. Submit all return requests as a batch. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test complex batch return workflow: multi-order analysis, price-based filtering, category-reason mapping, method optimization, and synchronized scheduling.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_five_completed_orders_in_30_days"
+        ],
+        "resetGuarantee": "At least 5 completed orders in past 30 days, item prices vary, return reasons map to categories, multiple return methods with different speeds available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "batch_return",
+        "selectionRule": "calculate the average item price across all completed orders. Filter to orders containing items above this average. For each qualifying order, map the highest-priced item's category to a matching return reason. Use the return method with minimum processing time for all. Schedule all pickups for the earliest available time window.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All completed orders from past 30 days were considered",
+        "Returns initiated for all orders containing at least one item above average price",
+        "No returns initiated for orders with all items below or equal to average",
+        "Each return's reason matches the highest-priced item's category in that order",
+        "Same fastest return method used for all returns",
+        "All pickups scheduled for the same earliest available time window",
+        "All return requests successfully submitted as a batch",
+        "Number of submitted returns equals the number of qualifying orders",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr022",
+            "eventName": "apps:returns-center:analyze_completed_orders",
+            "reward": 15,
+            "once": true,
+            "label": "Analyzed completed orders and calculated average"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:returns-center:identify_qualifying_orders",
+            "reward": 15,
+            "once": true,
+            "label": "Identified orders with above-average items"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:returns-center:map_reasons_to_categories",
+            "reward": 15,
+            "once": true,
+            "label": "Mapped return reasons to item categories"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:returns-center:select_fastest_method",
+            "reward": 10,
+            "once": true,
+            "label": "Selected fastest return method"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:returns-center:schedule_batch_pickup",
+            "reward": 15,
+            "once": true,
+            "label": "Scheduled batch pickup for earliest window"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:returns-center:submit_batch_returns",
+            "reward": 30,
+            "once": true,
+            "label": "Submitted all batch returns"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:returns-center:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:returns-center:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_qualifying_order",
+            "penalty": -20,
+            "condition": "An order with above-average items was not returned"
+          },
+          {
+            "name": "unnecessary_return",
+            "penalty": -15,
+            "condition": "A return was initiated for an order with all items at or below average"
+          },
+          {
+            "name": "wrong_reason_mapping",
+            "penalty": -10,
+            "condition": "Return reason does not match the highest-priced item's category"
+          },
+          {
+            "name": "inconsistent_method",
+            "penalty": -10,
+            "condition": "Not all returns use the same fastest method"
+          }
+        ],
+        "doneCondition": "Batch returns submitted for all qualifying orders with correct reasons, same fastest method, and synchronized pickup and final state verified on overview page and history log",
+        "failureCondition": "Any qualifying order missed, wrong reasons, or inconsistent methods",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify all completed orders from the past 30 days were analyzed",
+        "Check each return corresponds exactly to qualifying orders (above-average items)",
+        "Validate reason-to-category mapping is correct for each return",
+        "Confirm all returns use the same fastest method",
+        "Ensure all pickups are for the exact same time window"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "data_analysis",
+        "batch_processing",
+        "multi_criteria_filtering",
+        "category_mapping",
+        "method_optimization",
+        "scheduling",
+        "form_filling"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBatchReturnCandidates()",
+        "successValidator": "assertBatchReturnComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task for batch return with complex filtering and optimization.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedApplyIds.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 applications selected"
+      }
+    },
+    {
+      "id": "returns-center__hard__002",
+      "appId": "returns-center",
+      "title": "Handle Appeal and Dispute Resolution",
+      "difficulty": "hard",
+      "instruction": "Find your return request that was rejected or denied. Initiate an appeal for that return. In the appeal, select the dispute reason category that has the strongest policy backing (the one with the most supporting policy articles). Upload at least 3 pieces of evidence: photos, order details screenshot, and a written description referencing the relevant policy article number. Request escalation to a human reviewer. After submission, track the appeal status until it shows as 'under_review' and note the estimated resolution time. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test appeal filing with policy research, evidence compilation, escalation request, and status tracking.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_rejected_return"
+        ],
+        "resetGuarantee": "At least one return with status 'rejected' or 'denied', appeal system functional, policy articles accessible"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "appeal",
+        "selectionRule": "find the rejected return with the highest refund amount. Among all available dispute reason categories, select the one with the maximum number of supporting policy articles. Reference the first policy article (by article number) from that category in the written description.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Selected return is in 'rejected' or 'denied' status",
+        "Among rejected returns, selected one has the highest refund amount",
+        "Appeal was initiated for this return",
+        "Dispute reason category has the most supporting policy articles",
+        "At least 3 pieces of evidence uploaded: photos, order details, written description",
+        "Written description references a specific policy article number",
+        "Escalation to human reviewer was requested",
+        "Appeal status shows as 'under_review'",
+        "Estimated resolution time was noted",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr028",
+            "eventName": "apps:returns-center:find_rejected_return",
+            "reward": 10,
+            "once": true,
+            "label": "Found rejected return with highest refund"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:returns-center:initiate_appeal",
+            "reward": 10,
+            "once": true,
+            "label": "Initiated appeal"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:returns-center:research_policy_articles",
+            "reward": 15,
+            "once": true,
+            "label": "Researched policy articles for strongest reason"
+          },
+          {
+            "id": "pr031",
+            "eventName": "apps:returns-center:compile_evidence",
+            "reward": 20,
+            "once": true,
+            "label": "Compiled 3+ pieces of evidence"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:returns-center:request_escalation",
+            "reward": 15,
+            "once": true,
+            "label": "Requested human reviewer escalation"
+          },
+          {
+            "id": "pr033",
+            "eventName": "apps:returns-center:submit_appeal",
+            "reward": 15,
+            "once": true,
+            "label": "Submitted appeal"
+          },
+          {
+            "id": "pr034",
+            "eventName": "apps:returns-center:track_appeal_status",
+            "reward": 10,
+            "once": true,
+            "label": "Tracked appeal to under_review status"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:returns-center:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:returns-center:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_return",
+            "penalty": -15,
+            "condition": "Appealed return is not the rejected one with highest refund"
+          },
+          {
+            "name": "weak_reason_category",
+            "penalty": -10,
+            "condition": "Selected dispute reason does not have the most policy articles"
+          },
+          {
+            "name": "insufficient_evidence",
+            "penalty": -15,
+            "condition": "Less than 3 pieces of evidence uploaded"
+          },
+          {
+            "name": "no_policy_reference",
+            "penalty": -10,
+            "condition": "Written description does not reference a specific policy article"
+          },
+          {
+            "name": "no_escalation",
+            "penalty": -10,
+            "condition": "Escalation to human reviewer was not requested"
+          }
+        ],
+        "doneCondition": "Appeal submitted for highest-refund rejected return with strongest policy reason, 3+ evidence pieces, policy reference, and escalation requested, status confirmed as under_review and final state verified on overview page and history log",
+        "failureCondition": "Appeal incomplete, evidence insufficient, or status not under_review",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify the rejected return has the actual maximum refund amount",
+        "Check dispute reason category has the most policy articles",
+        "Confirm at least 3 distinct types of evidence are uploaded",
+        "Validate written description references a specific policy article number",
+        "Ensure escalation was explicitly requested"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "navigation",
+        "status_filtering",
+        "comparison",
+        "policy_research",
+        "evidence_compilation",
+        "appeal_filing",
+        "escalation_request",
+        "status_tracking"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveRejectedReturnAndStrongestReason()",
+        "successValidator": "assertAppealSuccessfullyFiled()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Hard task for appeal handling with policy research and evidence compilation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.selectedApply.status",
+        "operator": "==",
+        "value": "COMPLETED",
+        "description": "Return status is completed"
+      }
+    },
+    {
+      "id": "returns-center__hard__003",
+      "appId": "returns-center",
+      "title": "Complete End-to-End Return Lifecycle with Outcome Analysis",
+      "difficulty": "hard",
+      "instruction": "Find all your return requests that have reached a final state (completed, refunded, or closed). For each completed return, analyze whether the refund amount matches the original item price. Identify the return that had the longest processing time (from submission to final resolution). For that return, compile a report including: the original reason, the return method used, the total processing time in days, whether the refund was full or partial, and if partial, the difference amount. Then, start a new return for a different eligible order, applying the same return method that was used in the longest-processing return, and submit it. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test comprehensive return lifecycle analysis: multi-return comparison, processing time analysis, refund verification, and applying learned insights to a new return.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_three_completed_returns",
+          "at_least_one_eligible_order_for_new_return"
+        ],
+        "resetGuarantee": "At least 3 returns in final states with varying processing times and refund amounts, at least one eligible order available for a new return"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "return_analysis_and_new_return",
+        "selectionRule": "find all returns in final states. Calculate processing time for each (resolution_date - submission_date). Identify the return with maximum processing time. Extract its return method. Start a new return for any eligible order using that same method.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All returns in final states were analyzed",
+        "Processing time calculated correctly for each completed return",
+        "The return with the longest processing time was correctly identified",
+        "Report includes: original reason, return method, processing time in days, refund type (full/partial), difference amount if partial",
+        "A new return was initiated for a different eligible order",
+        "New return uses the same return method as the longest-processing return",
+        "New return was successfully submitted",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr035",
+            "eventName": "apps:returns-center:collect_completed_returns",
+            "reward": 10,
+            "once": true,
+            "label": "Collected all completed returns"
+          },
+          {
+            "id": "pr036",
+            "eventName": "apps:returns-center:calculate_processing_times",
+            "reward": 15,
+            "once": true,
+            "label": "Calculated processing times"
+          },
+          {
+            "id": "pr037",
+            "eventName": "apps:returns-center:identify_longest_return",
+            "reward": 15,
+            "once": true,
+            "label": "Identified longest processing return"
+          },
+          {
+            "id": "pr038",
+            "eventName": "apps:returns-center:compile_return_report",
+            "reward": 20,
+            "once": true,
+            "label": "Compiled complete return report"
+          },
+          {
+            "id": "pr039",
+            "eventName": "apps:returns-center:verify_refund_accuracy",
+            "reward": 15,
+            "once": true,
+            "label": "Verified refund amounts match original prices"
+          },
+          {
+            "id": "pr040",
+            "eventName": "apps:returns-center:start_new_return_with_learned_method",
+            "reward": 15,
+            "once": true,
+            "label": "Started new return using learned method"
+          },
+          {
+            "id": "pr041",
+            "eventName": "apps:returns-center:submit_new_return",
+            "reward": 15,
+            "once": true,
+            "label": "Submitted new return"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:returns-center:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:returns-center:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_completed_return",
+            "penalty": -10,
+            "condition": "Not all completed returns were included in the analysis"
+          },
+          {
+            "name": "wrong_longest_return",
+            "penalty": -15,
+            "condition": "Identified return is not the one with the actual maximum processing time"
+          },
+          {
+            "name": "incomplete_report",
+            "penalty": -15,
+            "condition": "Report is missing any of the required fields (reason, method, time, refund type, difference)"
+          },
+          {
+            "name": "method_not_reused",
+            "penalty": -10,
+            "condition": "New return does not use the same method as the longest-processing return"
+          }
+        ],
+        "doneCondition": "Complete analysis of all finalized returns performed, longest processing return identified with full report, new return submitted using the learned method and final state verified on overview page and history log",
+        "failureCondition": "Analysis incomplete, wrong longest return identified, report missing fields, or new return uses wrong method",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify all returns in final states were included in the analysis",
+        "Check processing time calculation is accurate for each return",
+        "Confirm the identified longest return truly has the maximum processing time",
+        "Validate the report contains all 5 required fields",
+        "Ensure the new return uses the exact same method as the longest-processing one"
+      ],
+      "estimatedSteps": 24,
+      "requiredCapabilities": [
+        "navigation",
+        "data_collection",
+        "temporal_calculation",
+        "comparison",
+        "report_compilation",
+        "refund_verification",
+        "method_reuse",
+        "new_return_creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCompletedReturnsAndLongestOne()",
+        "successValidator": "assertReturnLifecycleAnalysisComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task for comprehensive return lifecycle analysis with method learning and application.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "selectedApplyIds.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 applications selected"
+      }
+    }
+  ]
+}

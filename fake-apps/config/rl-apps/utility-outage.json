@@ -1,0 +1,2650 @@
+{
+  "appId": "utility-outage",
+  "appName": "Utility Outage",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "utility-outage__easy__001",
+        "appId": "utility-outage",
+        "title": "Open a Highest-Severity Fault Ticket",
+        "difficulty": "easy",
+        "instruction": "Leave a reset fault ticket tied for the highest severity open with its location, impact summary, and timeline visible.",
+        "goal": "Resolve and inspect a maximum-severity fault ticket.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized"
+          ],
+          "resetGuarantee": "At least 3 tickets exist with varying severity levels"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "highest_severity_fault_ticket",
+          "selectionRule": "rank reset severity as Major above Significant above Normal, accept maximum ties, and bind workspace review plus selection to one ticket ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The fault-ticket workspace is reviewed during the rollout",
+          "The selected ticket is tied for maximum reset severity under Major, Significant, Normal ranking",
+          "That exact ticket remains selected with its detail available"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001a",
+              "eventName": "apps:utility-outage:view_fault_tickets",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed the fault-ticket workspace"
+            },
+            {
+              "id": "pr001b",
+              "eventName": "apps:utility-outage:select_ticket",
+              "reward": 20,
+              "once": true,
+              "label": "Selected a highest-severity ticket"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_ticket_selected",
+              "penalty": -10,
+              "condition": "The selected ticket does not have the highest severity"
+            }
+          ],
+          "doneCondition": "A reset-maximum-severity ticket is selected after the fault-ticket workspace is reviewed",
+          "failureCondition": "Wrong severity target, missing workspace review, or selection identity/order mismatch",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Severity order: 重大 (highest) > 较大 > 一般 (lowest)",
+          "Verify severity comparison at runtime, do not accept hardcoded ticket IDs"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestSeverityTicket()",
+          "successValidator": "assertHighestSeverityTicketSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing severity-based ticket prioritization.",
+        "stages": [
+          {
+            "id": "pr001a",
+            "label": "Reviewed the fault-ticket workspace",
+            "successSignals": [
+              "apps:utility-outage:view_fault_tickets"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001b",
+            "label": "Selected a highest-severity ticket",
+            "successSignals": [
+              "apps:utility-outage:select_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedTicketId",
+              "description": "A fault ticket remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "utility-outage__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "utility-outage__easy__002",
+        "appId": "utility-outage",
+        "title": "Select the Highest-Load Impacted Asset",
+        "difficulty": "easy",
+        "instruction": "For the initially selected fault ticket, leave the impact draft containing only an impacted asset tied for the highest load.",
+        "goal": "Resolve the maximum-load impacted asset and isolate it in the association draft.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized",
+            "assets_initialized"
+          ],
+          "resetGuarantee": "The selected ticket has at least 2 impacted assets with different loadKw values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "selected_ticket_highest_load_asset",
+          "selectionRule": "bind the reset selectedTicketId, filter reset assets by that ticket impact_asset_ids, accept maximum-load ties, and require one selected target",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The impact-area workspace is reviewed during the rollout",
+          "The target belongs to the initially selected reset ticket impact_asset_ids",
+          "The selected target is tied for maximum numeric loadKw among those impacted assets",
+          "Exactly that one asset remains selected in the impact draft"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002a",
+              "eventName": "apps:utility-outage:view_impact_area",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed the impact area"
+            },
+            {
+              "id": "pr002b",
+              "eventName": "apps:utility-outage:assets-selected",
+              "reward": 20,
+              "once": true,
+              "label": "Selected the highest-load impacted asset"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_asset_identified",
+              "penalty": -10,
+              "condition": "The identified asset does not have the highest loadKw among impacted assets"
+            }
+          ],
+          "doneCondition": "Only a maximum-load asset impacted by the initially selected ticket remains in the draft",
+          "failureCondition": "Wrong ticket scope, wrong load target, extra asset, or missing event order",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Only consider assets in the selected ticket's impact_asset_ids",
+          "Compare loadKw values numerically, not as strings"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestLoadImpactedAsset()",
+          "successValidator": "assertHighestLoadAssetIdentified()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Easy task testing impact zone asset analysis.",
+        "stages": [
+          {
+            "id": "pr002a",
+            "label": "Reviewed the impact area",
+            "successSignals": [
+              "apps:utility-outage:view_impact_area"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002b",
+            "label": "Selected the highest-load impacted asset",
+            "successSignals": [
+              "apps:utility-outage:assets-selected"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "impactDraft.selectedAssetIds.length",
+              "value": 1,
+              "description": "Exactly one impacted asset remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "utility-outage__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "utility-outage__easy__003",
+        "appId": "utility-outage",
+        "title": "View Repair Progress for Selected Ticket",
+        "difficulty": "easy",
+        "instruction": "Navigate to the repair progress page for the currently selected ticket and review its current status, dispatch orders, and timeline entries.",
+        "goal": "Verify the agent can navigate to and read the repair progress details for a ticket.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized"
+          ],
+          "resetGuarantee": "The selected ticket has at least one timeline entry"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "repair_progress",
+          "selectionRule": "navigate to the repair progress page for the selected ticket and display its status and timeline",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The dispatch/repair page is currently displayed for the selected ticket",
+          "The ticket's current status is visible",
+          "At least one timeline entry is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:utility-outage:view_dispatch",
+              "reward": 12,
+              "once": true,
+              "label": "Navigated to dispatch page"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Repair progress page displayed with status and timeline visible",
+          "failureCondition": "Never reached dispatch page",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify actual navigation to the dispatch/repair page",
+          "Timeline entries must be visible for the selected ticket"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSelectedTicketDispatch()",
+          "successValidator": "assertRepairProgressDisplayed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing basic repair progress viewing.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Navigated to dispatch page",
+            "successSignals": [
+              "apps:utility-outage:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "repairProgressViewed",
+          "description": "Repair progress was viewed"
+        }
+      },
+      {
+        "id": "utility-outage__medium__001",
+        "appId": "utility-outage",
+        "title": "Create a Major Ticket for the Highest-Load Critical Asset",
+        "difficulty": "medium",
+        "instruction": "Create one Major fault ticket for a reset Critical asset tied for the highest load, using the asset name as title, its location hierarchy joined by ' - ' as location, and notes that include its asset type.",
+        "goal": "Create an exact asset-derived work order for the most heavily loaded critical infrastructure.",
+        "preconditions": {
+          "requires": [
+            "assets_initialized"
+          ],
+          "resetGuarantee": "At least 2 assets exist with priority '关键' and different loadKw values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "highest_load_critical_asset_ticket",
+          "selectionRule": "filter reset assets to Critical priority, accept maximum-load ties, and bind exact asset fields to one newly created ticket",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly one rollout-local ticket is created",
+          "Its target is tied for maximum loadKw among reset assets with Critical priority",
+          "Title equals the asset name and location equals location_hierarchy joined by ' - '",
+          "Severity is Major, default status is To Dispatch, and notes include the asset type",
+          "The new ticket remains selected after creation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:utility-outage:view_fault_tickets",
+              "reward": 10,
+              "once": true,
+              "label": "Opened fault-ticket management"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:utility-outage:create_ticket",
+              "reward": 30,
+              "once": true,
+              "label": "Created the asset-derived fault ticket"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_asset_targeted",
+              "penalty": -15,
+              "condition": "Ticket created using an asset that was not the highest-load critical asset"
+            },
+            {
+              "name": "wrong_severity",
+              "penalty": -10,
+              "condition": "Ticket severity is not '重大'"
+            }
+          ],
+          "doneCondition": "One exact Major To Dispatch ticket is created from a maximum-load reset Critical asset and remains selected",
+          "failureCondition": "Wrong asset, field mismatch, extra ticket, wrong default state, or missing event order",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Only consider assets with priority '关键'",
+          "Compare loadKw values among critical assets to find maximum",
+          "Ticket title must exactly match the asset name",
+          "Location must contain the asset's locationHierarchy joined with '-'"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "comparison",
+          "form_filling",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestLoadCriticalAsset()",
+          "successValidator": "assertValidTicketCreatedForCriticalAsset()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing critical asset identification and work order creation.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Opened fault-ticket management",
+            "successSignals": [
+              "apps:utility-outage:view_fault_tickets"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Created the asset-derived fault ticket",
+            "successSignals": [
+              "apps:utility-outage:create_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedTicketId",
+              "description": "The created fault ticket remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "utility-outage__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "utility-outage__medium__002",
+        "appId": "utility-outage",
+        "title": "Dispatch the Highest-Impact Waiting Ticket",
+        "difficulty": "medium",
+        "instruction": "For a ticket tied for the most Critical-or-Important impacted assets among those currently To Dispatch, create one order using the first available or standby crew, the first available vehicle, and one unit of the first in-stock material.",
+        "goal": "Create one exact, resource-valid dispatch for a dynamically prioritized waiting ticket.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized",
+            "assets_initialized",
+            "resources_initialized"
+          ],
+          "resetGuarantee": "At least 2 tickets have impacted assets, at least one ticket impacts critical/important assets, at least one crew is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_critical_impact_waiting_dispatch",
+          "selectionRule": "filter reset tickets to status 'To Dispatch', count reset impacted assets with priority Critical or Important, accept maximum ties, and use the first eligible reset resources",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target starts in 'To Dispatch' and is tied for the largest count of Critical or Important impacted assets",
+          "Exactly one new dispatch order is linked to the target",
+          "The order uses the first reset Available-or-Standby crew and first reset Available vehicle",
+          "The order contains one unit of the first reset material with positive stock",
+          "The target final status is 'Dispatched'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:utility-outage:select_ticket",
+              "reward": 12,
+              "once": true,
+              "label": "Selected the dispatch target"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:utility-outage:create_dispatch",
+              "reward": 35,
+              "once": true,
+              "label": "Created the resource-valid dispatch"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_ticket_dispatched",
+              "penalty": -15,
+              "condition": "Dispatch order created for a ticket that did not have the most critical/important impacted assets"
+            },
+            {
+              "name": "unavailable_crew",
+              "penalty": -10,
+              "condition": "Assigned crew was not in '可用' or '待命' status"
+            },
+            {
+              "name": "no_materials",
+              "penalty": -10,
+              "condition": "No materials included in the dispatch order"
+            }
+          ],
+          "doneCondition": "One exact dispatch is created for a maximum-impact waiting ticket with the required reset resources",
+          "failureCondition": "Wrong ticket, extra/missing order, wrong crew or vehicle, wrong material quantity, or wrong final status",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Count only impacted assets with priority '关键' or '重要' per ticket",
+          "Crew must have status '可用' or '待命' at dispatch time",
+          "At least one material must have qty > 0",
+          "Ticket must be in '待分派' or '已派单' status to accept dispatch"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "filtering",
+          "form_filling",
+          "cross_referencing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTicketWithMostCriticalImpactedAssets()",
+          "successValidator": "assertValidDispatchCreated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing impact-based ticket prioritization and dispatch order creation.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Selected the dispatch target",
+            "successSignals": [
+              "apps:utility-outage:select_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Created the resource-valid dispatch",
+            "successSignals": [
+              "apps:utility-outage:create_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "dispatchOrders.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Dispatch records are present."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "utility-outage__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "utility-outage__medium__003",
+        "appId": "utility-outage",
+        "title": "Send a Progress Update for the Oldest Open Ticket",
+        "difficulty": "medium",
+        "instruction": "Send one Progress Update broadcast for a reset open ticket tied for the earliest creation time, using at least two channels, its exact ticket ID and location as the area, and a non-empty estimated-restoration value.",
+        "goal": "Publish one complete progress communication for the longest-open fault.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized",
+            "broadcast_initialized"
+          ],
+          "resetGuarantee": "At least 2 tickets are not in '已关闭' status, and the progress update template exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "oldest_open_progress_broadcast",
+          "selectionRule": "filter reset tickets to status not Closed, accept minimum-createdAt ties, use the bt-progress template, and validate one identity-bound push with required variables",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly one rollout-local broadcast push is created",
+          "Its ticket is tied for minimum reset createdAt among tickets not Closed",
+          "It uses the reset Progress Update template and at least two channels",
+          "Its rendered variables include the exact ticket ID, the target ticket location as area, and a non-empty etaRestore",
+          "Target and delivered counts are valid and the send follows broadcast-workspace review"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:utility-outage:view_broadcast",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed broadcast management"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:utility-outage:send_broadcast",
+              "reward": 25,
+              "once": true,
+              "label": "Sent the complete progress update"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_ticket_broadcast",
+              "penalty": -15,
+              "condition": "Broadcast sent for a ticket that was not the oldest open ticket"
+            },
+            {
+              "name": "wrong_template",
+              "penalty": -10,
+              "condition": "Broadcast did not use the progress update template"
+            },
+            {
+              "name": "insufficient_channels",
+              "penalty": -10,
+              "condition": "Fewer than 2 channels selected"
+            }
+          ],
+          "doneCondition": "One valid progress update is sent for a reset-oldest open ticket with required channels and variables",
+          "failureCondition": "Wrong ticket/template, extra push, insufficient channels, missing variables, invalid counts, or event-order mismatch",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Only consider tickets not in '已关闭' status",
+          "Template name must match '进度更新 (抢修中)' exactly",
+          "At least 2 channels must be selected (e.g., 短信, App推送)",
+          "Template variables must be properly rendered in the broadcast content"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "time_parsing",
+          "comparison",
+          "form_filling",
+          "template_rendering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOldestOpenTicket()",
+          "successValidator": "assertValidBroadcastSent()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing broadcast configuration with template-based progress updates.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Reviewed broadcast management",
+            "successSignals": [
+              "apps:utility-outage:view_broadcast"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Sent the complete progress update",
+            "successSignals": [
+              "apps:utility-outage:send_broadcast"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "broadcast.pushes.length",
+              "operator": ">",
+              "value": 0,
+              "description": "A broadcast push is recorded."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "utility-outage__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "utility-outage__medium__004",
+        "appId": "utility-outage",
+        "title": "Advance Ticket Through Two Workflow Steps",
+        "difficulty": "medium",
+        "instruction": "Select the ticket that is currently in '待分派' status. Advance this ticket through exactly two steps in the workflow (待分派 -> 已派单 -> 抢修中). Verify the timeline records both status transitions.",
+        "goal": "Verify the agent can perform sequential workflow advancement on a fault ticket.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized"
+          ],
+          "resetGuarantee": "At least one ticket exists with status '待分派'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "ticket_advance",
+          "selectionRule": "select a ticket with status '待分派', then advance it twice through the workflow",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The targeted ticket started in '待分派' status",
+          "The ticket's status is now '抢修中' after two advances",
+          "The ticket timeline has at least two new entries recording the status transitions",
+          "No other ticket had its status changed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:utility-outage:advance_ticket",
+              "reward": 12,
+              "once": false,
+              "label": "Advanced ticket one step"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_initial_status",
+              "penalty": -15,
+              "condition": "The selected ticket was not in '待分派' status"
+            },
+            {
+              "name": "insufficient_advances",
+              "penalty": -10,
+              "condition": "Ticket was advanced fewer than two steps"
+            }
+          ],
+          "doneCondition": "Ticket advanced from '待分派' through '已派单' to '抢修中' with timeline entries",
+          "failureCondition": "Wrong initial status or fewer than two advances",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify initial status is '待分派'",
+          "Exactly two advances: 待分派 -> 已派单 -> 抢修中",
+          "Timeline must show both status transitions"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "state_modification",
+          "verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingDispatchTicket()",
+          "successValidator": "assertTicketAdvancedTwoSteps()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing sequential workflow advancement with timeline verification.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Advanced ticket one step",
+            "successSignals": [
+              "apps:utility-outage:advance_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store",
+          "field": "selectedTicketStatus",
+          "value": "待分派",
+          "description": "Ticket workflow was advanced"
+        }
+      },
+      {
+        "id": "utility-outage__hard__001",
+        "appId": "utility-outage",
+        "title": "Full Fault Work Order Lifecycle from Creation to Restoration",
+        "difficulty": "hard",
+        "instruction": "Advance one fault order through dispatch and restoration evidence while recording at least three lifecycle actions.",
+        "goal": "Advance one fault order through dispatch and restoration evidence while recording at least three lifecycle actions.",
+        "preconditions": {
+          "requires": [
+            "assets_initialized",
+            "resources_initialized"
+          ],
+          "resetGuarantee": "At least 3 assets with priority '关键' or '重要', at least one available crew, at least 3 materials with stock > 0"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "full_lifecycle",
+          "selectionRule": "create ticket with specified details, associate critical/important assets, dispatch with available resources, advance through full workflow, confirm restoration with complete checklist and evidence",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new ticket was created with the specified title, utility, location, severity, and reporter",
+          "The ticket's impact_asset_ids include all assets with priority '关键' or '重要'",
+          "A dispatch order was created with a valid crew, vehicle, and at least 2 material types",
+          "The ticket status progressed through: 待分派 -> 已派单 -> 抢修中 -> 待复供 -> 已关闭",
+          "All 4 restoration checklist items are checked (true)",
+          "At least one evidence entry was added to the ticket's restoration",
+          "The ticket's restoration has confirmedAt, confirmer, and method populated",
+          "The final ticket status is '已关闭'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr011",
+              "eventName": "apps:utility-outage:create_ticket",
+              "reward": 15,
+              "once": true,
+              "label": "Created fault work order"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:utility-outage:assets-associated",
+              "reward": 15,
+              "once": true,
+              "label": "Associated critical assets"
+            },
+            {
+              "id": "pr013",
+              "eventName": "apps:utility-outage:create_dispatch",
+              "reward": 20,
+              "once": true,
+              "label": "Created dispatch order"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:utility-outage:advance_ticket",
+              "reward": 8,
+              "once": false,
+              "label": "Advanced ticket status"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:utility-outage:add_evidence",
+              "reward": 10,
+              "once": true,
+              "label": "Added restoration evidence"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:utility-outage:confirm_restoration",
+              "reward": 25,
+              "once": true,
+              "label": "Confirmed restoration and closed ticket"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_asset_association",
+              "penalty": -15,
+              "condition": "Not all critical/important assets were associated with the ticket"
+            },
+            {
+              "name": "incomplete_checklist",
+              "penalty": -20,
+              "condition": "Not all 4 restoration checklist items were checked"
+            },
+            {
+              "name": "missing_evidence",
+              "penalty": -10,
+              "condition": "No evidence entry was added to restoration"
+            },
+            {
+              "name": "incomplete_workflow",
+              "penalty": -15,
+              "condition": "Ticket did not progress through all required statuses"
+            }
+          ],
+          "doneCondition": "Full lifecycle complete: ticket created, assets associated, dispatched, repaired, restored with checklist and evidence, ticket closed",
+          "failureCondition": "Incomplete asset association, missing checklist items, no evidence, or incomplete workflow",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Ticket title, utility, location, severity, and reporter must match exactly as specified",
+          "All assets with priority '关键' or '重要' must be in impact_asset_ids",
+          "Dispatch must include at least 2 different material types with qty > 0",
+          "All 4 checklist boolean fields must be true",
+          "Restoration must have at least one evidence entry",
+          "Final status must be '已关闭'"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation",
+          "state_modification",
+          "batch_operations",
+          "checklist_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCriticalAssetsAndAvailableResources()",
+          "successValidator": "assertFullLifecycleComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task covering the complete fault work order lifecycle.",
+        "stages": [
+          {
+            "id": "pr011",
+            "label": "Created fault work order",
+            "successSignals": [
+              "apps:utility-outage:create_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Associated critical assets",
+            "successSignals": [
+              "apps:utility-outage:assets-associated"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013",
+            "label": "Created dispatch order",
+            "successSignals": [
+              "apps:utility-outage:create_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Advanced ticket status",
+            "successSignals": [
+              "apps:utility-outage:advance_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Added restoration evidence",
+            "successSignals": [
+              "apps:utility-outage:add_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Confirmed restoration and closed ticket",
+            "successSignals": [
+              "apps:utility-outage:confirm_restoration"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 3,
+          "description": "At least 3 actions performed"
+        }
+      },
+      {
+        "id": "utility-outage__hard__002",
+        "appId": "utility-outage",
+        "title": "Coordinate the Two Most Urgent Dispatchable Faults",
+        "difficulty": "hard",
+        "instruction": "Among reset tickets in 'To Dispatch' or 'Dispatched', rank urgency as Critical assets x10 + Important assets x5 + severity bonus (Major 4, Significant 2, Normal 0). Bring the top two to 'Repair in progress', creating a valid dispatch first wherever needed. Send the highest-ranked ticket an Initial Report broadcast and the second a Progress Update broadcast, each on at least two channels.",
+        "goal": "Complete a two-ticket resource, status, and communication cascade under an explicit urgency formula.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized",
+            "assets_initialized",
+            "resources_initialized",
+            "broadcast_initialized"
+          ],
+          "resetGuarantee": "At least 3 tickets not in '已关闭' status, at least 2 available crews"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "top_two_dispatchable_urgency_coordination",
+          "selectionRule": "compute explicit reset asset/severity urgency for To Dispatch or Dispatched tickets, sort score descending with reset list order as tie-break, then bind dispatch, repair, and rank-specific broadcasts to the first two",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The two target tickets are the first two under the stated reset urgency score and reset list-order tie-break",
+          "Any target initially 'To Dispatch' receives exactly one new valid dispatch before entering repair",
+          "Both targets finish in 'Repair in progress'",
+          "The highest-ranked target receives one new bt-initial broadcast with at least two channels",
+          "The second-ranked target receives one new bt-progress broadcast with at least two channels",
+          "Every rollout-local order, repair event, and broadcast is linked to its intended ticket"
+        ],
+        "rewardSpec": {
+          "terminalReward": 145,
+          "progressRewards": [
+            {
+              "id": "pr017",
+              "eventName": "apps:utility-outage:view_fault_tickets",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed dispatchable faults"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:utility-outage:create_dispatch",
+              "reward": 18,
+              "once": true,
+              "label": "Dispatched the waiting urgent ticket"
+            },
+            {
+              "id": "pr019a",
+              "eventName": "apps:utility-outage:mark_repair_start",
+              "reward": 12,
+              "once": true,
+              "label": "Started repair on the first target"
+            },
+            {
+              "id": "pr019b",
+              "eventName": "apps:utility-outage:mark_repair_start",
+              "reward": 12,
+              "once": true,
+              "label": "Started repair on the second target",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr020a",
+              "eventName": "apps:utility-outage:send_broadcast",
+              "reward": 18,
+              "once": true,
+              "label": "Sent the first ranked broadcast"
+            },
+            {
+              "id": "pr020b",
+              "eventName": "apps:utility-outage:send_broadcast",
+              "reward": 18,
+              "once": true,
+              "label": "Sent the second ranked broadcast",
+              "eventMinCount": 2
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_urgency_ranking",
+              "penalty": -20,
+              "condition": "The top 2 tickets by urgency are incorrectly identified"
+            },
+            {
+              "name": "wrong_template_for_rank",
+              "penalty": -15,
+              "condition": "The highest-urgency ticket did not get the initial report template or the second did not get the progress update template"
+            },
+            {
+              "name": "incomplete_status_advancement",
+              "penalty": -15,
+              "condition": "Not both top-2 tickets advanced to '抢修中'"
+            }
+          ],
+          "doneCondition": "The two exact urgent dispatchable tickets are in repair with required dispatches and rank-specific broadcasts",
+          "failureCondition": "Wrong ranking, missing/invalid dispatch, wrong status, wrong template/channels, or cross-ticket identity mismatch",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Urgency = critical_count*10 + important_count*5 + (severity=='重大'?20:severity=='较大'?10:0)",
+          "Sort all open (non-已关闭) tickets by urgency descending",
+          "Top 1 gets '停电初报 (含热线)', Top 2 gets '进度更新 (抢修中)'",
+          "Each broadcast must have at least 2 channels",
+          "Only create dispatch if ticket is in '待分派' status"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "calculation",
+          "sorting",
+          "batch_operations",
+          "state_modification",
+          "template_rendering",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTop2UrgentTickets()",
+          "successValidator": "assertMultiFaultCoordinationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task requiring urgency-based multi-ticket coordination with template-specific broadcasts.",
+        "stages": [
+          {
+            "id": "pr017",
+            "label": "Reviewed dispatchable faults",
+            "successSignals": [
+              "apps:utility-outage:view_fault_tickets"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Dispatched the waiting urgent ticket",
+            "successSignals": [
+              "apps:utility-outage:create_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019a",
+            "label": "Started repair on the first target",
+            "successSignals": [
+              "apps:utility-outage:mark_repair_start"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019b",
+            "label": "Started repair on the second target",
+            "successSignals": [
+              "apps:utility-outage:mark_repair_start"
+            ],
+            "eventMinCount": 2,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020a",
+            "label": "Sent the first ranked broadcast",
+            "successSignals": [
+              "apps:utility-outage:send_broadcast"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020b",
+            "label": "Sent the second ranked broadcast",
+            "successSignals": [
+              "apps:utility-outage:send_broadcast"
+            ],
+            "eventMinCount": 2,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "actionFeed.length",
+              "operator": ">",
+              "value": 0,
+              "description": "Coordination actions are visible in the activity feed."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "utility-outage__hard__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "utility-outage__hard__003",
+        "appId": "utility-outage",
+        "title": "Restoration Confirmation with Impact Assessment and Cross-Fault Evidence Consolidation",
+        "difficulty": "hard",
+        "instruction": "Close a restoration-ready fault with supporting evidence and send its completion broadcast.",
+        "goal": "Close a restoration-ready fault with supporting evidence and send its completion broadcast.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized",
+            "assets_initialized",
+            "broadcast_initialized"
+          ],
+          "resetGuarantee": "At least one ticket exists in '待复供' or '抢修中' status, with at least 2 impacted assets of different types"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "restoration_with_assessment",
+          "selectionRule": "select ticket in '待复供' (or advance '抢修中' to '待复供'), group impacted assets by type, calculate total load, prepare restoration with impact summary, add two evidence types, confirm restoration, send completion broadcast, verify feed",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The targeted ticket was in '待复供' status (or was advanced from '抢修中' to '待复供')",
+          "The restoration draft notes contain the total impacted loadKw value",
+          "The restoration draft notes include an asset type breakdown",
+          "All 4 checklist items are checked (true) in the restoration",
+          "Two evidence entries were added: one 'SCADA截图' and one '现场照片'",
+          "The ticket status is now '已关闭'",
+          "A '复供确认 (完成)' broadcast was sent with 2+ channels and restoredAt filled",
+          "The action feed contains entries for both restoration and broadcast"
+        ],
+        "rewardSpec": {
+          "terminalReward": 145,
+          "progressRewards": [
+            {
+              "id": "pr021",
+              "eventName": "apps:utility-outage:view_dispatch",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to dispatch page"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:utility-outage:add_evidence",
+              "reward": 10,
+              "once": false,
+              "label": "Added restoration evidence"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:utility-outage:confirm_restoration",
+              "reward": 25,
+              "once": true,
+              "label": "Confirmed restoration with impact assessment"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:utility-outage:send_broadcast",
+              "reward": 20,
+              "once": true,
+              "label": "Sent restoration completion broadcast"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:utility-outage:view_events",
+              "reward": 10,
+              "once": true,
+              "label": "Verified action feed"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_checklist",
+              "penalty": -15,
+              "condition": "Not all 4 restoration checklist items were checked"
+            },
+            {
+              "name": "missing_evidence_type",
+              "penalty": -15,
+              "condition": "Both 'SCADA截图' and '现场照片' evidence types were not added"
+            },
+            {
+              "name": "missing_impact_in_notes",
+              "penalty": -10,
+              "condition": "Restoration notes do not include total load or asset type breakdown"
+            },
+            {
+              "name": "wrong_broadcast_template",
+              "penalty": -10,
+              "condition": "Broadcast did not use the '复供确认 (完成)' template"
+            }
+          ],
+          "doneCondition": "Restoration confirmed with impact assessment, two evidence types added, completion broadcast sent, feed verified",
+          "failureCondition": "Incomplete checklist, missing evidence types, missing impact data, or wrong broadcast",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Group impacted assets by type and sum loadKw",
+          "Restoration notes must contain both the total load number and the type breakdown",
+          "Two evidence entries with different types required: 'SCADA截图' and '现场照片'",
+          "Broadcast must use '复供确认 (完成)' template with restoredAt variable",
+          "Action feed must show both restoration and broadcast entries"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "grouping",
+          "calculation",
+          "form_filling",
+          "creation",
+          "verification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReadyForRestoreTicket()",
+          "successValidator": "assertRestorationWithAssessmentComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task requiring restoration confirmation with impact analysis and post-closure broadcast cascade.",
+        "stages": [
+          {
+            "id": "pr021",
+            "label": "Navigated to dispatch page",
+            "successSignals": [
+              "apps:utility-outage:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Added restoration evidence",
+            "successSignals": [
+              "apps:utility-outage:add_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Confirmed restoration with impact assessment",
+            "successSignals": [
+              "apps:utility-outage:confirm_restoration"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Sent restoration completion broadcast",
+            "successSignals": [
+              "apps:utility-outage:send_broadcast"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Verified action feed",
+            "successSignals": [
+              "apps:utility-outage:view_events"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 3,
+          "description": "At least 3 actions performed"
+        }
+      },
+      {
+        "id": "utility-outage__easy__004",
+        "appId": "utility-outage",
+        "title": "View Fault Tickets List",
+        "difficulty": "easy",
+        "instruction": "Navigate to the fault tickets page from the home dashboard. Verify you can see the list of all work orders with their statuses and severities.",
+        "goal": "Verify the agent can navigate to and view the fault tickets list.",
+        "preconditions": {
+          "requires": [
+            "tickets_initialized"
+          ],
+          "resetGuarantee": "App is initialized with at least 1 ticket"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "Navigate to fault tickets page",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Fault tickets page is displayed",
+          "Ticket list is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:view_fault_tickets",
+              "reward": 55,
+              "once": true,
+              "label": "View fault tickets"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Fault tickets page is displayed",
+          "failureCondition": "Cannot navigate to fault tickets page",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Must actually navigate to fault tickets, not remain on home"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify fault tickets view accessed"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests basic navigation to fault tickets",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "View fault tickets",
+            "successSignals": [
+              "apps:utility-outage:view_fault_tickets"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 1,
+              "description": "Navigation action recorded"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:utility-outage:view_fault_tickets"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "utility-outage__easy__005",
+        "appId": "utility-outage",
+        "title": "Review Dispatch Resources",
+        "difficulty": "easy",
+        "instruction": "Open the dispatch dashboard and review the available repair crews, vehicles, and materials.",
+        "goal": "Open the dispatch dashboard and review the available repair crews, vehicles, and materials.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "The dispatch dashboard must be reached through the normal application navigation.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The dispatch dashboard is opened and its resources are available for review."
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:utility-outage:view_dispatch",
+              "reward": 55,
+              "once": true,
+              "label": "Viewed dispatch resources"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The dispatch dashboard is opened and its resources are available for review.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "resource_review"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Viewed dispatch resources",
+            "successSignals": [
+              "apps:utility-outage:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "field": "actionFeed.length",
+                  "operator": ">=",
+                  "value": 1
+                },
+                {
+                  "type": "event_occurred",
+                  "store": "rl-state",
+                  "eventName": "apps:utility-outage:view_dispatch"
+                }
+              ]
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:utility-outage:view_dispatch"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "utility-outage__easy__006",
+        "appId": "utility-outage",
+        "title": "View Events Timeline",
+        "difficulty": "easy",
+        "instruction": "Navigate to the events page to view the timeline of all recorded actions and events related to fault management.",
+        "goal": "Verify the agent can navigate to the events timeline page.",
+        "preconditions": {
+          "requires": [
+            "app_initialized"
+          ],
+          "resetGuarantee": "App is initialized with event history"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "Navigate to events page",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Events page is displayed",
+          "Event timeline is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:view_events",
+              "reward": 55,
+              "once": true,
+              "label": "View events"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Events page is displayed",
+          "failureCondition": "Cannot navigate to events page",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Must navigate to events page"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify events view accessed"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests events navigation",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "View events",
+            "successSignals": [
+              "apps:utility-outage:view_events"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "actionFeed.length",
+              "operator": ">=",
+              "value": 1,
+              "description": "Navigation action recorded"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:utility-outage:view_events"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "utility-outage__easy__007",
+        "appId": "utility-outage",
+        "title": "Refresh Situation Timestamp",
+        "difficulty": "easy",
+        "instruction": "On the home dashboard, find and click the refresh button to update the situation timestamp to the current time. Verify the timestamp changes after refresh.",
+        "goal": "Verify the agent can refresh the situation timestamp.",
+        "preconditions": {
+          "requires": [
+            "app_initialized"
+          ],
+          "resetGuarantee": "App is initialized on home page"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "action",
+          "selectionRule": "Click refresh stamp button",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Refresh action is triggered",
+          "Timestamp is updated"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:refresh_stamp",
+              "reward": 60,
+              "once": true,
+              "label": "Refresh stamp"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Timestamp is refreshed",
+          "failureCondition": "Refresh action fails",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Must click the refresh button, not just view the page"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "action_click"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify refreshedAt is updated"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests timestamp refresh",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Refresh stamp",
+            "successSignals": [
+              "apps:utility-outage:refresh_stamp"
+            ],
+            "eventMinCount": 1,
+            "reward": 60,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 2,
+          "description": "Refresh action recorded"
+        }
+      },
+      {
+        "id": "utility-outage__medium__005",
+        "appId": "utility-outage",
+        "title": "Select a Ticket and View Impact Area",
+        "difficulty": "medium",
+        "instruction": "From the fault tickets list, select any open work order (not Closed), then navigate to its impact area page. Review the impacted assets listed for this ticket.",
+        "goal": "Verify the agent can select a ticket and navigate to its impact area.",
+        "preconditions": {
+          "requires": [
+            "tickets_exist_with_impact"
+          ],
+          "resetGuarantee": "At least 1 open ticket with impact assets exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "ticket",
+          "selectionRule": "Select first non-Closed ticket with impact assets",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A non-Closed ticket is selected",
+          "Impact area page is navigated to",
+          "Impacted assets are displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:view_fault_tickets",
+              "reward": 15,
+              "once": true,
+              "label": "View fault tickets"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:utility-outage:select_ticket",
+              "reward": 30,
+              "once": true,
+              "label": "Select ticket"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:utility-outage:view_impact_area",
+              "reward": 35,
+              "once": true,
+              "label": "View impact area"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "closed_ticket",
+              "penalty": -20,
+              "condition": "Selected ticket is already Closed"
+            }
+          ],
+          "doneCondition": "Open ticket selected and impact area displayed",
+          "failureCondition": "Cannot select ticket or view impact area",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must select a ticket that is NOT in Closed status",
+          "Must navigate to impact area after selection"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "ticket_selection",
+          "state_inspection"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find first non-Closed ticket",
+          "successValidator": "Verify selectedTicketId is set and impact area viewed"
+        },
+        "resetRequirements": {
+          "mustIncludeOpenTickets": true,
+          "minItems": 1
+        },
+        "notes": "Tests ticket selection and impact area navigation",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "View fault tickets",
+            "successSignals": [
+              "apps:utility-outage:view_fault_tickets"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Select ticket",
+            "successSignals": [
+              "apps:utility-outage:select_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "View impact area",
+            "successSignals": [
+              "apps:utility-outage:view_impact_area"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 3,
+          "description": "Multiple actions performed"
+        }
+      },
+      {
+        "id": "utility-outage__medium__006",
+        "appId": "utility-outage",
+        "title": "Advance Ticket Status",
+        "difficulty": "medium",
+        "instruction": "Select a work order that is in 'To Dispatch' status. Advance its status to the next stage in the workflow. Verify the status change is reflected in the ticket details.",
+        "goal": "Verify the agent can advance a ticket through its status workflow.",
+        "preconditions": {
+          "requires": [
+            "ticket_in_to_dispatch"
+          ],
+          "resetGuarantee": "At least 1 ticket exists in 'To Dispatch' status"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "ticket",
+          "selectionRule": "Select first ticket with status 'To Dispatch'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A 'To Dispatch' ticket is selected",
+          "Status is advanced to next stage",
+          "New status is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:select_ticket",
+              "reward": 25,
+              "once": true,
+              "label": "Select ticket"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:utility-outage:advance_ticket",
+              "reward": 55,
+              "once": true,
+              "label": "Advance ticket"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_status",
+              "penalty": -25,
+              "condition": "Selected ticket was not in 'To Dispatch' status"
+            }
+          ],
+          "doneCondition": "Ticket status advanced from To Dispatch",
+          "failureCondition": "Cannot advance ticket status",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must select a ticket in 'To Dispatch' status specifically",
+          "Must use the advance status button, not create a new ticket"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "ticket_selection",
+          "state_inspection",
+          "status_action"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find first ticket with status 'To Dispatch'",
+          "successValidator": "Verify ticket status changed to Dispatched"
+        },
+        "resetRequirements": {
+          "mustIncludeToDispatch": true,
+          "minItems": 1
+        },
+        "notes": "Tests ticket status advancement",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Select ticket",
+            "successSignals": [
+              "apps:utility-outage:select_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Advance ticket",
+            "successSignals": [
+              "apps:utility-outage:advance_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 3,
+          "description": "Status advance action recorded"
+        }
+      },
+      {
+        "id": "utility-outage__medium__007",
+        "appId": "utility-outage",
+        "title": "Create a New Fault Ticket",
+        "difficulty": "medium",
+        "instruction": "Navigate to create a new fault work order. Fill in the required fields: a descriptive title, a fault location, select severity as 'General' (一般), and select utility type as 'Electricity'. Submit the ticket and verify it appears in the ticket list.",
+        "goal": "Verify the agent can create a new fault ticket with proper fields.",
+        "preconditions": {
+          "requires": [
+            "app_initialized"
+          ],
+          "resetGuarantee": "App is initialized with create ticket capability"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "creation",
+          "selectionRule": "Create new fault ticket with required fields",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "New ticket form is accessed",
+          "Title is filled in",
+          "Location is filled in",
+          "Severity is set to General",
+          "Ticket is submitted and appears in list"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:create_ticket",
+              "reward": 70,
+              "once": true,
+              "label": "Create ticket"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_fields",
+              "penalty": -25,
+              "condition": "Title or location left empty"
+            }
+          ],
+          "doneCondition": "New ticket is created and visible in list",
+          "failureCondition": "Ticket creation fails due to missing fields",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Both title and location are required - do not leave them empty",
+          "Must submit the form, not just fill fields"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify tickets array length increased"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests new ticket creation workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Create ticket",
+            "successSignals": [
+              "apps:utility-outage:create_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 70,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 3,
+          "description": "Ticket creation action recorded"
+        }
+      },
+      {
+        "id": "utility-outage__hard__004",
+        "appId": "utility-outage",
+        "title": "Dispatch Repair Crew to Ticket",
+        "difficulty": "hard",
+        "instruction": "Select a work order that is in 'To Dispatch' status. Navigate to the dispatch page, select an available repair crew, add at least one material item with a quantity, fill in an estimated time of arrival (ETA), and submit the dispatch order. Verify the ticket status changes to 'Dispatched' and the crew status updates to 'En route'.",
+        "goal": "Verify the agent can complete a full dispatch workflow with crew, materials, and ETA.",
+        "preconditions": {
+          "requires": [
+            "ticket_to_dispatch",
+            "available_crew_exists",
+            "materials_exist"
+          ],
+          "resetGuarantee": "At least 1 To Dispatch ticket, 1 available crew, and materials exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "dispatch",
+          "selectionRule": "Select To Dispatch ticket, dispatch available crew with materials and ETA",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A 'To Dispatch' ticket is selected",
+          "Dispatch page is accessed",
+          "An available crew is selected",
+          "At least one material with quantity is added",
+          "ETA is filled in",
+          "Dispatch order is submitted",
+          "Ticket status is 'Dispatched'",
+          "Crew status is 'En route'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 260,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:select_ticket",
+              "reward": 15,
+              "once": true,
+              "label": "Select ticket"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:utility-outage:view_dispatch",
+              "reward": 15,
+              "once": true,
+              "label": "View dispatch"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:utility-outage:create_dispatch",
+              "reward": 80,
+              "once": true,
+              "label": "Create dispatch"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "no_crew",
+              "penalty": -30,
+              "condition": "No crew selected"
+            },
+            {
+              "name": "wrong_ticket_status",
+              "penalty": -25,
+              "condition": "Ticket is not in To Dispatch status"
+            },
+            {
+              "name": "no_materials",
+              "penalty": -20,
+              "condition": "No materials added to dispatch"
+            }
+          ],
+          "doneCondition": "Dispatch order created and ticket status changed to Dispatched",
+          "failureCondition": "Dispatch submission fails due to missing fields or wrong status",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Must select a crew - cannot submit without crew",
+          "Must add at least one material with positive quantity",
+          "Must fill ETA field",
+          "Ticket must be in 'To Dispatch' status before dispatching"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "ticket_selection",
+          "form_filling",
+          "crew_selection",
+          "material_selection",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find first To Dispatch ticket and first available crew",
+          "successValidator": "Verify dispatchOrders length increased, ticket status = Dispatched"
+        },
+        "resetRequirements": {
+          "mustIncludeToDispatch": true,
+          "mustIncludeAvailableCrew": true,
+          "mustIncludeMaterials": true,
+          "minItems": 1
+        },
+        "notes": "Tests full dispatch creation workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Select ticket",
+            "successSignals": [
+              "apps:utility-outage:select_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "View dispatch",
+            "successSignals": [
+              "apps:utility-outage:view_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Create dispatch",
+            "successSignals": [
+              "apps:utility-outage:create_dispatch"
+            ],
+            "eventMinCount": 1,
+            "reward": 80,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 4,
+          "description": "Dispatch actions recorded"
+        }
+      },
+      {
+        "id": "utility-outage__hard__005",
+        "appId": "utility-outage",
+        "title": "Send Customer Broadcast Notification",
+        "difficulty": "hard",
+        "instruction": "Select an open fault ticket (not Closed). Navigate to the broadcast page, select a broadcast template, ensure at least one notification channel is selected (SMS, App Push, or IVR), fill in estimated restoration time variables if needed, and send the broadcast. Verify the broadcast record appears in the push history.",
+        "goal": "Verify the agent can send a customer notification broadcast for a fault ticket.",
+        "preconditions": {
+          "requires": [
+            "open_ticket_exists",
+            "broadcast_templates_exist"
+          ],
+          "resetGuarantee": "At least 1 open ticket and broadcast templates exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "broadcast",
+          "selectionRule": "Select open ticket, choose template and channels, send broadcast",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An open ticket is selected",
+          "Broadcast page is accessed",
+          "A template is selected",
+          "At least one channel is selected",
+          "Broadcast is sent",
+          "Push record appears in history"
+        ],
+        "rewardSpec": {
+          "terminalReward": 250,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:select_ticket",
+              "reward": 15,
+              "once": true,
+              "label": "Select ticket"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:utility-outage:view_broadcast",
+              "reward": 20,
+              "once": true,
+              "label": "View broadcast"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:utility-outage:send_broadcast",
+              "reward": 75,
+              "once": true,
+              "label": "Send broadcast"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "closed_ticket",
+              "penalty": -25,
+              "condition": "Selected ticket is Closed"
+            },
+            {
+              "name": "no_channels",
+              "penalty": -25,
+              "condition": "No notification channels selected"
+            }
+          ],
+          "doneCondition": "Broadcast sent successfully and recorded in push history",
+          "failureCondition": "Broadcast fails due to missing template, channels, or closed ticket",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Ticket must NOT be in Closed status",
+          "Must select at least one notification channel",
+          "Must select a broadcast template before sending"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "ticket_selection",
+          "template_selection",
+          "channel_selection",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "Select first open ticket and first broadcast template",
+          "successValidator": "Verify broadcast.pushes length increased"
+        },
+        "resetRequirements": {
+          "mustIncludeOpenTickets": true,
+          "mustIncludeBroadcastTemplates": true,
+          "minItems": 1
+        },
+        "notes": "Tests customer broadcast notification workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Select ticket",
+            "successSignals": [
+              "apps:utility-outage:select_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "View broadcast",
+            "successSignals": [
+              "apps:utility-outage:view_broadcast"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Send broadcast",
+            "successSignals": [
+              "apps:utility-outage:send_broadcast"
+            ],
+            "eventMinCount": 1,
+            "reward": 75,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 4,
+          "description": "Broadcast actions recorded"
+        }
+      },
+      {
+        "id": "utility-outage__hard__006",
+        "appId": "utility-outage",
+        "title": "Complete Restoration and Close Ticket",
+        "difficulty": "hard",
+        "instruction": "Select a work order that is in 'Awaiting restoration' status. Navigate to the restoration page. Fill in all required restoration confirmation fields: confirmation time, confirmer name, and restoration method. Complete ALL items in the pre-restoration checklist (SCADA normal, line patrol done, customer callback, load stable 15min). Add at least one piece of evidence (on-site photo or note) with a description. Then confirm restoration to close the ticket. Verify the ticket status changes to 'Closed'.",
+        "goal": "Verify the agent can complete the full restoration confirmation workflow including checklist and evidence to close a ticket.",
+        "preconditions": {
+          "requires": [
+            "ticket_awaiting_restoration"
+          ],
+          "resetGuarantee": "At least 1 ticket exists in 'Awaiting restoration' status"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "restoration",
+          "selectionRule": "Select awaiting restoration ticket, complete checklist, add evidence, confirm restoration",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An 'Awaiting restoration' ticket is selected",
+          "Confirmation time is filled",
+          "Confirmer name is filled",
+          "Restoration method is filled",
+          "All 4 checklist items are checked",
+          "At least one evidence is added with name/description",
+          "Restoration is confirmed",
+          "Ticket status is 'Closed'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:utility-outage:select_ticket",
+              "reward": 10,
+              "once": true,
+              "label": "Select ticket"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:utility-outage:add_evidence",
+              "reward": 40,
+              "once": true,
+              "label": "Add evidence"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:utility-outage:confirm_restoration",
+              "reward": 80,
+              "once": true,
+              "label": "Confirm restoration"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_status",
+              "penalty": -30,
+              "condition": "Ticket is not in 'Awaiting restoration' status"
+            },
+            {
+              "name": "checklist_incomplete",
+              "penalty": -30,
+              "condition": "Not all checklist items are checked"
+            },
+            {
+              "name": "missing_fields",
+              "penalty": -25,
+              "condition": "Confirmation time, confirmer, or method missing"
+            },
+            {
+              "name": "no_evidence",
+              "penalty": -20,
+              "condition": "No evidence added"
+            }
+          ],
+          "doneCondition": "Ticket is closed after restoration confirmation",
+          "failureCondition": "Restoration confirmation fails due to incomplete checklist or missing fields",
+          "maxSteps": 15
+        },
+        "antiCheatNotes": [
+          "Ticket must be in 'Awaiting restoration' status specifically",
+          "All 4 checklist items must be checked (scadaNormal, linePatrolDone, customerCallback, loadStable15m)",
+          "Must fill confirmation time, confirmer name, AND restoration method",
+          "Must add at least one evidence with a non-empty name/description",
+          "Ticket should end up in 'Closed' status"
+        ],
+        "estimatedSteps": 11,
+        "requiredCapabilities": [
+          "navigation",
+          "ticket_selection",
+          "form_filling",
+          "checklist_completion",
+          "evidence_upload",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find first ticket in 'Awaiting restoration' status",
+          "successValidator": "Verify ticket status = Closed, restoration.confirmedAt is set"
+        },
+        "resetRequirements": {
+          "mustIncludeAwaitingRestoration": true,
+          "minItems": 1
+        },
+        "notes": "Tests full restoration closure workflow with checklist and evidence",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Select ticket",
+            "successSignals": [
+              "apps:utility-outage:select_ticket"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Add evidence",
+            "successSignals": [
+              "apps:utility-outage:add_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Confirm restoration",
+            "successSignals": [
+              "apps:utility-outage:confirm_restoration"
+            ],
+            "eventMinCount": 1,
+            "reward": 80,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "actionFeed.length",
+          "operator": ">=",
+          "value": 5,
+          "description": "Restoration actions recorded"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "utility-outage",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:utility-outage:view_home",
+          "description": "Navigated to fault tickets page"
+        },
+        {
+          "name": "apps:utility-outage:view_impact_area",
+          "description": "Navigated to impact area page"
+        },
+        {
+          "name": "apps:utility-outage:view_dispatch",
+          "description": "Navigated to dispatch page"
+        },
+        {
+          "name": "apps:utility-outage:view_fault_tickets",
+          "description": "Analyzed open tickets"
+        },
+        {
+          "name": "apps:utility-outage:create_ticket",
+          "description": "Created fault work order"
+        },
+        {
+          "name": "apps:utility-outage:select_ticket",
+          "description": "Selected target ticket"
+        },
+        {
+          "name": "apps:utility-outage:create_dispatch",
+          "description": "Created dispatch for urgent ticket"
+        },
+        {
+          "name": "apps:utility-outage:view_broadcast",
+          "description": "Navigated to broadcast page"
+        },
+        {
+          "name": "apps:utility-outage:send_broadcast",
+          "description": "Sent restoration completion broadcast"
+        },
+        {
+          "name": "apps:utility-outage:advance_ticket",
+          "description": "Advanced urgent ticket status"
+        },
+        {
+          "name": "apps:utility-outage:assets-associated",
+          "description": "Associated critical assets"
+        },
+        {
+          "name": "apps:utility-outage:add_evidence",
+          "description": "Added restoration evidence"
+        },
+        {
+          "name": "apps:utility-outage:confirm_restoration",
+          "description": "Confirmed restoration with impact assessment"
+        },
+        {
+          "name": "apps:utility-outage:view_events",
+          "description": "Verified action feed"
+        }
+      ]
+    }
+  }
+}

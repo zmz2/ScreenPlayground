@@ -1,0 +1,926 @@
+{
+  "appId": "agri-twin",
+  "appName": "Agri Twin",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "agri-twin__easy__001",
+      "appId": "agri-twin",
+      "title": "View Field with Highest Soil Moisture",
+      "difficulty": "easy",
+      "instruction": "Navigate to the overview page and select the plot (field) that has the highest soil moisture value to review its digital twin details.",
+      "goal": "Verify the agent can navigate to the overview and identify the field with the maximum soil.moisture value.",
+      "preconditions": {
+        "requires": [
+          "plots_initialized"
+        ],
+        "resetGuarantee": "At least 4 plots exist with varying soil moisture values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "plot",
+        "selectionRule": "select the plot with the maximum soil.moisture value among all plots",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedPlotId matches the plot with the highest soil moisture",
+        "The overview page is currently displayed",
+        "The selected plot's soil.moisture is the maximum among all plots"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:agri-twin:view_overview",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to overview page"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_plot_selected",
+            "penalty": -10,
+            "condition": "The selected plot does not have the highest soil moisture"
+          }
+        ],
+        "doneCondition": "The plot with the highest soil moisture is selected on the overview page",
+        "failureCondition": "Wrong plot selected or never reached overview page",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Do not accept hardcoded plot IDs like plot-1",
+        "Verify the selected plot actually has the max soil.moisture at runtime"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePlotWithMaxMoisture()",
+        "successValidator": "assertMaxMoisturePlotSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 4
+      },
+      "notes": "Easy task testing basic data reading on the field overview.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "ui.selectedPlotId",
+        "description": "A plot is selected"
+      }
+    },
+    {
+      "id": "agri-twin__easy__002",
+      "appId": "agri-twin",
+      "title": "View Irrigation Schedule for Most Stressed Plot",
+      "difficulty": "easy",
+      "instruction": "Navigate to the irrigation schedule page and identify the plot with the highest canopy stress level. Review its irrigation zone and valve information.",
+      "goal": "Verify the agent can read canopy stress data and correlate it with irrigation zone information.",
+      "preconditions": {
+        "requires": [
+          "plots_initialized",
+          "irrigation_initialized"
+        ],
+        "resetGuarantee": "At least 3 plots exist with varying canopy.stress values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "plot_irrigation",
+        "selectionRule": "select the plot with the maximum canopy.stress value, then view its irrigation zone details",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The irrigation schedule page is currently displayed",
+        "The plot with the highest canopy.stress is identified",
+        "The irrigation zone and valve information for that plot is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:agri-twin:view_irrigation",
+            "reward": 15,
+            "once": true,
+            "label": "Navigated to irrigation page"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_plot_targeted",
+            "penalty": -10,
+            "condition": "The irrigation zone shown does not belong to the most stressed plot"
+          }
+        ],
+        "doneCondition": "Irrigation details for the most stressed plot are displayed",
+        "failureCondition": "Wrong plot targeted or never reached irrigation page",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Verify canopy.stress comparison across all plots",
+        "Check the irrigation zone shown matches the most stressed plot's zoneId"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "data_reading",
+        "cross_referencing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePlotWithMaxStress()",
+        "successValidator": "assertStressedPlotIrrigationShown()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing cross-referencing between plot stress and irrigation data.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "ui.selectedPlotId",
+        "description": "Irrigation details accessible for a plot"
+      }
+    },
+    {
+      "id": "agri-twin__easy__003",
+      "appId": "agri-twin",
+      "title": "View Highest Risk Pest Alert",
+      "difficulty": "easy",
+      "instruction": "Navigate to the pest radar page and open the pest alert with the highest risk score to review its details and recommended actions.",
+      "goal": "Verify the agent can identify and select the most critical pest alert by risk score.",
+      "preconditions": {
+        "requires": [
+          "pest_alerts_initialized"
+        ],
+        "resetGuarantee": "At least 3 pest alerts exist with varying risk scores"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "pest_alert",
+        "selectionRule": "select the pest alert with the maximum risk value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "selectedPestAlertId matches the alert with the highest risk score",
+        "The pest radar page is currently displayed",
+        "The alert details including recommended actions are visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 35,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:agri-twin:view_pest_radar",
+            "reward": 12,
+            "once": true,
+            "label": "Navigated to pest radar page"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_alert_selected",
+            "penalty": -10,
+            "condition": "The selected alert does not have the highest risk score"
+          }
+        ],
+        "doneCondition": "The highest risk pest alert details are displayed",
+        "failureCondition": "Wrong alert selected or never reached pest radar page",
+        "maxSteps": 3
+      },
+      "antiCheatNotes": [
+        "Verify risk score comparison at runtime",
+        "Do not accept hardcoded alert IDs"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "data_reading"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestRiskPestAlert()",
+        "successValidator": "assertHighestRiskAlertSelected()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Easy task testing pest alert prioritization by risk score.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "ui.selectedPestAlertId",
+        "description": "A pest alert is selected"
+      }
+    },
+    {
+      "id": "agri-twin__medium__001",
+      "appId": "agri-twin",
+      "title": "Create Farm Task Dispatch for Most Critical Plot",
+      "difficulty": "medium",
+      "instruction": "Navigate to the task dispatch page and create a new farm task for the plot with the highest combined urgency score (canopy.stress + pest.risk). Set the task type to 'Pesticide Spray', assign it the highest priority level, and set a due time within the next 24 hours.",
+      "goal": "Verify the agent can calculate combined urgency, identify the target plot, and create a properly configured task dispatch.",
+      "preconditions": {
+        "requires": [
+          "plots_initialized",
+          "dispatch_initialized"
+        ],
+        "resetGuarantee": "At least 3 plots exist with both canopy.stress and pest.risk data"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task_dispatch",
+        "selectionRule": "for each plot compute (canopy.stress + pest.risk), select the plot with the maximum combined score, then create a task for it",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new task was added to the dispatch.tasks array",
+        "The new task's plotId matches the plot with the highest (stress + pest.risk)",
+        "The task type is 'Pesticide Spray'",
+        "The task priority is 'P0' (highest)",
+        "The task dueAt is within 24 hours from now",
+        "The task status is 'open' (default)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:agri-twin:view_task_dispatch",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to task dispatch page"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:agri-twin:create_task",
+            "reward": 30,
+            "once": true,
+            "label": "Created farm task dispatch"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_plot_targeted",
+            "penalty": -15,
+            "condition": "Task created for a plot that did not have the highest combined urgency"
+          },
+          {
+            "name": "wrong_task_type",
+            "penalty": -10,
+            "condition": "Task type is not 'Pesticide Spray'"
+          },
+          {
+            "name": "wrong_priority",
+            "penalty": -10,
+            "condition": "Task priority is not P0"
+          }
+        ],
+        "doneCondition": "P0 pesticide task created for the plot with highest combined urgency",
+        "failureCondition": "Wrong plot, wrong type, or wrong priority",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Combined urgency = canopy.stress + pest.risk for each plot",
+        "Verify the new task was actually added to dispatch.tasks",
+        "Check dueAt is a valid timestamp within 24 hours"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "calculation",
+        "form_filling",
+        "creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePlotWithMaxUrgency()",
+        "successValidator": "assertValidTaskCreatedForCriticalPlot()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing calculated target selection and task creation.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "ui.selectedPlotId",
+        "description": "A plot is selected"
+      }
+    },
+    {
+      "id": "agri-twin__medium__002",
+      "appId": "agri-twin",
+      "title": "Modify Irrigation Plan for Lowest Moisture Plot",
+      "difficulty": "medium",
+      "instruction": "On the irrigation schedule page, identify the plot with the lowest soil moisture. Review the irrigation suggestion for that plot's zone and note the recommended targetMm value. Then open the valve control for that zone and verify the flow rate and pressure are displayed.",
+      "goal": "Verify the agent can identify drought-stressed plots, read irrigation suggestions, and verify valve status.",
+      "preconditions": {
+        "requires": [
+          "plots_initialized",
+          "irrigation_initialized"
+        ],
+        "resetGuarantee": "At least 3 plots with different soil moisture values, at least one valve is open"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "irrigation_modification",
+        "selectionRule": "select the plot with the minimum soil.moisture value, then navigate to its irrigation zone and view valve details",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The plot with the minimum soil.moisture is correctly identified",
+        "The irrigation zone for that plot is displayed",
+        "The valve suggestion targetMm is visible for the zone",
+        "The valve flow rate (flowLpm) and pressure (pressureKpa) are displayed"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr006",
+            "eventName": "apps:agri-twin:view_irrigation",
+            "reward": 12,
+            "once": true,
+            "label": "Navigated to irrigation page"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:agri-twin:view_valve_details",
+            "reward": 18,
+            "once": true,
+            "label": "Viewed valve details for target zone"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_plot_targeted",
+            "penalty": -15,
+            "condition": "The irrigation zone shown does not belong to the lowest moisture plot"
+          }
+        ],
+        "doneCondition": "Irrigation details and valve status displayed for the driest plot's zone",
+        "failureCondition": "Wrong plot or valve details not displayed",
+        "maxSteps": 7
+      },
+      "antiCheatNotes": [
+        "Verify minimum soil.moisture identification across all plots",
+        "Check the zone shown matches the lowest-moisture plot's irrigation.zoneId",
+        "Valve details must include both flowLpm and pressureKpa"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "data_reading",
+        "cross_referencing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolvePlotWithMinMoisture()",
+        "successValidator": "assertDriestPlotIrrigationDetailsShown()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing drought detection and irrigation data review.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "ui.selectedPlotId"
+          },
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "viewedValveDetails",
+            "value": true
+          }
+        ],
+        "description": "A plot is selected and valve details viewed"
+      }
+    },
+    {
+      "id": "agri-twin__medium__003",
+      "appId": "agri-twin",
+      "title": "Analyze Yield Forecast with Irrigation Boost Scenario",
+      "difficulty": "medium",
+      "instruction": "Navigate to the yield forecast page. Run a what-if scenario by setting the irrigation boost parameter to 0.5 (50% increase) and the pest pressure parameter to 0.3. Compare the resulting yield baseline against the original baseline and note the difference in total projected yield.",
+      "goal": "Verify the agent can configure what-if parameters and compare yield outcomes.",
+      "preconditions": {
+        "requires": [
+          "yield_initialized"
+        ],
+        "resetGuarantee": "Yield baseline has at least 8 weeks of data"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "yield_scenario",
+        "selectionRule": "set yield.whatIf.irrigationBoost to 0.5 and yield.whatIf.pestPressure to 0.3, then compare modified baseline against original baseline",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The yield forecast page is currently displayed",
+        "yield.whatIf.irrigationBoost is set to 0.5",
+        "yield.whatIf.pestPressure is set to 0.3",
+        "The modified yield baseline values are computed and displayed",
+        "The total yield difference between original and modified baseline is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:agri-twin:view_yield",
+            "reward": 12,
+            "once": true,
+            "label": "Navigated to yield forecast page"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:agri-twin:run_scenario",
+            "reward": 20,
+            "once": true,
+            "label": "Executed what-if scenario"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_parameters",
+            "penalty": -15,
+            "condition": "irrigationBoost is not 0.5 or pestPressure is not 0.3"
+          }
+        ],
+        "doneCondition": "What-if scenario executed with correct parameters and yield comparison visible",
+        "failureCondition": "Wrong parameters or scenario not executed",
+        "maxSteps": 7
+      },
+      "antiCheatNotes": [
+        "Verify both parameters are set to exact specified values",
+        "Check the baseline was actually recalculated with new parameters",
+        "Yield difference must be computed and displayed"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "calculation",
+        "scenario_analysis"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveYieldBaseline()",
+        "successValidator": "assertWhatIfScenarioExecuted()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 0
+      },
+      "notes": "Medium task testing what-if scenario configuration and yield comparison.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "ui.selectedPlotId",
+        "description": "A plot is selected"
+      }
+    },
+    {
+      "id": "agri-twin__medium__004",
+      "appId": "agri-twin",
+      "title": "Assign Resources to Open Task with Earliest Due Date",
+      "difficulty": "medium",
+      "instruction": "On the task dispatch page, find all open tasks (status 'open') and identify the one with the earliest dueAt time. Assign an available crew (capacityHours > usedHours) and an available drone (status 'ready' and batteryPct > 60) to this task.",
+      "goal": "Verify the agent can prioritize tasks by deadline and assign compatible resources.",
+      "preconditions": {
+        "requires": [
+          "dispatch_initialized"
+        ],
+        "resetGuarantee": "At least 2 open tasks with different dueAt times, at least one available crew and one ready drone"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "task_assignment",
+        "selectionRule": "among tasks with status 'open', select the one with the minimum dueAt (earliest deadline), then assign an available crew and ready drone",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The targeted task is the open task with the earliest dueAt",
+        "The task's assigned.crewId is set to a crew where usedHours < capacityHours",
+        "The task's assigned.droneId is set to a drone with status 'ready' and batteryPct > 60",
+        "The task remains in 'open' status after assignment"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr010",
+            "eventName": "apps:agri-twin:view_task_dispatch",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to task dispatch page"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:agri-twin:assign_resources",
+            "reward": 25,
+            "once": true,
+            "label": "Assigned crew and drone to task"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task_targeted",
+            "penalty": -15,
+            "condition": "Resources assigned to a task that was not the earliest-due open task"
+          },
+          {
+            "name": "unavailable_resource",
+            "penalty": -10,
+            "condition": "Assigned crew has no remaining capacity or drone is not ready"
+          }
+        ],
+        "doneCondition": "Earliest-due open task assigned to available crew and ready drone",
+        "failureCondition": "Wrong task or unavailable resources assigned",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify dueAt comparison only among tasks with status 'open'",
+        "Check crew usedHours < capacityHours at time of assignment",
+        "Check drone status is 'ready' AND batteryPct > 60"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "resource_allocation",
+        "state_modification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveEarliestOpenTask()",
+        "successValidator": "assertValidResourceAssignment()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 2
+      },
+      "notes": "Medium task testing deadline-based task prioritization and resource assignment.",
+      "finalCheck": {
+        "type": "field_not_empty",
+        "target": "store",
+        "field": "ui.selectedPlotId",
+        "description": "A plot is selected"
+      }
+    },
+    {
+      "id": "agri-twin__hard__001",
+      "appId": "agri-twin",
+      "title": "Multi-Field Coordination with Pest Outbreak Response",
+      "difficulty": "hard",
+      "instruction": "Identify all active pest alerts (status 'active'). For each active alert, determine which plot it affects and calculate that plot's urgency score (canopy.stress + pest.risk). Rank all affected plots by urgency score descending. For the top 2 most urgent plots, create a '打药' task with priority 'P0', assign the crew with the most remaining capacity (capacityHours - usedHours), and set the dueAt to 12 hours from now. Finally, on the irrigation page, verify that the irrigation zones for these plots are noted and ensure no conflicting irrigation is scheduled within the next 6 hours.",
+      "goal": "Test multi-entity analysis involving pest alerts, plot urgency calculation, task creation with resource optimization, and cross-page conflict checking.",
+      "preconditions": {
+        "requires": [
+          "pest_alerts_initialized",
+          "plots_initialized",
+          "dispatch_initialized",
+          "irrigation_initialized"
+        ],
+        "resetGuarantee": "At least 3 active pest alerts affecting different plots, at least 2 available crews"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "pest_response_coordination",
+        "selectionRule": "find all active pest alerts, map to plots, calculate urgency per plot, rank descending, select top 2, create P0 tasks for each with most-available crew, set due 12h from now, check irrigation conflicts",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All active pest alerts are identified and mapped to their affected plots",
+        "Urgency scores calculated correctly for each affected plot",
+        "Exactly 2 new 'Pesticide Spray' tasks created for the top 2 most urgent plots",
+        "Both new tasks have priority 'P0' and dueAt set to 12 hours from now",
+        "Each task is assigned the crew with the most remaining capacity at creation time",
+        "Irrigation zones for the affected plots are identified and checked for conflicts"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr012",
+            "eventName": "apps:agri-twin:view_pest_radar",
+            "reward": 10,
+            "once": true,
+            "label": "Identified active pest alerts"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:agri-twin:create_task",
+            "reward": 15,
+            "once": false,
+            "label": "Created emergency pesticide task"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:agri-twin:assign_resources",
+            "reward": 10,
+            "once": false,
+            "label": "Assigned optimal crew to task"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:agri-twin:view_irrigation",
+            "reward": 10,
+            "once": true,
+            "label": "Checked irrigation for conflicts"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_urgent_plot",
+            "penalty": -20,
+            "condition": "One of the top 2 urgent plots did not receive a task"
+          },
+          {
+            "name": "suboptimal_crew_assignment",
+            "penalty": -15,
+            "condition": "Crew assigned was not the one with most remaining capacity"
+          },
+          {
+            "name": "wrong_task_parameters",
+            "penalty": -10,
+            "condition": "Task type is not 'Pesticide Spray', priority not P0, or dueAt not 12h"
+          }
+        ],
+        "doneCondition": "Top 2 urgent plots have P0 pesticide tasks with optimal crew, irrigation conflicts checked",
+        "failureCondition": "Missed urgent plots, suboptimal crew, or wrong task parameters",
+        "maxSteps": 18
+      },
+      "antiCheatNotes": [
+        "Only consider alerts with status 'active', not 'ack'",
+        "Urgency = canopy.stress + pest.risk for the affected plot",
+        "Crew capacity = capacityHours - usedHours, must check at creation time",
+        "DueAt must be exactly 12 hours from current time"
+      ],
+      "estimatedSteps": 16,
+      "requiredCapabilities": [
+        "navigation",
+        "data_analysis",
+        "calculation",
+        "batch_operations",
+        "resource_allocation",
+        "cross_referencing",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveActivePestAlertsAndUrgentPlots()",
+        "successValidator": "assertPestResponseCoordinationComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task requiring multi-entity coordination with urgency-based prioritization.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.ui",
+        "field": "selectedTaskId",
+        "operator": "!=",
+        "value": "",
+        "description": "A dispatch task has been selected and acted upon"
+      }
+    },
+    {
+      "id": "agri-twin__hard__002",
+      "appId": "agri-twin",
+      "title": "Yield Optimization with Saved Scenario Comparison",
+      "difficulty": "hard",
+      "instruction": "On the yield forecast page, create two what-if scenarios and save them. Scenario A: irrigationBoost=0.3, nutritionBoost=0.2, pestPressure=0.1. Scenario B: irrigationBoost=-0.2, nutritionBoost=0.4, pestPressure=0.4, plantingDensity=0.2. For each scenario, calculate the total yield across all baseline weeks. Compare the two scenarios and identify which one produces higher total yield. Then create a new farm task with the type 'Fertilizer Application' for the plot with the lowest NDVI value, referencing the winning scenario name in the task note field.",
+      "goal": "Test multi-scenario configuration, yield calculation and comparison, and scenario-informed task creation.",
+      "preconditions": {
+        "requires": [
+          "yield_initialized",
+          "plots_initialized",
+          "dispatch_initialized"
+        ],
+        "resetGuarantee": "Yield baseline has at least 8 weeks, at least 3 plots with varying NDVI values"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "scenario_comparison",
+        "selectionRule": "create scenario A and B with specified parameters, calculate total yield for each, compare totals, identify winner, then create task for plot with minimum NDVI referencing winner name",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Two what-if scenarios created with exact specified parameter values",
+        "Total yield calculated for each scenario across all baseline weeks",
+        "The winning scenario (higher total yield) correctly identified",
+        "A new farm task created with type 'Fertilizer Application'",
+        "The task's plotId matches the plot with the minimum canopy.ndvi",
+        "The task note field contains the name of the winning scenario"
+      ],
+      "rewardSpec": {
+        "terminalReward": 135,
+        "progressRewards": [
+          {
+            "id": "pr016",
+            "eventName": "apps:agri-twin:view_yield",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to yield forecast page"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:agri-twin:run_scenario",
+            "reward": 15,
+            "once": false,
+            "label": "Executed a what-if scenario"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:agri-twin:save_scenario",
+            "reward": 10,
+            "once": false,
+            "label": "Saved a scenario"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:agri-twin:create_task",
+            "reward": 20,
+            "once": true,
+            "label": "Created scenario-informed task"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_scenario_params",
+            "penalty": -15,
+            "condition": "Either scenario has parameters not matching the specification"
+          },
+          {
+            "name": "wrong_winner_identified",
+            "penalty": -15,
+            "condition": "The identified winning scenario does not have the higher total yield"
+          },
+          {
+            "name": "wrong_task_plot",
+            "penalty": -10,
+            "condition": "Task not created for the plot with minimum NDVI"
+          }
+        ],
+        "doneCondition": "Two scenarios created, winner identified, fertilizer task created for lowest NDVI plot with winner reference",
+        "failureCondition": "Wrong parameters, wrong winner, or wrong task plot",
+        "maxSteps": 18
+      },
+      "antiCheatNotes": [
+        "Each scenario must have exact parameter values as specified",
+        "Total yield = sum of all baseline week values for each scenario",
+        "NDVI comparison across all plots' canopy.ndvi",
+        "Task note must explicitly reference the winning scenario's name"
+      ],
+      "estimatedSteps": 16,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "calculation",
+        "comparison",
+        "creation",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveYieldScenariosAndLowestNDVIPlot()",
+        "successValidator": "assertScenarioComparisonAndTaskCreation()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task combining scenario analysis with NDVI-based task creation.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.ui",
+        "field": "selectedTaskId",
+        "operator": "!=",
+        "value": "",
+        "description": "A dispatch task has been selected and acted upon"
+      }
+    },
+    {
+      "id": "agri-twin__hard__003",
+      "appId": "agri-twin",
+      "title": "Full Farm Task Lifecycle with Multi-Resource Scheduling and Conflict Resolution",
+      "difficulty": "hard",
+      "instruction": "Identify all open tasks sorted by priority (P0 first, then P1, then P2). For tasks with the same priority, sort by dueAt ascending. Take the first 3 tasks from this sorted list. For each of these 3 tasks: assign the best available crew (most remaining capacity whose skills include the task type), assign an available drone if the task type includes 'Drone Survey', and assign an available machine if the task type includes '检修'. After all 3 tasks are assigned, change their status from 'open' to 'done'. Then calculate the total hours consumed across all assigned crews and verify no crew's usedHours exceeded their capacityHours. If any crew would be over-capacity, reassign that task to the next best available crew before finalizing.",
+      "goal": "Test complex multi-task scheduling with priority sorting, skill-based resource matching, capacity checking, and overflow resolution.",
+      "preconditions": {
+        "requires": [
+          "dispatch_initialized"
+        ],
+        "resetGuarantee": "At least 5 open tasks across at least 2 priority levels, at least 3 crews with different skill sets, at least 1 ready drone"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "multi_task_lifecycle",
+        "selectionRule": "sort open tasks by priority (P0<P1<P2) then by dueAt ascending, select top 3, assign best-qualified crew per task with capacity check, assign drone/machine if type matches, set status to done, verify no crew over-capacity",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The 3 targeted tasks are the first 3 from the priority-then-deadline sorted list",
+        "Each task assigned a crew whose skills include the task type",
+        "Each assigned crew has usedHours + estimateHours <= capacityHours after assignment",
+        "Drones assigned only to tasks whose type includes 'Drone Survey'",
+        "Machines assigned only to tasks whose type includes '检修'",
+        "All 3 tasks have status changed to 'done'",
+        "No crew exceeded their capacityHours"
+      ],
+      "rewardSpec": {
+        "terminalReward": 145,
+        "progressRewards": [
+          {
+            "id": "pr020",
+            "eventName": "apps:agri-twin:view_task_dispatch",
+            "reward": 10,
+            "once": true,
+            "label": "Analyzed task priority queue"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:agri-twin:assign_resources",
+            "reward": 12,
+            "once": false,
+            "label": "Assigned resources to a task"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:agri-twin:complete_task",
+            "reward": 8,
+            "once": false,
+            "label": "Marked a task as done"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:agri-twin:resolve_conflict",
+            "reward": 15,
+            "once": true,
+            "label": "Resolved capacity overflow by reassignment"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task_selection",
+            "penalty": -15,
+            "condition": "Selected tasks are not the top 3 from the priority-deadline sort"
+          },
+          {
+            "name": "skill_mismatch",
+            "penalty": -15,
+            "condition": "A crew assigned does not have the required skill for the task type"
+          },
+          {
+            "name": "capacity_exceeded",
+            "penalty": -20,
+            "condition": "A crew's usedHours exceeded capacityHours without reassignment"
+          },
+          {
+            "name": "wrong_resource_type",
+            "penalty": -10,
+            "condition": "Drone assigned to non-drone task or machine to non-machine task"
+          }
+        ],
+        "doneCondition": "Top 3 tasks assigned with skill-matched crews, capacity respected, drones/machines correctly matched, all marked done",
+        "failureCondition": "Wrong task selection, skill mismatch, capacity exceeded, or wrong resource types",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Priority order: P0 < P1 < P2 (P0 is highest, comes first)",
+        "Within same priority, sort by dueAt ascending (earliest first)",
+        "Crew skills must include the exact task type string",
+        "Capacity check: usedHours + estimateHours <= capacityHours",
+        "If overflow, reassign to next best available crew (next highest remaining capacity with required skill)"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "resource_allocation",
+        "capacity_planning",
+        "conditional_logic",
+        "batch_operations",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTop3PriorityTasksAndAvailableCrews()",
+        "successValidator": "assertMultiTaskLifecycleComplete()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task covering full task lifecycle with priority scheduling and capacity-constrained resource assignment.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.ui",
+        "field": "selectedTaskId",
+        "operator": "!=",
+        "value": "",
+        "description": "A dispatch task has been selected and acted upon"
+      }
+    }
+  ]
+}

@@ -1,0 +1,2323 @@
+{
+  "appId": "lab-trace",
+  "appName": "Lab Trace",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "lab-trace__easy__001",
+        "appId": "lab-trace",
+        "title": "View Sample at Earliest Stage in Pipeline",
+        "difficulty": "easy",
+        "instruction": "Leave open a sample tied for the earliest stage currently represented in the sample pool.",
+        "goal": "Verify the agent can identify and select the sample at the earliest pipeline stage.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least 5 samples exist across different pipeline stages"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sample",
+          "selectionRule": "accept all reset samples tied for minimum stageIndex and bind selectedSampleId plus selection event to one of them",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected sample is tied for the minimum reset stageIndex",
+          "The sample selection event identifies the same sample",
+          "Its chain timeline is available from the selected sample state"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:lab-trace:select_sample",
+              "reward": 15,
+              "once": true,
+              "label": "Opened an earliest-stage sample"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_sample",
+              "penalty": -10,
+              "condition": "The selected sample is not at the earliest stage"
+            }
+          ],
+          "doneCondition": "A reset-minimum-stage sample is explicitly selected",
+          "failureCondition": "Wrong stage target or no matching selection event",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded sample IDs",
+          "Verify the selected sample has the minimum stageIndex at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEarliestStageSample()",
+          "successValidator": "assertEarliestStageSampleSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing pipeline stage comparison.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Opened an earliest-stage sample",
+            "successSignals": [
+              "apps:lab-trace:select_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedSampleId",
+              "description": "A sample is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "lab-trace__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "lab-trace__easy__002",
+        "appId": "lab-trace",
+        "title": "View Batch with Most Samples",
+        "difficulty": "easy",
+        "instruction": "Leave open a batch tied for the greatest number of samples in the current workspace.",
+        "goal": "Verify the agent can count samples per batch and identify the largest one.",
+        "preconditions": {
+          "requires": [
+            "batches_initialized"
+          ],
+          "resetGuarantee": "At least 2 batches exist with different sample counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch",
+          "selectionRule": "accept all reset batches tied for maximum sampleIds length and bind selectedBatchId plus selection event",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected batch is tied for the maximum reset sampleIds length",
+          "The batch selection event identifies the same batch"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:lab-trace:select_batch",
+              "reward": 15,
+              "once": true,
+              "label": "Opened a largest batch"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_batch",
+              "penalty": -10,
+              "condition": "The selected batch does not have the most samples"
+            }
+          ],
+          "doneCondition": "A reset-maximum-size batch is explicitly selected",
+          "failureCondition": "Wrong batch size target or no matching selection event",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify sample count is computed from actual sampleIds array length",
+          "Do not accept hardcoded batch IDs"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargestBatch()",
+          "successValidator": "assertLargestBatchSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Easy task testing batch size comparison.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Opened a largest batch",
+            "successSignals": [
+              "apps:lab-trace:select_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedBatchId",
+              "description": "A batch is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "lab-trace__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "lab-trace__easy__003",
+        "appId": "lab-trace",
+        "title": "View Pending Review Queue",
+        "difficulty": "easy",
+        "instruction": "Navigate to the review page and set the filter to show only pending reviews (status = '待复核').",
+        "goal": "Verify the agent can navigate to reviews and apply the pending filter.",
+        "preconditions": {
+          "requires": [
+            "review_queue_initialized"
+          ],
+          "resetGuarantee": "At least 2 reviews exist with at least one having status '待复核'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "review_filter",
+          "selectionRule": "set the review filter to 'pending' to show only reviews with status '待复核'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "reviewFilter state is set to 'pending'",
+          "The filtered view shows only reviews with status '待复核'",
+          "No resolved reviews are visible in the filtered list"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:lab-trace:set_review_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Applied pending review filter"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Review queue is filtered to show only pending reviews",
+          "failureCondition": "Filter not applied or wrong filter value used",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the review filter state actually changed to 'pending'",
+          "Check the displayed reviews all have status '待复核'"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingReviewFilter()",
+          "successValidator": "assertPendingReviewFilterApplied()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Easy task testing review queue filtering.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Applied pending review filter",
+            "successSignals": [
+              "apps:lab-trace:set_review_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "reviewFilter",
+          "value": "pending",
+          "description": "Review filter is set to pending"
+        }
+      },
+      {
+        "id": "lab-trace__medium__001",
+        "appId": "lab-trace",
+        "title": "Perform Sample Handoff with Dual Signatures",
+        "difficulty": "medium",
+        "instruction": "Find the sample that is at the '采集' stage (stageIndex = 0). Perform a handoff for this sample with valid dual signatures (two different signer names) and a handoff note.",
+        "goal": "Verify the agent can identify a sample at a specific stage and perform a valid handoff with dual signatures.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least one sample exists at stage '采集' (stageIndex = 0)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sample_handoff",
+          "selectionRule": "select the sample with stageIndex = 0 (at '采集' stage), perform handoff with two different signers",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected sample's stage has advanced from '采集' to '接收'",
+          "The sample's signedBy.from and signedBy.to fields are both non-empty",
+          "The two signers are different names",
+          "A new entry was added to the sample's chain timeline for the '接收' stage",
+          "The handoff note was recorded"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:lab-trace:select_sample",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target sample"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:lab-trace:handoff_sample",
+              "reward": 20,
+              "once": true,
+              "label": "Performed sample handoff"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_signer",
+              "penalty": -15,
+              "condition": "Both signers are the same person"
+            },
+            {
+              "name": "wrong_sample",
+              "penalty": -10,
+              "condition": "The handed-off sample was not at '采集' stage"
+            }
+          ],
+          "doneCondition": "Sample at '采集' stage handed off with dual signatures to '接收'",
+          "failureCondition": "Wrong sample, same signer used, or handoff not completed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the signers are actually two different names",
+          "Check the sample's stageIndex advanced correctly from 0 to 1",
+          "Ensure the chain timeline has a new '接收' entry"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "form_filling",
+          "dual_signature_validation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSampleAtCollectionStage()",
+          "successValidator": "assertHandoffWithDualSignatures()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing handoff with signature validation.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Selected target sample",
+            "successSignals": [
+              "apps:lab-trace:select_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Performed sample handoff",
+            "successSignals": [
+              "apps:lab-trace:handoff_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.stage",
+          "value": "Receive",
+          "description": "Sample advanced to Receive stage after handoff"
+        }
+      },
+      {
+        "id": "lab-trace__medium__002",
+        "appId": "lab-trace",
+        "title": "Resolve Abnormal Review with Re-test Action",
+        "difficulty": "medium",
+        "instruction": "Navigate to the review queue, find a pending review (status = '待复核') that is associated with a sample flagged as '失控' (out-of-control), and resolve it with the '建议重测' action, providing a reviewer name and note.",
+        "goal": "Verify the agent can identify an abnormal review case and resolve it with the correct re-test action.",
+        "preconditions": {
+          "requires": [
+            "review_queue_initialized",
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least one pending review exists for a sample with qcStatus = '失控'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "abnormal_review",
+          "selectionRule": "find a review with status '待复核' whose associated sample has qcStatus '失控', resolve it with action '建议重测'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected review's status changed from '待复核' to '已处理'",
+          "The associated sample's stage changed from '审核' to '制备'",
+          "The sample's reviewStatus changed to '重测'",
+          "The sample's batchId and batchNo were cleared (returned to preparation)",
+          "The reviewer name was recorded on the review",
+          "The action was '建议重测'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:lab-trace:select_review",
+              "reward": 10,
+              "once": true,
+              "label": "Selected abnormal review"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:lab-trace:resolve_review",
+              "reward": 20,
+              "once": true,
+              "label": "Resolved review with re-test action"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_review",
+              "penalty": -15,
+              "condition": "The resolved review was not for a '失控' sample"
+            },
+            {
+              "name": "wrong_action",
+              "penalty": -10,
+              "condition": "The action taken was not '建议重测'"
+            }
+          ],
+          "doneCondition": "Abnormal review for out-of-control sample resolved with re-test, sample returned to preparation",
+          "failureCondition": "Wrong review selected, wrong action taken, or review not resolved",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the review's associated sample has qcStatus = '失控'",
+          "Check the sample's stage correctly reverted to '制备'",
+          "Confirm the batch association was cleared on the sample"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "form_filling",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOutOfControlReview()",
+          "successValidator": "assertReviewResolvedWithRetest()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing abnormal review resolution with re-test.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Selected abnormal review",
+            "successSignals": [
+              "apps:lab-trace:select_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Resolved review with re-test action",
+            "successSignals": [
+              "apps:lab-trace:resolve_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.stage",
+          "value": "Prepare",
+          "description": "Sample returned to Prepare stage after retest"
+        }
+      },
+      {
+        "id": "lab-trace__medium__003",
+        "appId": "lab-trace",
+        "title": "Create Batch for Samples at Distribution Stage",
+        "difficulty": "medium",
+        "instruction": "Find all samples at the '分配' (distribution) stage. Create a new batch containing all of these samples with a valid assay name, instrument, and operator.",
+        "goal": "Verify the agent can identify samples at a specific stage and create a batch containing all of them.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least 2 samples exist at stage '分配'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_creation",
+          "selectionRule": "select all samples with stage = '分配', create a batch containing all of their IDs",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new batch was created in the batches collection",
+          "The batch's sampleIds contains all samples that were at stage '分配'",
+          "The batch has a non-empty assay name, instrument, and operator",
+          "The batch status is '待录入'",
+          "The batch's QC status is '待录入'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:lab-trace:create_batch",
+              "reward": 20,
+              "once": true,
+              "label": "Created batch with distribution samples"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_sample_inclusion",
+              "penalty": -15,
+              "condition": "Not all samples at '分配' stage were included in the batch"
+            },
+            {
+              "name": "missing_batch_fields",
+              "penalty": -10,
+              "condition": "Batch is missing assay, instrument, or operator"
+            }
+          ],
+          "doneCondition": "Batch created with all distribution-stage samples and valid metadata",
+          "failureCondition": "Not all samples included or batch metadata incomplete",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify all samples at stage '分配' are included in the batch's sampleIds",
+          "Check batch has assay, instrument, and operator fields populated",
+          "Ensure the batch status is correctly set to '待录入'"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "form_filling",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAllDistributionStageSamples()",
+          "successValidator": "assertBatchCreatedWithAllSamples()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing batch creation from filtered samples.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Created batch with distribution samples",
+            "successSignals": [
+              "apps:lab-trace:create_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedBatch.status",
+          "value": "Pending Entry",
+          "description": "New batch created with Pending Entry status"
+        }
+      },
+      {
+        "id": "lab-trace__medium__004",
+        "appId": "lab-trace",
+        "title": "Record Batch Test Results with Quality Status",
+        "difficulty": "medium",
+        "instruction": "Navigate to the batch view, select a batch with status '待录入', and record test results with qcStatus, controlStatus, operator name, and result text. Verify that the associated samples transitioned to the '审核' stage.",
+        "goal": "Verify the agent can record batch test results and confirm the downstream sample state transitions.",
+        "preconditions": {
+          "requires": [
+            "batches_initialized"
+          ],
+          "resetGuarantee": "At least one batch exists with status '待录入'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_recording",
+          "selectionRule": "select a batch with status '待录入', record results with qcStatus='正常', valid operator, and result text",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The batch's qcStatus changed from '待录入' to '正常'",
+          "The batch's status changed to '待审核'",
+          "The batch's recordedAt timestamp is populated",
+          "All samples in the batch's sampleIds have their stage set to '审核'",
+          "All samples have their qcStatus set to '正常'",
+          "Each sample has a new '检测' entry in its chain timeline"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr009",
+              "eventName": "apps:lab-trace:select_batch",
+              "reward": 10,
+              "once": true,
+              "label": "Selected batch for recording"
+            },
+            {
+              "id": "pr010",
+              "eventName": "apps:lab-trace:record_batch",
+              "reward": 20,
+              "once": true,
+              "label": "Recorded batch test results"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_batch",
+              "penalty": -10,
+              "condition": "The selected batch was not in '待录入' status"
+            },
+            {
+              "name": "samples_not_advanced",
+              "penalty": -15,
+              "condition": "Associated samples did not transition to '审核' stage"
+            }
+          ],
+          "doneCondition": "Batch recorded with normal QC status, all samples advanced to review",
+          "failureCondition": "Wrong batch, samples not advanced, or recording incomplete",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify all samples in the batch transitioned to '审核' stage",
+          "Check each sample's chain timeline has a '检测' entry",
+          "Confirm the batch's recordedAt timestamp is set"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "state_modification",
+          "chain_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingBatch()",
+          "successValidator": "assertBatchRecordedWithSampleTransitions()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing batch result recording with downstream verification.",
+        "stages": [
+          {
+            "id": "pr009",
+            "label": "Selected batch for recording",
+            "successSignals": [
+              "apps:lab-trace:select_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010",
+            "label": "Recorded batch test results",
+            "successSignals": [
+              "apps:lab-trace:record_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedBatch.qcStatus",
+          "value": "Normal",
+          "description": "Batch recorded with Normal QC status"
+        }
+      },
+      {
+        "id": "lab-trace__hard__001",
+        "appId": "lab-trace",
+        "title": "Full Sample Destruction Lifecycle",
+        "difficulty": "hard",
+        "instruction": "Find a sample at the '存储' (storage) stage. Create a destruction request for it. Then progress the destruction through all four steps (审批, 执行, 见证, 记录), ensuring each step uses a different person's name and no role is repeated. After the destruction is fully recorded, verify the sample's stage is '销毁', the sample is marked as closed, and its chain timeline includes the '销毁' entry.",
+        "goal": "Complete the complete destruction lifecycle from request through all approval/execution/witness/recording steps with role separation validation.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least one sample exists at stage '存储' with destructionStatus not already '已记录'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "destruction_lifecycle",
+          "selectionRule": "select a sample at stage '存储', create destruction request, progress through all 4 steps with 4 different people",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A destruction request was created for the selected sample",
+          "The destruction progressed through all 4 steps: approval, execution, witness, and recording",
+          "Each step used a different person name (no role repetition)",
+          "The applicant and approver are different people",
+          "The executor is different from applicant and approver",
+          "The witness is different from applicant, approver, and executor",
+          "The recorder is different from all previous roles",
+          "The sample's stage is now '销毁'",
+          "The sample's closed flag is true",
+          "The sample's destructionStatus is '已记录'",
+          "The sample's chain timeline includes a '销毁' entry"
+        ],
+        "rewardSpec": {
+          "terminalReward": 135,
+          "progressRewards": [
+            {
+              "id": "pr011",
+              "eventName": "apps:lab-trace:create_destruction",
+              "reward": 15,
+              "once": true,
+              "label": "Created destruction request"
+            },
+            {
+              "id": "pr012",
+              "eventName": "apps:lab-trace:apply_destruction_step",
+              "reward": 12,
+              "once": false,
+              "label": "Advanced destruction step"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "role_repetition",
+              "penalty": -20,
+              "condition": "Any person name was used for more than one destruction step role"
+            },
+            {
+              "name": "incomplete_destruction",
+              "penalty": -20,
+              "condition": "Not all 4 destruction steps were completed"
+            },
+            {
+              "name": "sample_not_closed",
+              "penalty": -15,
+              "condition": "Sample stage is not '销毁' or closed flag is not true"
+            }
+          ],
+          "doneCondition": "Full destruction lifecycle completed with 4 different roles, sample closed",
+          "failureCondition": "Role repetition, incomplete steps, or sample not closed",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify all 4 step person names are unique across all roles",
+          "Check each step was completed in the correct order (approval -> execute -> witness -> record)",
+          "Confirm the sample's final state: stage='销毁', closed=true, destructionStatus='已记录'",
+          "Validate the chain timeline includes the destruction entry"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "role_separation",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveStagedSampleForDestruction()",
+          "successValidator": "assertFullDestructionLifecycleWithRoleSeparation()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing complete destruction lifecycle with role separation.",
+        "stages": [
+          {
+            "id": "pr011",
+            "label": "Created destruction request",
+            "successSignals": [
+              "apps:lab-trace:create_destruction"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Advanced destruction step",
+            "successSignals": [
+              "apps:lab-trace:apply_destruction_step"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "target": "store",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "selectedSample.stage",
+              "value": "Destroy"
+            },
+            {
+              "type": "field_equals",
+              "field": "selectedSample.closed",
+              "value": true
+            }
+          ],
+          "description": "Sample destroyed and closed after full lifecycle"
+        }
+      },
+      {
+        "id": "lab-trace__hard__002",
+        "appId": "lab-trace",
+        "title": "Sample Pipeline Audit Across All Stages",
+        "difficulty": "hard",
+        "instruction": "Audit the entire sample pipeline: for each of the 8 pipeline stages (采集, 接收, 制备, 分配, 检测, 审核, 存储, 销毁), count how many samples are currently at that stage. Create a new sample at the '采集' stage. Then perform a handoff to advance this new sample through 3 consecutive stages (采集 -> 接收 -> 制备 -> 分配) with valid dual signatures at each step. After advancing, verify the sample is at stage '分配' and its chain timeline has entries for all 4 stages it passed through.",
+        "goal": "Complete comprehensive pipeline auditing, sample creation, and multi-stage handoff progression.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "Samples exist across at least 4 different pipeline stages"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "pipeline_audit_and_progression",
+          "selectionRule": "count samples per stage across all 8 stages, create new sample, handoff 3 times to advance from 采集 through 分配",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Sample counts were computed for all 8 pipeline stages",
+          "A new sample was created at stage '采集'",
+          "The new sample was handed off 3 times with valid dual signatures each time",
+          "Each handoff used two different signers (no same-person handoff)",
+          "The sample advanced through: 采集 -> 接收 -> 制备 -> 分配",
+          "The sample's final stage is '分配'",
+          "The sample's chain timeline has entries for 采集, 接收, 制备, and 分配"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:lab-trace:select_sample",
+              "reward": 10,
+              "once": true,
+              "label": "Audited sample pipeline stages"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:lab-trace:create_sample",
+              "reward": 15,
+              "once": true,
+              "label": "Created new sample"
+            },
+            {
+              "id": "pr015",
+              "eventName": "apps:lab-trace:handoff_sample",
+              "reward": 15,
+              "once": false,
+              "label": "Performed sample handoff"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_person_handoff",
+              "penalty": -15,
+              "condition": "Any handoff used the same person for both from and to signer"
+            },
+            {
+              "name": "incomplete_progression",
+              "penalty": -15,
+              "condition": "Sample did not advance through all 3 handoffs to reach '分配'"
+            }
+          ],
+          "doneCondition": "Pipeline audited, new sample created and advanced through 3 handoffs to '分配'",
+          "failureCondition": "Same-person handoff used, incomplete progression, or chain entries missing",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify each handoff has two different signer names",
+          "Check the sample's stageIndex advanced correctly through 0->1->2->3",
+          "Confirm the chain timeline has exactly 4 entries for the stages traversed",
+          "Ensure pipeline stage counts were actually computed (not just viewed)"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "creation",
+          "form_filling",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewSampleForHandoff()",
+          "successValidator": "assertSampleAdvancedThroughThreeHandoffs()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 4
+        },
+        "notes": "Hard task testing pipeline audit with multi-stage handoff progression.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Audited sample pipeline stages",
+            "successSignals": [
+              "apps:lab-trace:select_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Created new sample",
+            "successSignals": [
+              "apps:lab-trace:create_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr015",
+            "label": "Performed sample handoff",
+            "successSignals": [
+              "apps:lab-trace:handoff_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.stage",
+          "value": "Allocate",
+          "description": "Sample advanced to Allocate after 3 handoffs"
+        }
+      },
+      {
+        "id": "lab-trace__hard__003",
+        "appId": "lab-trace",
+        "title": "End-to-End Lab Trace: Create, Test, Review, and Destroy",
+        "difficulty": "hard",
+        "instruction": "Create a new sample at the '采集' stage. Perform handoff to advance it through the pipeline to '检测' (采集->接收->制备->分配->检测). Create a batch containing this sample and any other samples also at '分配'. Record the batch results with qcStatus='正常' and a valid operator. The sample should now be at '审核'. Resolve the review for this sample with '确认有效' to move it to '存储'. Finally, create a destruction request for the sample and complete the first step (审批) with a different person as approver.",
+        "goal": "Complete the complete sample lifecycle from creation through handoff, batch testing, review resolution, and initiation of the destruction process.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least 2 samples exist with at least one at '分配' stage"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "full_sample_lifecycle",
+          "selectionRule": "create new sample, handoff 4 times to reach '检测', batch it with other '分配' samples, record batch as normal, resolve review as valid, create and approve destruction",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new sample was created at stage '采集'",
+          "The sample was handed off 4 times to reach stage '检测'",
+          "Each handoff used two different signers",
+          "A batch was created containing the new sample and other '分配' samples",
+          "The batch was recorded with qcStatus='正常' and a valid operator",
+          "The sample advanced to '审核' stage with reviewStatus='待复核'",
+          "The review was resolved with '确认有效' action",
+          "The sample advanced to '存储' stage with destructionStatus='待申请'",
+          "A destruction request was created for the sample",
+          "The destruction was approved with an approver different from the applicant"
+        ],
+        "rewardSpec": {
+          "terminalReward": 145,
+          "progressRewards": [
+            {
+              "id": "pr016",
+              "eventName": "apps:lab-trace:create_sample",
+              "reward": 15,
+              "once": true,
+              "label": "Created new sample"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:lab-trace:handoff_sample",
+              "reward": 10,
+              "once": false,
+              "label": "Performed sample handoff"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:lab-trace:create_batch",
+              "reward": 10,
+              "once": true,
+              "label": "Created batch with new sample"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:lab-trace:record_batch",
+              "reward": 15,
+              "once": true,
+              "label": "Recorded batch results"
+            },
+            {
+              "id": "pr020",
+              "eventName": "apps:lab-trace:resolve_review",
+              "reward": 15,
+              "once": true,
+              "label": "Resolved review as valid"
+            },
+            {
+              "id": "pr021",
+              "eventName": "apps:lab-trace:create_destruction",
+              "reward": 10,
+              "once": true,
+              "label": "Created destruction request"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:lab-trace:apply_destruction_step",
+              "reward": 10,
+              "once": true,
+              "label": "Approved destruction"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_person_handoff",
+              "penalty": -10,
+              "condition": "Any handoff used the same person for both signers"
+            },
+            {
+              "name": "wrong_review_action",
+              "penalty": -15,
+              "condition": "Review was not resolved with '确认有效'"
+            },
+            {
+              "name": "same_approver_applicant",
+              "penalty": -15,
+              "condition": "Destruction approver is the same as the applicant"
+            }
+          ],
+          "doneCondition": "Full sample lifecycle completed: created, tested, reviewed, stored, and destruction initiated",
+          "failureCondition": "Any lifecycle step fails, same-person handoff, or destruction not approved",
+          "maxSteps": 24
+        },
+        "antiCheatNotes": [
+          "Verify all 4 handoffs used different signers (from != to each time)",
+          "Check the batch includes both the new sample and other '分配' samples",
+          "Confirm the review resolution used '确认有效' (not '建议重测' or '判无效')",
+          "Ensure destruction approver is different from the destruction applicant"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "navigation",
+          "creation",
+          "form_filling",
+          "state_modification",
+          "multi_step_reasoning",
+          "role_separation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewSampleForFullLifecycle()",
+          "successValidator": "assertFullSampleLifecycleCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing complete sample lifecycle from creation through destruction initiation.",
+        "stages": [
+          {
+            "id": "pr016",
+            "label": "Created new sample",
+            "successSignals": [
+              "apps:lab-trace:create_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Performed sample handoff",
+            "successSignals": [
+              "apps:lab-trace:handoff_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Created batch with new sample",
+            "successSignals": [
+              "apps:lab-trace:create_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Recorded batch results",
+            "successSignals": [
+              "apps:lab-trace:record_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020",
+            "label": "Resolved review as valid",
+            "successSignals": [
+              "apps:lab-trace:resolve_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021",
+            "label": "Created destruction request",
+            "successSignals": [
+              "apps:lab-trace:create_destruction"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Approved destruction",
+            "successSignals": [
+              "apps:lab-trace:apply_destruction_step"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.destructionStatus",
+          "value": "Approving",
+          "description": "Destruction request approved after full lifecycle"
+        }
+      },
+      {
+        "id": "lab-trace__easy__004",
+        "appId": "lab-trace",
+        "title": "Select a Storage Stage Sample",
+        "difficulty": "easy",
+        "instruction": "Navigate to the sample pool, apply the Storage filter, and select a sample that is currently at the Storage (存储) stage.",
+        "goal": "Verify the agent can filter samples by stage and select one in storage.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least one sample exists at stage 'Store'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sample",
+          "selectionRule": "filter samples by storage stage and select the first one",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The sample pool filter was set to Storage",
+          "A sample at stage 'Store' was selected",
+          "The selected sample's stage is 'Store'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr023",
+              "eventName": "apps:lab-trace:select_sample",
+              "reward": 20,
+              "once": true,
+              "label": "Selected a storage sample"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A storage-stage sample is selected",
+          "failureCondition": "No storage sample selected",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the selected sample's stage is 'Store' at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveStorageSample()",
+          "successValidator": "assertStorageSampleSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing stage filtering and selection.",
+        "stages": [
+          {
+            "id": "pr023",
+            "label": "Selected a storage sample",
+            "successSignals": [
+              "apps:lab-trace:select_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.stage",
+          "value": "Store",
+          "description": "A storage-stage sample is selected"
+        }
+      },
+      {
+        "id": "lab-trace__easy__005",
+        "appId": "lab-trace",
+        "title": "Create a New Sample",
+        "difficulty": "easy",
+        "instruction": "Navigate to the sample pool, use the Quick Add form to create a new sample by filling in patient name, specimen type, and department, then submit.",
+        "goal": "Verify the agent can create a new sample via the Quick Add form.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "Sample pool is accessible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sample",
+          "selectionRule": "create a new sample with valid patient, specimen type, department",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new sample was added to the samples collection",
+          "The new sample's stage is 'Collection'",
+          "The new sample has non-empty patient and specimenType fields",
+          "The new sample was set as the selected sample"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr024",
+              "eventName": "apps:lab-trace:create_sample",
+              "reward": 20,
+              "once": true,
+              "label": "Created a new sample"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "New sample created at Collection stage",
+          "failureCondition": "Sample not created or missing required fields",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the new sample has stage 'Collection' and non-empty patient/specimenType"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewSampleForm()",
+          "successValidator": "assertNewSampleCreated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing sample creation via form.",
+        "stages": [
+          {
+            "id": "pr024",
+            "label": "Created a new sample",
+            "successSignals": [
+              "apps:lab-trace:create_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.stage",
+          "value": "Collection",
+          "description": "New sample created at Collection stage and selected"
+        }
+      },
+      {
+        "id": "lab-trace__easy__006",
+        "appId": "lab-trace",
+        "title": "View Review Queue and Select a Review",
+        "difficulty": "easy",
+        "instruction": "Navigate to the review page and select any review record from the review queue.",
+        "goal": "Verify the agent can navigate to the review queue and select a review record.",
+        "preconditions": {
+          "requires": [
+            "review_queue_initialized"
+          ],
+          "resetGuarantee": "At least one review record exists in the queue"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "review",
+          "selectionRule": "select any review record from the queue",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The review queue was displayed",
+          "A review record was selected",
+          "The selectedReviewId is non-empty"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr025",
+              "eventName": "apps:lab-trace:select_review",
+              "reward": 20,
+              "once": true,
+              "label": "Selected a review record"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A review record is selected",
+          "failureCondition": "No review selected",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify selectedReviewId is non-empty at runtime"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyReview()",
+          "successValidator": "assertReviewSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing review queue navigation and selection.",
+        "stages": [
+          {
+            "id": "pr025",
+            "label": "Selected a review record",
+            "successSignals": [
+              "apps:lab-trace:select_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedReviewId",
+              "description": "A review record has been selected"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:lab-trace:select_review"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "lab-trace__medium__005",
+        "appId": "lab-trace",
+        "title": "Handoff Sample from Receive to Prepare",
+        "difficulty": "medium",
+        "instruction": "Find a sample at the 'Receive' (接收) stage. Fill in the dual-signature handoff form with two different signers and submit to advance the sample to the 'Prepare' (制备) stage.",
+        "goal": "Verify the agent can perform a dual-signature handoff from Receive to Prepare.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least one sample exists at stage 'Receive'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sample_handoff",
+          "selectionRule": "select a sample at stage 'Receive', perform handoff with two different signers to advance to 'Prepare'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A sample at 'Receive' stage was selected",
+          "Dual-signature handoff was performed with two different signers",
+          "The sample's stage advanced from 'Receive' to 'Prepare'",
+          "The sample's chain timeline has a new 'Prepare' entry"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr026",
+              "eventName": "apps:lab-trace:select_sample",
+              "reward": 10,
+              "once": true,
+              "label": "Selected target sample"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:lab-trace:handoff_sample",
+              "reward": 20,
+              "once": true,
+              "label": "Performed handoff to Prepare"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_signer",
+              "penalty": -15,
+              "condition": "Both signers are the same person"
+            }
+          ],
+          "doneCondition": "Sample at Receive handed off to Prepare with dual signatures",
+          "failureCondition": "Wrong sample, same signer, or handoff not completed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the signers are two different names",
+          "Check the sample's stage advanced from Receive to Prepare"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "dual_signature_validation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSampleAtReceiveStage()",
+          "successValidator": "assertHandoffReceiveToPrepare()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing handoff from Receive to Prepare.",
+        "stages": [
+          {
+            "id": "pr026",
+            "label": "Selected target sample",
+            "successSignals": [
+              "apps:lab-trace:select_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Performed handoff to Prepare",
+            "successSignals": [
+              "apps:lab-trace:handoff_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "target": "store",
+              "field": "selectedSample.stage",
+              "value": "Prepare",
+              "description": "Sample advanced to Prepare stage after handoff"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "lab-trace__medium__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "lab-trace__medium__006",
+        "appId": "lab-trace",
+        "title": "Handoff Sample from Prepare to Allocate",
+        "difficulty": "medium",
+        "instruction": "Advance one sample that began at Prepare into Allocate with two different, non-empty handoff signers.",
+        "goal": "Verify the agent can perform a dual-signature handoff from Prepare to Allocate.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least one sample exists at stage 'Prepare'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sample_handoff",
+          "selectionRule": "accept any reset Prepare sample and bind selection, one exact handoff, signer state, stage delta, and chain append to its ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected sample began at Prepare in the reset state",
+          "Exactly one handoff advances that same sample from Prepare to Allocate",
+          "Its two final signer names are non-empty and different",
+          "Exactly one Allocate chain entry is appended and no other sample stage changes"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr028",
+              "eventName": "apps:lab-trace:select_sample",
+              "reward": 10,
+              "once": true,
+              "label": "Selected a Prepare sample"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:lab-trace:handoff_sample",
+              "reward": 20,
+              "once": true,
+              "label": "Advanced it to Allocate"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_signer",
+              "penalty": -15,
+              "condition": "Both signers are the same person"
+            }
+          ],
+          "doneCondition": "One reset Prepare sample alone advances once to Allocate under distinct signatures",
+          "failureCondition": "Wrong initial sample, wrong stage transition, invalid signers, extra handoff, or another sample changes stage",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the signers are two different names",
+          "Check the sample's stage advanced from Prepare to Allocate"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "dual_signature_validation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveSampleAtPrepareStage()",
+          "successValidator": "assertHandoffPrepareToAllocate()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing handoff from Prepare to Allocate.",
+        "stages": [
+          {
+            "id": "pr028",
+            "label": "Selected a Prepare sample",
+            "successSignals": [
+              "apps:lab-trace:select_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Advanced it to Allocate",
+            "successSignals": [
+              "apps:lab-trace:handoff_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedSampleId",
+              "description": "The handed-off sample remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "lab-trace__medium__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "lab-trace__medium__007",
+        "appId": "lab-trace",
+        "title": "Record Batch as Out of Control",
+        "difficulty": "medium",
+        "instruction": "Navigate to the batch view, select a batch with status 'Pending Entry', and record the test results with qcStatus set to 'Out of Control', including an operator name.",
+        "goal": "Verify the agent can record batch results as out of control, which triggers a review entry.",
+        "preconditions": {
+          "requires": [
+            "batches_initialized"
+          ],
+          "resetGuarantee": "At least one batch exists with status 'Pending Entry'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_recording",
+          "selectionRule": "select a batch with status 'Pending Entry', record results with qcStatus='Out of Control' and a valid operator",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A batch with 'Pending Entry' status was selected",
+          "The batch was recorded with qcStatus 'Out of Control'",
+          "An operator name was provided",
+          "The batch's status changed to 'Abnormal'",
+          "Associated samples have qcStatus 'Out of Control'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr030",
+              "eventName": "apps:lab-trace:select_batch",
+              "reward": 10,
+              "once": true,
+              "label": "Selected batch for recording"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:lab-trace:record_batch",
+              "reward": 20,
+              "once": true,
+              "label": "Recorded batch as Out of Control"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Batch recorded as Out of Control with valid operator",
+          "failureCondition": "Wrong batch, missing operator, or not recorded",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the batch's qcStatus is 'Out of Control'",
+          "Check an operator name was recorded"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingEntryBatch()",
+          "successValidator": "assertBatchRecordedAsOutOfControl()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing batch recording as out of control.",
+        "stages": [
+          {
+            "id": "pr030",
+            "label": "Selected batch for recording",
+            "successSignals": [
+              "apps:lab-trace:select_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Recorded batch as Out of Control",
+            "successSignals": [
+              "apps:lab-trace:record_batch"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedBatch.qcStatus",
+          "value": "Out of Control",
+          "description": "Batch recorded with Out of Control QC status"
+        }
+      },
+      {
+        "id": "lab-trace__medium__008",
+        "appId": "lab-trace",
+        "title": "Resolve Review with Confirm Valid",
+        "difficulty": "medium",
+        "instruction": "Navigate to the review page, select a pending review, and resolve it with the 'Confirm Valid' action, providing a reviewer name.",
+        "goal": "Verify the agent can resolve a review as valid, which moves the associated sample to the Storage stage.",
+        "preconditions": {
+          "requires": [
+            "review_queue_initialized"
+          ],
+          "resetGuarantee": "At least one pending review exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "review_resolution",
+          "selectionRule": "select a pending review, resolve it with action 'Confirm Valid' and a reviewer name",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A pending review was selected",
+          "The review was resolved with 'Confirm Valid' action",
+          "A reviewer name was provided",
+          "The associated sample's stage changed to 'Store'",
+          "The review's status changed to 'Processed'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr032",
+              "eventName": "apps:lab-trace:select_review",
+              "reward": 10,
+              "once": true,
+              "label": "Selected pending review"
+            },
+            {
+              "id": "pr033",
+              "eventName": "apps:lab-trace:resolve_review",
+              "reward": 20,
+              "once": true,
+              "label": "Resolved review as Confirm Valid"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Pending review resolved as Confirm Valid, sample advanced to Store",
+          "failureCondition": "Wrong review, wrong action, or not resolved",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the review was resolved with 'Confirm Valid'",
+          "Check the sample's stage is 'Store'"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePendingReview()",
+          "successValidator": "assertReviewResolvedAsConfirmValid()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing review resolution with Confirm Valid.",
+        "stages": [
+          {
+            "id": "pr032",
+            "label": "Selected pending review",
+            "successSignals": [
+              "apps:lab-trace:select_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr033",
+            "label": "Resolved review as Confirm Valid",
+            "successSignals": [
+              "apps:lab-trace:resolve_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.stage",
+          "value": "Store",
+          "description": "Sample advanced to Store after review confirmed valid"
+        }
+      },
+      {
+        "id": "lab-trace__hard__004",
+        "appId": "lab-trace",
+        "title": "Create Destruction Request and Complete Approval",
+        "difficulty": "hard",
+        "instruction": "Find a sample at the 'Store' (存储) stage. Navigate to the destruction page, create a destruction request for the sample with an applicant name and reason. Then complete the approval step with an approver name that is different from the applicant.",
+        "goal": "Verify the agent can create a destruction request and complete the approval step with role separation.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "At least one sample exists at stage 'Store' without an active destruction request"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "destruction_approval",
+          "selectionRule": "select a sample at stage 'Store', create destruction request, complete approval with a different person",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A sample at 'Store' stage was selected",
+          "A destruction request was created with applicant and reason",
+          "The approval step was completed with an approver different from the applicant",
+          "The sample's destructionStatus changed to 'Approving'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr034",
+              "eventName": "apps:lab-trace:create_destruction",
+              "reward": 15,
+              "once": true,
+              "label": "Created destruction request"
+            },
+            {
+              "id": "pr035",
+              "eventName": "apps:lab-trace:apply_destruction_step",
+              "reward": 15,
+              "once": true,
+              "label": "Completed approval step"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_person_approval",
+              "penalty": -20,
+              "condition": "Approver is the same person as applicant"
+            }
+          ],
+          "doneCondition": "Destruction request created and approved with role separation",
+          "failureCondition": "Same person used, request not created, or approval not completed",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the approver is different from the applicant",
+          "Check destructionStatus is 'Approving'"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "role_separation",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveStagedSampleForDestruction()",
+          "successValidator": "assertDestructionApprovedWithRoleSeparation()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing destruction request creation and approval.",
+        "stages": [
+          {
+            "id": "pr034",
+            "label": "Created destruction request",
+            "successSignals": [
+              "apps:lab-trace:create_destruction"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr035",
+            "label": "Completed approval step",
+            "successSignals": [
+              "apps:lab-trace:apply_destruction_step"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.destructionStatus",
+          "value": "Approving",
+          "description": "Destruction request created and approval completed"
+        }
+      },
+      {
+        "id": "lab-trace__hard__005",
+        "appId": "lab-trace",
+        "title": "Complete Destruction Through Execution and Witness",
+        "difficulty": "hard",
+        "instruction": "Find a destruction request that is in the 'Approving' status. Complete the execution step with an executor name, then complete the witness step with a witness name. Ensure all role names are different from each other and from the applicant and approver.",
+        "goal": "Verify the agent can progress a destruction request through execution and witness steps with role separation.",
+        "preconditions": {
+          "requires": [
+            "destructions_initialized"
+          ],
+          "resetGuarantee": "At least one destruction request exists at 'Approving' status"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "destruction_progression",
+          "selectionRule": "select a destruction request at 'Approving' status, complete execute and witness steps with unique names",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A destruction request at 'Approving' status was selected",
+          "The execution step was completed with a unique executor name",
+          "The witness step was completed with a unique witness name",
+          "The sample's destructionStatus changed to 'Witnessing'",
+          "No role name was repeated across applicant, approver, executor, and witness"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr036",
+              "eventName": "apps:lab-trace:apply_destruction_step",
+              "reward": 15,
+              "once": false,
+              "label": "Completed execution step"
+            },
+            {
+              "id": "pr037",
+              "eventName": "apps:lab-trace:apply_destruction_step",
+              "reward": 15,
+              "once": false,
+              "label": "Completed witness step"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "role_repetition",
+              "penalty": -20,
+              "condition": "Any person name was used for more than one destruction step role"
+            }
+          ],
+          "doneCondition": "Execution and witness steps completed with role separation",
+          "failureCondition": "Role repetition or steps not completed",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify executor and witness are unique and different from applicant/approver",
+          "Check destructionStatus is 'Witnessing'"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "role_separation",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveApprovingDestruction()",
+          "successValidator": "assertDestructionExecutedAndWitnessed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing destruction execution and witness steps.",
+        "stages": [
+          {
+            "id": "pr036",
+            "label": "Completed execution step",
+            "successSignals": [
+              "apps:lab-trace:apply_destruction_step"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr037",
+            "label": "Completed witness step",
+            "successSignals": [
+              "apps:lab-trace:apply_destruction_step"
+            ],
+            "eventMinCount": 2,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.destructionStatus",
+          "value": "Witnessing",
+          "description": "Destruction progressed through execution and witness"
+        }
+      },
+      {
+        "id": "lab-trace__hard__006",
+        "appId": "lab-trace",
+        "title": "Create Sample and Advance to Test via Multi-Stage Handoffs",
+        "difficulty": "hard",
+        "instruction": "Create a new sample at the 'Collection' stage. Then perform 4 consecutive dual-signature handoffs to advance the sample through the pipeline: Collection -> Receive -> Prepare -> Allocate -> Test. Use two different signers at each handoff step.",
+        "goal": "Verify the agent can create a sample and advance it through 4 handoffs to reach the Test stage.",
+        "preconditions": {
+          "requires": [
+            "samples_initialized"
+          ],
+          "resetGuarantee": "Sample pool is accessible for creation"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_stage_progression",
+          "selectionRule": "create new sample, handoff 4 times to advance from Collection through Test",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new sample was created at stage 'Collection'",
+          "The sample was handed off 4 times with valid dual signatures each time",
+          "Each handoff used two different signers",
+          "The sample advanced through: Collection -> Receive -> Prepare -> Allocate -> Test",
+          "The sample's final stage is 'Test'",
+          "The sample's chain timeline has entries for all 5 stages"
+        ],
+        "rewardSpec": {
+          "terminalReward": 120,
+          "progressRewards": [
+            {
+              "id": "pr038",
+              "eventName": "apps:lab-trace:create_sample",
+              "reward": 15,
+              "once": true,
+              "label": "Created new sample"
+            },
+            {
+              "id": "pr039",
+              "eventName": "apps:lab-trace:handoff_sample",
+              "reward": 15,
+              "once": false,
+              "label": "Performed sample handoff"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "same_person_handoff",
+              "penalty": -15,
+              "condition": "Any handoff used the same person for both signers"
+            },
+            {
+              "name": "incomplete_progression",
+              "penalty": -15,
+              "condition": "Sample did not advance through all 4 handoffs to reach Test"
+            }
+          ],
+          "doneCondition": "New sample created and advanced through 4 handoffs to Test",
+          "failureCondition": "Same-person handoff, incomplete progression, or chain entries missing",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify each handoff has two different signer names",
+          "Check the sample's stage advanced correctly through 0->1->2->3->4",
+          "Confirm the chain timeline has 5 entries"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "creation",
+          "form_filling",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewSampleForMultiHandoff()",
+          "successValidator": "assertSampleAdvancedThroughFourHandoffs()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing sample creation and multi-stage handoff progression to Test.",
+        "stages": [
+          {
+            "id": "pr038",
+            "label": "Created new sample",
+            "successSignals": [
+              "apps:lab-trace:create_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr039",
+            "label": "Performed sample handoff",
+            "successSignals": [
+              "apps:lab-trace:handoff_sample"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "selectedSample.stage",
+          "value": "Test",
+          "description": "Sample advanced to Test stage after 4 handoffs"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "lab-trace-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:lab-trace:select_sample",
+          "description": "Selected target sample"
+        },
+        {
+          "name": "apps:lab-trace:select_batch",
+          "description": "Selected batch for recording"
+        },
+        {
+          "name": "apps:lab-trace:set_review_filter",
+          "description": "Applied pending review filter"
+        },
+        {
+          "name": "apps:lab-trace:handoff_sample",
+          "description": "Performed sample handoff"
+        },
+        {
+          "name": "apps:lab-trace:select_review",
+          "description": "Selected abnormal review"
+        },
+        {
+          "name": "apps:lab-trace:resolve_review",
+          "description": "Resolved review as valid"
+        },
+        {
+          "name": "apps:lab-trace:create_batch",
+          "description": "Created batch with new sample"
+        },
+        {
+          "name": "apps:lab-trace:record_batch",
+          "description": "Recorded batch results"
+        },
+        {
+          "name": "apps:lab-trace:create_destruction",
+          "description": "Created destruction request"
+        },
+        {
+          "name": "apps:lab-trace:apply_destruction_step",
+          "description": "Approved destruction"
+        },
+        {
+          "name": "apps:lab-trace:view_samples",
+          "description": "Audited sample pipeline stages"
+        },
+        {
+          "name": "apps:lab-trace:create_sample",
+          "description": "Created new sample"
+        }
+      ]
+    }
+  }
+}

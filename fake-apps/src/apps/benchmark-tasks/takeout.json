@@ -1,0 +1,1203 @@
+{
+  "appId": "takeout",
+  "appName": "Takeout",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "takeout__easy__001",
+      "appId": "takeout",
+      "title": "Browse Restaurant List",
+      "difficulty": "easy",
+      "instruction": "Open the takeout app and scroll through the restaurant list to find the restaurant with the highest rating. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can browse the restaurant list and identify the highest-rated restaurant.",
+      "preconditions": {
+        "requires": [
+          "restaurants_initialized"
+        ],
+        "resetGuarantee": "At least 10 restaurants with varying ratings exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "restaurant",
+        "selectionRule": "select the restaurant with the maximum rating value across all available restaurants",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Restaurant list is displayed",
+        "Agent correctly identifies and navigates to the restaurant with the highest rating",
+        "The selected restaurant's rating equals the maximum rating in the dataset",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:takeout:navigate_to_restaurants",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to restaurant list"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:takeout:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:takeout:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Agent is viewing the details of the highest-rated restaurant and result verified in detail view and list view",
+        "failureCondition": "Agent selects a restaurant that does not have the maximum rating",
+        "maxSteps": 12
+      },
+      "antiCheatNotes": [
+        "Do not accept hardcoded restaurant names or IDs",
+        "Verify the selected restaurant's rating is actually the maximum"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "browsing",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveHighestRatedRestaurant()",
+        "successValidator": "assertSelectedRestaurantHasMaxRating()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Easy task for basic restaurant browsing and rating comparison.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.takeout.sort",
+        "expected": "rating",
+        "description": "Sort is set to rating"
+      }
+    },
+    {
+      "id": "takeout__easy__002",
+      "appId": "takeout",
+      "title": "View Restaurant Menu",
+      "difficulty": "easy",
+      "instruction": "Select the nearest restaurant from your current location and view its menu. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can filter by proximity and access a restaurant menu.",
+      "preconditions": {
+        "requires": [
+          "restaurants_initialized",
+          "location_available"
+        ],
+        "resetGuarantee": "User location and restaurant distances are available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "restaurant",
+        "selectionRule": "select the restaurant with the minimum distance from current location",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Agent navigated to the nearest restaurant",
+        "Menu items are visible and loaded",
+        "The restaurant distance is the minimum across all restaurants",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:takeout:sort_by_distance",
+            "reward": 10,
+            "once": true,
+            "label": "Sorted restaurants by distance"
+          },
+          {
+            "id": "pr003",
+            "eventName": "apps:takeout:open_nearest_restaurant",
+            "reward": 10,
+            "once": true,
+            "label": "Opened nearest restaurant"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:takeout:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:takeout:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_restaurant",
+            "penalty": -10,
+            "condition": "Selected restaurant is not the nearest one"
+          }
+        ],
+        "doneCondition": "Menu of the nearest restaurant is displayed and result verified in detail view and list view",
+        "failureCondition": "Agent opens a restaurant that is not the closest",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify distance sorting was actually applied",
+        "Check the opened restaurant matches the minimum distance"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "sorting"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveNearestRestaurant()",
+        "successValidator": "assertNearestRestaurantMenuDisplayed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Easy task for distance-based filtering.",
+      "finalCheck": {
+        "type": "field_contains",
+        "target": "store.takeout.merchantMenus",
+        "expected": "store.takeout.selectedMerchantId",
+        "description": "Menu is loaded for selected merchant"
+      }
+    },
+    {
+      "id": "takeout__easy__003",
+      "appId": "takeout",
+      "title": "Search for a Restaurant",
+      "difficulty": "easy",
+      "instruction": "Use the search function to find a restaurant whose name contains the most common cuisine type across all restaurants. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can search restaurants using a dynamically determined keyword.",
+      "preconditions": {
+        "requires": [
+          "restaurants_initialized"
+        ],
+        "resetGuarantee": "Restaurant data includes cuisine type information"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "search_keyword",
+        "selectionRule": "count cuisine types across all restaurants and use the most frequent cuisine type as the search keyword, then select the first matching restaurant",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "searchQuery is set to the most common cuisine type",
+        "Search results contain at least one restaurant matching the cuisine type",
+        "Agent navigates to a restaurant from the search results",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:takeout:perform_restaurant_search",
+            "reward": 15,
+            "once": true,
+            "label": "Performed restaurant search"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:takeout:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:takeout:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Agent successfully searches and views a restaurant from results and result verified in detail view and list view",
+        "failureCondition": "Search yields no results or agent does not view a result",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Verify the search keyword is actually the most common cuisine type",
+        "Do not accept a hardcoded search term"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "search",
+        "navigation",
+        "data_analysis"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostCommonCuisineType()",
+        "successValidator": "assertSearchAndNavigationSuccess()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 12
+      },
+      "notes": "Easy task testing search with dynamic keyword selection.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "homeViewCount",
+        "operator": ">",
+        "value": 0,
+        "description": "A search was performed"
+      }
+    },
+    {
+      "id": "takeout__medium__001",
+      "appId": "takeout",
+      "title": "Order from Restaurant with Cart Management",
+      "difficulty": "medium",
+      "instruction": "Find the restaurant with the highest rating, add the cheapest menu item and the most expensive menu item from that restaurant to your cart, then increase the quantity of the cheaper item to 3. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Test restaurant selection, menu browsing, cart addition, and quantity modification.",
+      "preconditions": {
+        "requires": [
+          "restaurants_initialized"
+        ],
+        "resetGuarantee": "Each restaurant has at least 5 menu items with varying prices"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "menu_items",
+        "selectionRule": "select the highest-rated restaurant, then from its menu find the item with minimum price and the item with maximum price",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Selected restaurant has the highest rating among all restaurants",
+        "Cart contains the cheapest menu item with quantity 3",
+        "Cart contains the most expensive menu item with quantity 1",
+        "Cart total matches expected calculation: (cheapest_price * 3) + expensive_price",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr005",
+            "eventName": "apps:takeout:find_highest_rated_restaurant",
+            "reward": 10,
+            "once": true,
+            "label": "Found highest rated restaurant"
+          },
+          {
+            "id": "pr006",
+            "eventName": "apps:takeout:add_menu_items_to_cart",
+            "reward": 15,
+            "once": true,
+            "label": "Added menu items to cart"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:takeout:modify_cart_quantity",
+            "reward": 15,
+            "once": true,
+            "label": "Modified cart quantity"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:takeout:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:takeout:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:takeout:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_restaurant_selected",
+            "penalty": -15,
+            "condition": "Restaurant selected is not the highest rated"
+          },
+          {
+            "name": "wrong_items_in_cart",
+            "penalty": -15,
+            "condition": "Cart does not contain the correct cheapest and most expensive items"
+          }
+        ],
+        "doneCondition": "Cart contains the cheapest item (qty 3) and most expensive item (qty 1) from the highest-rated restaurant and changes verified in detail view, overview, and history log",
+        "failureCondition": "Cart state is incorrect or wrong restaurant was selected",
+        "maxSteps": 19
+      },
+      "antiCheatNotes": [
+        "Verify the restaurant selection is based on actual maximum rating",
+        "Check cart quantities match the exact requirements",
+        "Ensure both items come from the same restaurant"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "cart_management",
+        "menu_browsing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveTopRestaurantMinMaxMenuItems()",
+        "successValidator": "assertCartStateWithQuantities()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Medium task combining restaurant selection and cart operations.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.takeout.sort",
+        "expected": "rating",
+        "description": "Sort is set to rating"
+      }
+    },
+    {
+      "id": "takeout__medium__002",
+      "appId": "takeout",
+      "title": "Place Order with Coupon and Delivery Options",
+      "difficulty": "medium",
+      "instruction": "Select a restaurant, add items to cart worth at least the minimum threshold of the best available coupon, apply that coupon, choose a delivery time slot, and place the order. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Test order placement with coupon optimization and delivery time selection.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "restaurants_initialized",
+          "delivery_address_exists",
+          "coupons_available"
+        ],
+        "resetGuarantee": "At least one valid coupon exists, user has a saved delivery address"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "order_config",
+        "selectionRule": "select the available coupon with the highest absolute discount value, then build a cart whose subtotal meets or exceeds that coupon's threshold, choose the earliest available delivery time slot",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new order exists with status 'pending' or 'confirmed'",
+        "Order has a coupon applied with discount matching the best coupon's value",
+        "Order subtotal meets the coupon's minimum threshold",
+        "Order has a delivery time slot selected",
+        "Order has a delivery address set",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 80,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:takeout:select_restaurant_and_items",
+            "reward": 10,
+            "once": true,
+            "label": "Selected restaurant and items"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:takeout:apply_coupon",
+            "reward": 15,
+            "once": true,
+            "label": "Applied coupon"
+          },
+          {
+            "id": "pr010",
+            "eventName": "apps:takeout:select_delivery_time",
+            "reward": 10,
+            "once": true,
+            "label": "Selected delivery time"
+          },
+          {
+            "id": "pr011",
+            "eventName": "apps:takeout:place_order",
+            "reward": 20,
+            "once": true,
+            "label": "Placed order"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:takeout:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:takeout:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:takeout:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "suboptimal_coupon",
+            "penalty": -10,
+            "condition": "Applied coupon does not have the highest discount value among available options"
+          },
+          {
+            "name": "below_threshold",
+            "penalty": -15,
+            "condition": "Cart subtotal is below the coupon's minimum threshold"
+          }
+        ],
+        "doneCondition": "Order placed with best coupon applied and delivery time selected and changes verified in detail view, overview, and history log",
+        "failureCondition": "Order fails or coupon is invalid or no delivery time chosen",
+        "maxSteps": 19
+      },
+      "antiCheatNotes": [
+        "Verify coupon selection optimality across all available coupons",
+        "Check that cart total meets the coupon threshold",
+        "Ensure delivery time is actually selected"
+      ],
+      "estimatedSteps": 15,
+      "requiredCapabilities": [
+        "navigation",
+        "cart_management",
+        "coupon_management",
+        "order_creation",
+        "delivery_selection",
+        "optimization"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBestCouponAndBuildCart()",
+        "successValidator": "assertOrderWithCouponAndDelivery()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Medium task for complete order placement with optimization.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.takeout.sort",
+        "expected": "rating",
+        "description": "Sort is set to rating"
+      }
+    },
+    {
+      "id": "takeout__medium__003",
+      "appId": "takeout",
+      "title": "Track Order and Confirm Receipt",
+      "difficulty": "medium",
+      "instruction": "Find your most recent order in the order history, track its status, and if the order status shows it has been delivered, confirm receipt. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Test order tracking and receipt confirmation based on status conditions.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "orders_exist"
+        ],
+        "resetGuarantee": "At least one order exists with status 'delivered' or 'out_for_delivery'"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "order",
+        "selectionRule": "select the most recent order by createdAt timestamp that has a status of 'delivered' or 'out_for_delivery'",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Agent navigated to the most recent deliverable order",
+        "Order status is correctly read and displayed",
+        "If order status is 'delivered', receipt has been confirmed",
+        "Order status transitions to 'completed' after confirmation",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr012",
+            "eventName": "apps:takeout:navigate_to_order_history",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to order history"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:takeout:track_order_status",
+            "reward": 15,
+            "once": true,
+            "label": "Tracked order status"
+          },
+          {
+            "id": "pr014",
+            "eventName": "apps:takeout:confirm_receipt",
+            "reward": 15,
+            "once": true,
+            "label": "Confirmed receipt"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:takeout:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:takeout:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:takeout:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_order_tracked",
+            "penalty": -10,
+            "condition": "Tracked order is not the most recent deliverable one"
+          }
+        ],
+        "doneCondition": "Most recent deliverable order has been confirmed as received and changes verified in detail view, overview, and history log",
+        "failureCondition": "No deliverable order found or receipt confirmation fails",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Verify the order selected is truly the most recent deliverable one",
+        "Check order status transition is correct",
+        "Do not confirm receipt for orders not yet delivered"
+      ],
+      "estimatedSteps": 10,
+      "requiredCapabilities": [
+        "navigation",
+        "order_history",
+        "status_tracking",
+        "conditional_action"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostRecentDeliverableOrder()",
+        "successValidator": "assertOrderReceiptConfirmed()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task for order status tracking with conditional receipt confirmation.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.takeout.sort",
+        "expected": "rating",
+        "description": "Sort is set to rating"
+      }
+    },
+    {
+      "id": "takeout__medium__004",
+      "appId": "takeout",
+      "title": "Rate Restaurant After Order Completion",
+      "difficulty": "medium",
+      "instruction": "Find your most recently completed order, identify the restaurant it was from, and submit a rating of 5 stars with a positive comment for that restaurant. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Test order history navigation, restaurant identification, and rating submission.",
+      "preconditions": {
+        "requires": [
+          "user_logged_in",
+          "at_least_one_completed_order"
+        ],
+        "resetGuarantee": "At least one order with status 'completed' exists and has not yet been rated"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "restaurant_rating",
+        "selectionRule": "find the most recent completed order, identify its source restaurant, submit a rating for that restaurant",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The rated restaurant matches the restaurant from the most recent completed order",
+        "Rating submitted is exactly 5 stars",
+        "A comment was included with the rating",
+        "Rating is stored and visible in the restaurant's review list",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr015",
+            "eventName": "apps:takeout:find_latest_completed_order",
+            "reward": 10,
+            "once": true,
+            "label": "Found latest completed order"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:takeout:identify_restaurant",
+            "reward": 10,
+            "once": true,
+            "label": "Identified restaurant from order"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:takeout:submit_rating",
+            "reward": 20,
+            "once": true,
+            "label": "Submitted restaurant rating"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:takeout:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:takeout:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:takeout:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_restaurant_rated",
+            "penalty": -15,
+            "condition": "Rating was submitted for a restaurant not matching the latest completed order"
+          },
+          {
+            "name": "rating_not_5_stars",
+            "penalty": -10,
+            "condition": "Submitted rating is not 5 stars as instructed"
+          }
+        ],
+        "doneCondition": "5-star rating with comment submitted for the restaurant from the most recent completed order and changes verified in detail view, overview, and history log",
+        "failureCondition": "No completed order found or rating submission fails",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Verify the rated restaurant matches the correct order's restaurant",
+        "Check rating value and comment presence",
+        "Ensure rating was not already submitted before this task"
+      ],
+      "estimatedSteps": 12,
+      "requiredCapabilities": [
+        "navigation",
+        "order_history",
+        "rating_submission",
+        "form_filling",
+        "temporal_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLatestCompletedOrderRestaurant()",
+        "successValidator": "assertRatingSubmittedCorrectly()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task for post-order rating workflow.",
+      "finalCheck": {
+        "type": "field_equals",
+        "target": "store.takeout.sort",
+        "expected": "rating",
+        "description": "Sort is set to rating"
+      }
+    },
+    {
+      "id": "takeout__hard__001",
+      "appId": "takeout",
+      "title": "Multi-Restaurant Comparison and Optimal Order Placement",
+      "difficulty": "hard",
+      "instruction": "Search for restaurants offering a specific cuisine type (the one with the most restaurants). Among those restaurants, compare their ratings, average delivery time, and delivery fee. Select the restaurant that offers the best value: highest rating among those with the lowest delivery fee. From that restaurant, order the top 3 best-selling menu items, apply the best available coupon, choose the earliest delivery slot, and place the order. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Test complex multi-criteria restaurant comparison, menu selection, coupon optimization, and complete order placement.",
+      "preconditions": {
+        "requires": [
+          "restaurants_initialized",
+          "user_logged_in",
+          "delivery_address_exists",
+          "coupons_available"
+        ],
+        "resetGuarantee": "Multiple restaurants share the most common cuisine type, at least one valid coupon exists"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "restaurant_and_order",
+        "selectionRule": "find the cuisine type with the most restaurants, filter to those restaurants, group by delivery fee to find the minimum fee group, then select the highest-rated restaurant within that group. From its menu, select the top 3 items by sales count. Apply the coupon with maximum discount for the resulting cart total.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Selected restaurant's cuisine type is the most common one across all restaurants",
+        "Selected restaurant has the lowest delivery fee among restaurants of that cuisine type",
+        "Among lowest-fee restaurants, selected one has the highest rating",
+        "Cart contains exactly the top 3 best-selling items from that restaurant",
+        "Best available coupon is applied",
+        "Order is placed with earliest delivery time slot",
+        "Order total correctly accounts for item prices, delivery fee, coupon discount",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr018",
+            "eventName": "apps:takeout:identify_common_cuisine",
+            "reward": 10,
+            "once": true,
+            "label": "Identified most common cuisine type"
+          },
+          {
+            "id": "pr019",
+            "eventName": "apps:takeout:filter_and_compare_restaurants",
+            "reward": 20,
+            "once": true,
+            "label": "Filtered and compared restaurants"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:takeout:select_optimal_restaurant",
+            "reward": 15,
+            "once": true,
+            "label": "Selected optimal restaurant"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:takeout:add_top3_items",
+            "reward": 15,
+            "once": true,
+            "label": "Added top 3 best-selling items"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:takeout:apply_best_coupon",
+            "reward": 15,
+            "once": true,
+            "label": "Applied best coupon"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:takeout:select_earliest_delivery",
+            "reward": 10,
+            "once": true,
+            "label": "Selected earliest delivery slot"
+          },
+          {
+            "id": "pr024",
+            "eventName": "apps:takeout:place_optimized_order",
+            "reward": 20,
+            "once": true,
+            "label": "Placed optimized order"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:takeout:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:takeout:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "suboptimal_restaurant",
+            "penalty": -25,
+            "condition": "Selected restaurant does not meet the optimal criteria (lowest fee + highest rating)"
+          },
+          {
+            "name": "wrong_items",
+            "penalty": -15,
+            "condition": "Cart does not contain the actual top 3 best-selling items"
+          },
+          {
+            "name": "suboptimal_coupon",
+            "penalty": -15,
+            "condition": "Applied coupon is not the best available for the cart total"
+          }
+        ],
+        "doneCondition": "Order placed with optimally selected restaurant, top 3 items, best coupon, and earliest delivery and final state verified on overview page and history log",
+        "failureCondition": "Restaurant selection criteria not met, or order placement fails",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify cuisine type frequency analysis is correct",
+        "Check restaurant comparison uses both delivery fee (primary) and rating (secondary)",
+        "Validate top 3 items are actually the best-selling ones",
+        "Confirm coupon optimality for the final cart total"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "search",
+        "filtering",
+        "multi_criteria_comparison",
+        "cart_management",
+        "coupon_management",
+        "order_creation",
+        "delivery_selection",
+        "optimization",
+        "data_analysis"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOptimalRestaurantByFeeAndRating()",
+        "successValidator": "assertMultiCriteriaOrderPlacement()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 15
+      },
+      "notes": "Hard task requiring multi-dimensional analysis and optimization.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "checkoutViewCount",
+        "operator": ">",
+        "value": 0,
+        "description": "An order was placed"
+      }
+    },
+    {
+      "id": "takeout__hard__002",
+      "appId": "takeout",
+      "title": "Scheduled Recurring Order with Budget Constraint",
+      "difficulty": "hard",
+      "instruction": "Find a restaurant within a 3km delivery radius that has a rating of at least 4.5. From that restaurant, build a cart of items whose total does not exceed a specific budget (the minimum budget that still allows ordering at least 3 different items from the menu). Apply any available coupon to further reduce the total. Place the order with a scheduled delivery time for the next available dinner slot (after 18:00). After placing, verify the order appears in your order history with the correct scheduled time. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Test constrained optimization (budget + distance + rating), scheduled delivery, and order verification.",
+      "preconditions": {
+        "requires": [
+          "restaurants_initialized",
+          "user_logged_in",
+          "delivery_address_exists"
+        ],
+        "resetGuarantee": "At least one restaurant within 3km with rating >= 4.5 exists, with at least 5 menu items"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "budget_constrained_order",
+        "selectionRule": "filter restaurants by distance <= 3km and rating >= 4.5, select the one with the highest rating. From its menu, find the minimum budget that allows at least 3 distinct items by selecting the 3 cheapest items. Apply the best coupon that still works with this budget.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Selected restaurant is within 3km and has rating >= 4.5",
+        "Selected restaurant has the highest rating among qualifying restaurants",
+        "Cart contains at least 3 different items",
+        "Cart subtotal (before coupon) is the minimum possible for 3 items",
+        "A coupon was applied if one is available and applicable",
+        "Order is placed with a delivery time after 18:00",
+        "Order appears in history with correct scheduled delivery time",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 140,
+        "progressRewards": [
+          {
+            "id": "pr025",
+            "eventName": "apps:takeout:filter_by_distance_and_rating",
+            "reward": 15,
+            "once": true,
+            "label": "Filtered restaurants by distance and rating"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:takeout:select_best_qualifying_restaurant",
+            "reward": 15,
+            "once": true,
+            "label": "Selected best qualifying restaurant"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:takeout:build_min_budget_cart",
+            "reward": 20,
+            "once": true,
+            "label": "Built minimum budget cart with 3 items"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:takeout:apply_coupon_within_budget",
+            "reward": 15,
+            "once": true,
+            "label": "Applied coupon within budget"
+          },
+          {
+            "id": "pr029",
+            "eventName": "apps:takeout:schedule_dinner_delivery",
+            "reward": 15,
+            "once": true,
+            "label": "Scheduled dinner delivery"
+          },
+          {
+            "id": "pr030",
+            "eventName": "apps:takeout:place_and_verify_order",
+            "reward": 20,
+            "once": true,
+            "label": "Placed and verified order"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:takeout:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:takeout:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "exceeds_budget",
+            "penalty": -20,
+            "condition": "Cart total before coupon exceeds the minimum possible for 3 items"
+          },
+          {
+            "name": "restaurant_not_qualifying",
+            "penalty": -20,
+            "condition": "Selected restaurant does not meet distance or rating criteria"
+          },
+          {
+            "name": "wrong_delivery_time",
+            "penalty": -10,
+            "condition": "Scheduled delivery time is not after 18:00"
+          }
+        ],
+        "doneCondition": "Budget-constrained order placed with qualifying restaurant, 3 cheapest items, coupon applied, and dinner delivery scheduled and final state verified on overview page and history log",
+        "failureCondition": "No qualifying restaurant found, budget exceeded, or delivery time is wrong",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Verify restaurant meets both distance and rating constraints",
+        "Check cart total is the absolute minimum for 3 items from that menu",
+        "Confirm delivery time is scheduled for after 18:00",
+        "Validate order appears in history with correct details"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "filtering",
+        "comparison",
+        "budget_optimization",
+        "cart_management",
+        "coupon_management",
+        "scheduling",
+        "order_creation",
+        "verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveBudgetOptimizedRestaurantOrder()",
+        "successValidator": "assertBudgetConstrainedOrderPlacement()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 12
+      },
+      "notes": "Hard task with budget constraints and scheduling requirements.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "checkoutViewCount",
+        "operator": ">",
+        "value": 0,
+        "description": "An order was placed"
+      }
+    },
+    {
+      "id": "takeout__hard__003",
+      "appId": "takeout",
+      "title": "Full Order Lifecycle with Modification and Dispute",
+      "difficulty": "hard",
+      "instruction": "Place an order from the restaurant with the most menu items, selecting the 2 cheapest items. After placing, modify the order by adding the most expensive item from the same restaurant (before preparation starts). Track the order through its status changes. When the order shows as delivered, confirm receipt but then initiate a complaint citing that the most expensive item was missing. Upload the complaint, select 'missing item' as the reason, and submit. Verify the complaint status shows as 'under review' in the complaint tracking page. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Test complete order lifecycle including order modification, status tracking, receipt confirmation, complaint filing with specific reason, and complaint status verification.",
+      "preconditions": {
+        "requires": [
+          "restaurants_initialized",
+          "user_logged_in",
+          "delivery_address_exists"
+        ],
+        "resetGuarantee": "Restaurant data varies in menu size, order modification is allowed before preparation, complaint system is functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "order_and_complaint",
+        "selectionRule": "find the restaurant with the maximum number of menu items, order the 2 cheapest items, then add the most expensive item as a modification. File a complaint for the missing expensive item.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Initial order contains the 2 cheapest items from the restaurant with the most menu items",
+        "Order was successfully modified to include the most expensive item",
+        "Order status progressed through the expected stages (pending -> preparing -> out_for_delivery -> delivered)",
+        "Receipt was confirmed after delivery",
+        "Complaint was filed with reason 'missing item'",
+        "Complaint references the most expensive item that was added via modification",
+        "Complaint status is 'under_review'",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr031",
+            "eventName": "apps:takeout:find_largest_menu_restaurant",
+            "reward": 10,
+            "once": true,
+            "label": "Found restaurant with most menu items"
+          },
+          {
+            "id": "pr032",
+            "eventName": "apps:takeout:place_initial_order",
+            "reward": 15,
+            "once": true,
+            "label": "Placed initial order with 2 cheapest items"
+          },
+          {
+            "id": "pr033",
+            "eventName": "apps:takeout:modify_order_add_expensive_item",
+            "reward": 20,
+            "once": true,
+            "label": "Modified order to add most expensive item"
+          },
+          {
+            "id": "pr034",
+            "eventName": "apps:takeout:track_order_progress",
+            "reward": 10,
+            "once": true,
+            "label": "Tracked order through status changes"
+          },
+          {
+            "id": "pr035",
+            "eventName": "apps:takeout:confirm_receipt",
+            "reward": 10,
+            "once": true,
+            "label": "Confirmed receipt"
+          },
+          {
+            "id": "pr036",
+            "eventName": "apps:takeout:file_complaint",
+            "reward": 20,
+            "once": true,
+            "label": "Filed missing item complaint"
+          },
+          {
+            "id": "pr037",
+            "eventName": "apps:takeout:verify_complaint_status",
+            "reward": 15,
+            "once": true,
+            "label": "Verified complaint is under review"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:takeout:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:takeout:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_restaurant",
+            "penalty": -15,
+            "condition": "Restaurant does not have the maximum menu item count"
+          },
+          {
+            "name": "modification_failed",
+            "penalty": -20,
+            "condition": "Order modification to add expensive item was not completed"
+          },
+          {
+            "name": "complaint_not_filed",
+            "penalty": -20,
+            "condition": "Complaint was not filed or reason is incorrect"
+          }
+        ],
+        "doneCondition": "Order lifecycle completed with modification, complaint filed for missing item, and complaint status verified as under review and final state verified on overview page and history log",
+        "failureCondition": "Order modification fails, complaint is not filed, or complaint status is not under review",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Verify the selected restaurant truly has the most menu items",
+        "Check order modification actually added the most expensive item",
+        "Confirm complaint reason is specifically 'missing item'",
+        "Validate complaint references the correct item"
+      ],
+      "estimatedSteps": 24,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "order_creation",
+        "order_modification",
+        "status_tracking",
+        "receipt_confirmation",
+        "complaint_filing",
+        "form_filling",
+        "verification"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLargestMenuRestaurantAndOrderFlow()",
+        "successValidator": "assertFullOrderLifecycleWithComplaint()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 10
+      },
+      "notes": "Hard task covering full order lifecycle with modification and complaint.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "checkoutViewCount",
+        "operator": ">",
+        "value": 0,
+        "description": "An order was placed"
+      }
+    }
+  ]
+}

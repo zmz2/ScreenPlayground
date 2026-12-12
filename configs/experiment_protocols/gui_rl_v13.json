@@ -1,0 +1,240 @@
+{
+  "protocol_id": "fakeapps-gui-rl-v13",
+  "description": "Shared GUI tools and normalized coordinates.",
+  "status": "frozen",
+  "corpus": {
+    "apps": 42,
+    "tasks": 840,
+    "train_split": "configs/benchmark_splits/qwen3vl4b/v13_train.json",
+    "train_tasks_per_app": 15,
+    "train_task_count": 630,
+    "test_split": "configs/benchmark_splits/qwen3vl4b/v13_test.json",
+    "test_tasks_per_app": 5,
+    "test_task_count": 210,
+    "action_eval_split": "configs/benchmark_splits/qwen3vl4b/action_profile_v1.json"
+  },
+  "observation": {
+    "schema": "gui-agent-observation-v1",
+    "viewport": {
+      "width": 1280,
+      "height": 940,
+      "device_scale_factor": 1
+    },
+    "policy_context": "stateless_previous_and_current_observation",
+    "images_per_request": 2,
+    "image_order": [
+      "previous_screenshot",
+      "current_screenshot"
+    ],
+    "initial_step_policy": "duplicate_initial_frame_as_previous",
+    "image_format": "png",
+    "capture_method": "Playwright page.screenshot({type: png, fullPage: false}) with no document-offset clip; the frozen viewport is captured exactly once at its current scroll position",
+    "visual_readiness": {
+      "scope": "root frame and every model-facing policy-step screenshot",
+      "timeout_ms": 12000,
+      "minimum_png_bytes": 8000,
+      "dom_requirements": [
+        "document is no longer loading",
+        "the APP root has nonzero rendered area",
+        "the APP root contains visible elements",
+        "the APP root contains meaningful text, an interactive element, or visible media"
+      ],
+      "root_stability_samples": 2,
+      "root_minimum_stable_ms": 300,
+      "step_policy": "capture the exact current 1280x940 viewport without a clip, accept the first DOM-ready nonblank frame, and retry only while the frame is unrendered or suspiciously small",
+      "failure_disposition": "technical_failure",
+      "diagnostics": [
+        "attempt_count",
+        "elapsed_ms",
+        "png_byte_count",
+        "png_width_and_height",
+        "DOM_render_summary"
+      ]
+    },
+    "includes": [
+      "task_instruction",
+      "previous_screenshot",
+      "current_screenshot",
+      "viewport_and_scroll",
+      "full_action_history",
+      "compact_memory",
+      "execution_state_and_semantic_effect_feedback"
+    ],
+    "invariants": [
+      "identical_prompt_template_for_local_and_hosted_models",
+      "identical_observation_for_benchmark_and_online_rl",
+      "no_reward_or_finalCheck_data_in_model_observation",
+      "evaluator_runtime_state_is_excluded_from_APP_state_snapshots",
+      "screenshots_must_pass_the_frozen_visual_readiness_gate_or_trajectory_is_technical_failure",
+      "every_model_facing_png_must_match_the_frozen_1280x940_viewport_even_after_scroll"
+    ]
+  },
+  "action": {
+    "schema": "gui-agent-action-v2",
+    "transport": "tools",
+    "tool_schema_source": "tmp_GUI_Agent/src/agentAdapters/guiActionTools.mjs",
+    "tool_choice": "required",
+    "local_vllm_tool_call_parser": "hermes",
+    "local_vllm_auto_tool_choice": true,
+    "local_vllm_schema_backend": "xgrammar",
+    "unsupported_schema_keywords_excluded": [
+      "uniqueItems"
+    ],
+    "parallel_tool_calls": false,
+    "tool_call_count": 1,
+    "schema_constrained_decoding": true,
+    "provider_arguments_coordinate_shape": "two_integer_array_[x,y]",
+    "canonical_mapping": "provider tool arguments are deterministically mapped to the existing gui-agent-action-v2 envelope before validation and execution",
+    "types": [
+      "click",
+      "input",
+      "scroll",
+      "press",
+      "wait",
+      "finish",
+      "drag"
+    ],
+    "envelope_required": true,
+    "semantic_repairs_allowed": false,
+    "action_repair_retries": 1,
+    "model_coordinate_space": "normalized_1000_per_axis",
+    "execution_coordinate_space": "viewport_pixels_after_deterministic_adapter_mapping",
+    "invalid_schema_disposition": "model_protocol_failure",
+    "execution_failure_disposition": "model_task_failure",
+    "rules": [
+      "model point coordinates are integer values from 0 through 1000 on each axis",
+      "model coordinates are deterministically mapped to the fixed viewport before canonical validation and execution",
+      "one schema retry reuses the identical observation and never executes the rejected action",
+      "provider point start and end arguments are exact two-integer arrays and are removed during deterministic transport decoding",
+      "coordinate arrays remain invalid in the canonical gui-agent-action-v2 envelope after provider transport decoding",
+      "input without coordinates requires explicit target=focused",
+      "drag coordinate aliases are rejected",
+      "finish status is exactly success or failed",
+      "unsupported keys modifiers buttons and modes are rejected"
+    ]
+  },
+  "environment": {
+    "reset_seed_contract": [
+      "seed is injected before page navigation",
+      "all createSessionRng streams derive from seed and stable stream index",
+      "task parameter generation derives from seed and template id",
+      "model sampling receives the paired integer seed when provider supports it",
+      "provider seed support is recorded"
+    ],
+    "evaluation_reset_seeds": [
+      0
+    ],
+    "training_reset_seeds": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "max_steps_source": "task.rewardSpec.maxSteps",
+    "fallback_max_steps": 12,
+    "hard_max_steps": 40,
+    "success_source": "fake-apps/src/shared/evaluation/finalCheckEvaluator.mjs",
+    "success_transport": "browser bridge evaluateFinalCheck returns the exact evaluation object used by finishRollout",
+    "runner_side_final_check_reconstruction": "forbidden",
+    "terminal_reward_requires_finalCheck": true,
+    "evaluator_error_disposition": "technical_failure",
+    "evaluator_disagreement_disposition": "technical_failure",
+    "pinia_store_resolution": "explicit openenv.storeKey or condition-level store only",
+    "technical_failures_are_never_relabelled_as_task_failures": true,
+    "diagnostic_pinia_snapshot": "APP Pinia stores only; evaluator-owned rl-state is excluded before cloning to prevent recursive self-capture",
+    "diagnostic_snapshot_exclusion_does_not_change_state_digest": true,
+    "model_protocol_failure_finalization": "When a model-protocol failure occurs after browser root and rollout initialization, the evaluator must issue a failed finish and run the same browser finalCheck before and after finish. If that finalization cannot complete, the attempt is a technical failure eligible only for recovery.",
+    "technical_recovery_csv_contract": "Intermediate recovery CSVs may contain technical rows with unavailable final-check or initial-state fields. Final merged benchmark CSVs must contain zero technical rows and therefore complete final-check and initial-state evidence for every unit."
+  },
+  "reward": {
+    "sparse": "terminal reward if and only if shared finalCheck passes",
+    "dense": "canonical once-only progressRewards from semantically instrumented APP events plus the same terminal reward",
+    "forbidden_sources": [
+      "valid_action_bonus",
+      "generic_dom_change_bonus",
+      "generic_state_change_bonus",
+      "input_bonus",
+      "navigation_bonus",
+      "synthetic_context_stage_reward",
+      "duplicate_stage_reward",
+      "runner_fallback_reward",
+      "judge_reward"
+    ],
+    "stages": "ordered diagnostic and dense-potential milestones only; never added to runtime reward and never required by finalCheck success",
+    "dense_failure_terminal_reward": 0,
+    "reward_normalization": "per-task configured maximum for reporting; raw canonical rewards retained"
+  },
+  "evaluation_policy": {
+    "temperature": 0,
+    "top_p": 1,
+    "max_output_tokens": 512,
+    "max_context_tokens": 12000,
+    "keep_recent_turns": 6,
+    "thinking": false,
+    "task_seed_pairing": true,
+    "benchmark_unit": "task_id x reset_seed",
+    "technical_failure_denominator_policy": "excluded and reported separately",
+    "model_protocol_failures_in_denominator": true
+  },
+  "transport_retries": {
+    "standard_transport_max_retries": 2,
+    "provider_rate_limit_statuses": [
+      429,
+      503
+    ],
+    "provider_rate_limit_max_retries": 10,
+    "provider_rate_limit_backoff_ms": "exponential 5000 to 60000",
+    "rate_limit_retry_accounting": "every retry and backoff is retained in events and summarized as time overhead; only successful responses carrying usage enter token-cost accounting",
+    "retry_same_task_seed": true,
+    "retryable": [
+      "connection_reset",
+      "connection_refused",
+      "dns_temporary_failure",
+      "provider_429",
+      "provider_503",
+      "request_timeout",
+      "browser_launch_failure"
+    ],
+    "never_retry": [
+      "invalid_json",
+      "invalid_action_schema",
+      "missing_coordinates",
+      "unsupported_action",
+      "finalCheck_failed",
+      "max_steps_reached",
+      "stuck"
+    ],
+    "all_attempts_retained": true
+  },
+  "statistics": {
+    "primary_metric": "finalCheck_success_rate",
+    "paired_unit": "task_id x reset_seed",
+    "size_comparison": [
+      "paired_success_difference",
+      "paired_bootstrap_95_percent_CI",
+      "McNemar_exact_test",
+      "Holm_correction_for_multiple_model_pairs"
+    ],
+    "dense_sparse_comparison": [
+      "paired_success_difference",
+      "paired_bootstrap_95_percent_CI",
+      "McNemar_exact_test",
+      "mean_canonical_reward_difference",
+      "technical_failure_rate_difference"
+    ],
+    "macro_slices": [
+      "APP",
+      "difficulty",
+      "horizon",
+      "action_opportunity"
+    ],
+    "micro_slices": [
+      "all_valid_task_seed_units"
+    ],
+    "minimum_claim_gate": {
+      "dense_beats_sparse": "success_difference_gt_0_and_95_percent_CI_lower_gt_0_and_corrected_p_lt_0_05",
+      "larger_model_better": "report_effect_and_CI; do_not_require_or_presume_monotonicity",
+      "exploratory_label_when_gate_fails": true
+    }
+  }
+}

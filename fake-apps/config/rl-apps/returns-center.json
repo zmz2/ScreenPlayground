@@ -1,0 +1,2654 @@
+{
+  "appId": "returns-center",
+  "appName": "ReturnsCenter",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "returns-center__easy__001",
+        "appId": "returns-center",
+        "title": "View Return Order List",
+        "difficulty": "easy",
+        "instruction": "Navigate to the returns center and view the list of all return/refund orders. Identify how many returns are currently in progress.",
+        "goal": "Verify the agent can navigate to the returns center and read the return order list.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "return_orders_exist"
+          ],
+          "resetGuarantee": "At least 3 return orders with varying statuses exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "return_status",
+          "selectionRule": "count return orders by status and report the status with the maximum count",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Agent is on the return order list page",
+          "Agent correctly identifies the most common return status",
+          "The reported count matches the actual number of returns in that status"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:returns-center:navigate_to_returns",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to returns center"
+            },
+            {
+              "id": "pr002",
+              "eventName": "apps:returns-center:count_by_status",
+              "reward": 15,
+              "once": true,
+              "label": "Counted returns by status"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Agent correctly reports the most common return status and its count",
+          "failureCondition": "Agent cannot find the returns page or reports an incorrect count",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the agent actually counted, not used a hardcoded number",
+          "The most common status varies per reset"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCommonReturnStatus()",
+          "successValidator": "assertReturnStatusCount()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task for basic returns center navigation and status reading.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Navigated to returns center",
+            "successSignals": [
+              "apps:returns-center:navigate_to_returns"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002",
+            "label": "Counted returns by status",
+            "successSignals": [
+              "apps:returns-center:count_by_status"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "target": "store",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "field": "sessionActive",
+                  "operator": "==",
+                  "value": true
+                },
+                {
+                  "type": "field_comparison",
+                  "field": "returns.length",
+                  "operator": ">",
+                  "value": 0
+                }
+              ],
+              "description": "Returns center session is active and return list is loaded"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:returns-center:count_by_status"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "returns-center__easy__002",
+        "appId": "returns-center",
+        "title": "Open the Most Recent Return",
+        "difficulty": "easy",
+        "instruction": "Leave open a return tied for the most recent application time, with its status, amount, next step, and tracking details visible.",
+        "goal": "Resolve and inspect the newest current return.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_return_request"
+          ],
+          "resetGuarantee": "At least one return request with progress tracking data exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "return_request",
+          "selectionRule": "accept all reset returns tied for maximum parsed appliedAt and bind explicit detail selection to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected return is tied for maximum reset appliedAt",
+          "A matching selection/detail event occurs during the rollout"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:returns-center:select_apply",
+              "reward": 45,
+              "once": true,
+              "label": "Opened a most-recent return"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_return_selected",
+              "penalty": -10,
+              "condition": "Selected return is not the most recent one"
+            }
+          ],
+          "doneCondition": "A reset-most-recent return is explicitly selected",
+          "failureCondition": "Wrong return or missing matching detail selection",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the selected return is the most recent by createdAt",
+          "Check progress details are actually displayed"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "temporal_reasoning",
+          "detail_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostRecentReturnRequest()",
+          "successValidator": "assertReturnProgressViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task for finding and viewing latest return progress.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Opened a most-recent return",
+            "successSignals": [
+              "apps:returns-center:select_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedApplyId",
+              "description": "A return detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "returns-center__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "returns-center__easy__003",
+        "appId": "returns-center",
+        "title": "Approve the Oldest Pending Review",
+        "difficulty": "easy",
+        "instruction": "Approve a pending-review return tied for the earliest application time and leave it awaiting buyer shipment.",
+        "goal": "Advance the oldest real review item into the shipping workflow.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_completed_order"
+          ],
+          "resetGuarantee": "At least one completed order that has not yet been returned"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "oldest_pending_review",
+          "selectionRule": "accept earliest-applied PENDING_REVIEW ties and bind select plus approve transition to one ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is tied for minimum reset appliedAt among PENDING_REVIEW returns",
+          "The same return changes to 'BUYER_SHIPPING'",
+          "Selection precedes approval"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr005",
+              "eventName": "apps:returns-center:select_apply",
+              "reward": 20,
+              "once": true,
+              "label": "Selected the oldest pending review"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:returns-center:review_apply",
+              "reward": 50,
+              "once": true,
+              "label": "Approved it for buyer shipping"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_reason",
+              "penalty": -10,
+              "condition": "Selected reason is not the first alphabetically"
+            }
+          ],
+          "doneCondition": "An oldest pending-review return is selected and approved into buyer shipping",
+          "failureCondition": "Wrong target, reject action, wrong final status, or event order mismatch",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the order selected is the most recent completed one",
+          "Check the reason selection is based on alphabetical sorting",
+          "Do not accept hardcoded reason values"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "reason_selection",
+          "temporal_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstAlphabeticalReturnReason()",
+          "successValidator": "assertReturnReasonSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task for return reason selection with alphabetical ordering.",
+        "stages": [
+          {
+            "id": "pr005",
+            "label": "Selected the oldest pending review",
+            "successSignals": [
+              "apps:returns-center:select_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Approved it for buyer shipping",
+            "successSignals": [
+              "apps:returns-center:review_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedApplyId",
+              "description": "The reviewed return remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "returns-center__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "returns-center__medium__001",
+        "appId": "returns-center",
+        "title": "Complete the Most Urgent Pending-Receipt Return",
+        "difficulty": "medium",
+        "instruction": "Among returns awaiting warehouse receipt, complete the one tied for the shortest remaining SLA by confirming its receipt and processing its refund to completion.",
+        "goal": "Finish the most urgent real pending-receipt workflow through refund completion.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_eligible_order_for_return"
+          ],
+          "resetGuarantee": "Multiple return methods available with different processing times, pickup slots available in next 3 days"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "minimum_sla_pending_receipt",
+          "selectionRule": "accept any reset pending-receipt return tied for minimum slaHoursLeft, then require same-ID receipt confirmation followed by refund",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected return was initially in 'PENDING_RECEIPT' and tied for the shortest remaining SLA",
+          "Receipt confirmation occurs for that return",
+          "Refund processing occurs afterward for the same return",
+          "The same return finishes with status 'COMPLETED'"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:returns-center:select_apply",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the target return"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:returns-center:confirm_receipt",
+              "reward": 20,
+              "once": true,
+              "label": "Confirmed warehouse receipt"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:returns-center:process_refund",
+              "reward": 20,
+              "once": true,
+              "label": "Processed the same return refund"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_return",
+              "penalty": -15,
+              "condition": "The processed return is not tied for shortest SLA among reset pending-receipt returns"
+            },
+            {
+              "name": "wrong_sequence",
+              "penalty": -15,
+              "condition": "Refund is not processed after receipt confirmation for the same return"
+            }
+          ],
+          "doneCondition": "A minimum-SLA pending-receipt return is confirmed and then refunded to completion",
+          "failureCondition": "Wrong return, missing receipt confirmation, missing refund, or wrong final status",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify the selected method truly has the minimum processing time",
+          "Check pickup slot is the earliest among all available within 3 days",
+          "Confirm return request is actually submitted"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "method_optimization",
+          "scheduling",
+          "temporal_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFastestMethodAndEarliestPickup()",
+          "successValidator": "assertReturnWithOptimalPickup()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task for return application with method optimization and scheduling.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Opened the target return",
+            "successSignals": [
+              "apps:returns-center:select_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Confirmed warehouse receipt",
+            "successSignals": [
+              "apps:returns-center:confirm_receipt"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Processed the same return refund",
+            "successSignals": [
+              "apps:returns-center:process_refund"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "selectedApplyId",
+              "description": "A return application has been selected for return request with pickup"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "returns-center__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "returns-center__medium__002",
+        "appId": "returns-center",
+        "title": "Reject the Largest Pending Review with the First Policy Reason",
+        "difficulty": "medium",
+        "instruction": "Among pending-review returns, reject one tied for the highest refund amount using the reason 'Buyer did not ship as agreed'.",
+        "goal": "Complete an exact amount-derived rejection with a stable policy reason.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_return_awaiting_evidence"
+          ],
+          "resetGuarantee": "At least one return request has status 'awaiting_evidence', photo upload is functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_refund_pending_review_rejection",
+          "selectionRule": "accept maximum-refund PENDING_REVIEW ties and bind the exact rejection reason and status transition to one ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is tied for maximum reset refundAmount among PENDING_REVIEW returns",
+          "The same return changes to 'REJECTED'",
+          "Its rejectReason is exactly 'Buyer did not ship as agreed'",
+          "Selection precedes rejection"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:returns-center:select_apply",
+              "reward": 20,
+              "once": true,
+              "label": "Selected the largest pending review"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:returns-center:review_apply",
+              "reward": 55,
+              "once": true,
+              "label": "Rejected it with the requested reason"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_return",
+              "penalty": -10,
+              "condition": "Selected return is not in 'awaiting_evidence' status"
+            },
+            {
+              "name": "insufficient_photos",
+              "penalty": -10,
+              "condition": "Less than 2 photos uploaded"
+            },
+            {
+              "name": "wrong_category",
+              "penalty": -10,
+              "condition": "Evidence category does not have the most sub-categories"
+            }
+          ],
+          "doneCondition": "A maximum-refund pending-review return is rejected with the exact requested reason",
+          "failureCondition": "Wrong target, approve action, wrong reason/status, or event order mismatch",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the return status is actually 'awaiting_evidence'",
+          "Check at least 2 photos are uploaded",
+          "Confirm the category selection is based on sub-category count"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "status_filtering",
+          "category_analysis",
+          "photo_upload",
+          "evidence_submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReturnAwaitingEvidence()",
+          "successValidator": "assertEvidenceUploaded()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task for evidence upload with category analysis.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Selected the largest pending review",
+            "successSignals": [
+              "apps:returns-center:select_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Rejected it with the requested reason",
+            "successSignals": [
+              "apps:returns-center:review_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedApplyId",
+              "description": "The rejected return remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "returns-center__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "returns-center__medium__003",
+        "appId": "returns-center",
+        "title": "Modify Return Application",
+        "difficulty": "medium",
+        "instruction": "Find your return request that is still in 'pending_review' status (not yet processed). Modify the return reason to a different reason from the available options, and add a supplementary note explaining the change. Submit the modification.",
+        "goal": "Complete return application modification while still in review stage.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_return_in_pending_review"
+          ],
+          "resetGuarantee": "At least one return request with status 'pending_review' that can be modified"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "return_modification",
+          "selectionRule": "find the pending_review return with the earliest createdAt timestamp (oldest pending review), select a different reason than the current one - choose the reason that appears last alphabetically among the options excluding the current reason",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Selected return is in 'pending_review' status",
+          "Among pending review returns, selected one is the oldest by createdAt",
+          "Return reason was changed to a different option",
+          "The new reason is the last alphabetically among available options (excluding original)",
+          "A supplementary note was added explaining the change",
+          "Modification was submitted successfully"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr015",
+              "eventName": "apps:returns-center:find_oldest_pending_return",
+              "reward": 10,
+              "once": true,
+              "label": "Found oldest pending review return"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:returns-center:modify_return_reason",
+              "reward": 15,
+              "once": true,
+              "label": "Modified return reason"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:returns-center:add_supplementary_note",
+              "reward": 10,
+              "once": true,
+              "label": "Added supplementary note"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:returns-center:submit_modification",
+              "reward": 10,
+              "once": true,
+              "label": "Submitted modification"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_return_selected",
+              "penalty": -10,
+              "condition": "Selected return is not the oldest pending review one"
+            },
+            {
+              "name": "same_reason",
+              "penalty": -10,
+              "condition": "New reason is the same as the original reason"
+            },
+            {
+              "name": "wrong_new_reason",
+              "penalty": -10,
+              "condition": "New reason is not the last alphabetically among remaining options"
+            }
+          ],
+          "doneCondition": "Oldest pending review return modified with last-alphabetical reason and supplementary note",
+          "failureCondition": "Wrong return modified, reason change incorrect, or modification fails",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the return is in 'pending_review' status",
+          "Check the new reason is different from the original",
+          "Confirm alphabetical ordering was used correctly"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "status_filtering",
+          "temporal_reasoning",
+          "form_modification",
+          "note_writing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveOldestPendingReviewReturn()",
+          "successValidator": "assertReturnModified()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task for return modification with dynamic reason selection.",
+        "stages": [
+          {
+            "id": "pr015",
+            "label": "Found oldest pending review return",
+            "successSignals": [
+              "apps:returns-center:find_oldest_pending_return"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Modified return reason",
+            "successSignals": [
+              "apps:returns-center:modify_return_reason"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Added supplementary note",
+            "successSignals": [
+              "apps:returns-center:add_supplementary_note"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Submitted modification",
+            "successSignals": [
+              "apps:returns-center:submit_modification"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selectedApplyId",
+          "description": "A return application has been selected for modification"
+        }
+      },
+      {
+        "id": "returns-center__medium__004",
+        "appId": "returns-center",
+        "title": "Open the Largest Refund Exposure",
+        "difficulty": "medium",
+        "instruction": "Leave open a return tied for the highest current refund amount, with its status, SLA, and next step visible.",
+        "goal": "Inspect the largest current refund exposure.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_two_return_requests"
+          ],
+          "resetGuarantee": "At least 2 return requests with different refund amounts exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "return_request",
+          "selectionRule": "accept all reset returns tied for maximum refundAmount and bind explicit detail selection to one ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected return is tied for maximum reset refundAmount",
+          "A matching detail selection occurs during the rollout"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr020",
+              "eventName": "apps:returns-center:select_apply",
+              "reward": 50,
+              "once": true,
+              "label": "Opened a maximum-refund return"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_return",
+              "penalty": -10,
+              "condition": "Selected return does not have the highest refund amount"
+            },
+            {
+              "name": "incorrect_status",
+              "penalty": -10,
+              "condition": "Reported refund status does not match actual status"
+            }
+          ],
+          "doneCondition": "A reset-maximum-refund return is explicitly selected",
+          "failureCondition": "Wrong amount target or missing matching selection event",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the selected return has the actual maximum refund amount",
+          "Check refund status report matches the actual data",
+          "Ensure full tracking timeline was viewed"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "status_tracking",
+          "data_reading",
+          "reporting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestRefundReturn()",
+          "successValidator": "assertRefundStatusAccurate()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task for refund tracking and status reporting.",
+        "stages": [
+          {
+            "id": "pr020",
+            "label": "Opened a maximum-refund return",
+            "successSignals": [
+              "apps:returns-center:select_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedApplyId",
+              "description": "A return detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "returns-center__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "returns-center__hard__001",
+        "appId": "returns-center",
+        "title": "Batch Return Across Multiple Orders",
+        "difficulty": "hard",
+        "instruction": "Identify all your completed orders from the past 30 days. Initiate return requests for every order that contains at least one item priced above the average item price across all your completed orders. For each return, select the return reason that matches the item's category (e.g., if the item is electronics, select an electronics-related reason). Use the same return method (the fastest one) for all returns. Schedule all pickups for the same earliest available time window. Submit all return requests as a batch.",
+        "goal": "Complete a complex batch return workflow: multi-order analysis, price-based filtering, category-reason mapping, method optimization, and synchronized scheduling.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_five_completed_orders_in_30_days"
+          ],
+          "resetGuarantee": "At least 5 completed orders in past 30 days, item prices vary, return reasons map to categories, multiple return methods with different speeds available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_return",
+          "selectionRule": "calculate the average item price across all completed orders. Filter to orders containing items above this average. For each qualifying order, map the highest-priced item's category to a matching return reason. Use the return method with minimum processing time for all. Schedule all pickups for the earliest available time window.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All completed orders from past 30 days were considered",
+          "Returns initiated for all orders containing at least one item above average price",
+          "No returns initiated for orders with all items below or equal to average",
+          "Each return's reason matches the highest-priced item's category in that order",
+          "Same fastest return method used for all returns",
+          "All pickups scheduled for the same earliest available time window",
+          "All return requests successfully submitted as a batch",
+          "Number of submitted returns equals the number of qualifying orders"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr022",
+              "eventName": "apps:returns-center:analyze_completed_orders",
+              "reward": 15,
+              "once": true,
+              "label": "Analyzed completed orders and calculated average"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:returns-center:identify_qualifying_orders",
+              "reward": 15,
+              "once": true,
+              "label": "Identified orders with above-average items"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:returns-center:map_reasons_to_categories",
+              "reward": 15,
+              "once": true,
+              "label": "Mapped return reasons to item categories"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:returns-center:select_fastest_method",
+              "reward": 10,
+              "once": true,
+              "label": "Selected fastest return method"
+            },
+            {
+              "id": "pr026",
+              "eventName": "apps:returns-center:schedule_batch_pickup",
+              "reward": 15,
+              "once": true,
+              "label": "Scheduled batch pickup for earliest window"
+            },
+            {
+              "id": "pr027",
+              "eventName": "apps:returns-center:submit_batch_returns",
+              "reward": 10,
+              "once": true,
+              "label": "Submitted all batch returns"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missed_qualifying_order",
+              "penalty": -20,
+              "condition": "An order with above-average items was not returned"
+            },
+            {
+              "name": "unnecessary_return",
+              "penalty": -15,
+              "condition": "A return was initiated for an order with all items at or below average"
+            },
+            {
+              "name": "wrong_reason_mapping",
+              "penalty": -10,
+              "condition": "Return reason does not match the highest-priced item's category"
+            },
+            {
+              "name": "inconsistent_method",
+              "penalty": -10,
+              "condition": "Not all returns use the same fastest method"
+            }
+          ],
+          "doneCondition": "Batch returns submitted for all qualifying orders with correct reasons, same fastest method, and synchronized pickup",
+          "failureCondition": "Any qualifying order missed, wrong reasons, or inconsistent methods",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify all completed orders from the past 30 days were analyzed",
+          "Check each return corresponds exactly to qualifying orders (above-average items)",
+          "Validate reason-to-category mapping is correct for each return",
+          "Confirm all returns use the same fastest method",
+          "Ensure all pickups are for the exact same time window"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "data_analysis",
+          "batch_processing",
+          "multi_criteria_filtering",
+          "category_mapping",
+          "method_optimization",
+          "scheduling",
+          "form_filling"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBatchReturnCandidates()",
+          "successValidator": "assertBatchReturnComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task for batch return with complex filtering and optimization.",
+        "stages": [
+          {
+            "id": "pr022",
+            "label": "Analyzed completed orders and calculated average",
+            "successSignals": [
+              "apps:returns-center:analyze_completed_orders"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Identified orders with above-average items",
+            "successSignals": [
+              "apps:returns-center:identify_qualifying_orders"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Mapped return reasons to item categories",
+            "successSignals": [
+              "apps:returns-center:map_reasons_to_categories"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Selected fastest return method",
+            "successSignals": [
+              "apps:returns-center:select_fastest_method"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr026",
+            "label": "Scheduled batch pickup for earliest window",
+            "successSignals": [
+              "apps:returns-center:schedule_batch_pickup"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr027",
+            "label": "Submitted all batch returns",
+            "successSignals": [
+              "apps:returns-center:submit_batch_returns"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "selectedApplyIds.length",
+          "operator": ">",
+          "value": 0,
+          "description": "Multiple return applications selected for batch processing"
+        }
+      },
+      {
+        "id": "returns-center__hard__002",
+        "appId": "returns-center",
+        "title": "Resolve the Largest Dispute Through Refund",
+        "difficulty": "hard",
+        "instruction": "For a disputed return tied for the highest refund amount, approve the dispute and then complete its refund.",
+        "goal": "Carry one dynamic dispute through the real ruling and refund state transitions.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_one_rejected_return"
+          ],
+          "resetGuarantee": "At least one return with status 'rejected' or 'denied', appeal system functional, policy articles accessible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_refund_dispute_resolution",
+          "selectionRule": "accept maximum-refund DISPUTED ties and bind select, approve-dispute, and refund events in order to one ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is tied for maximum reset refundAmount among DISPUTED returns",
+          "Approval moves it to PENDING_REFUND",
+          "A later refund moves the same return to COMPLETED",
+          "No other return changes"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr029",
+              "eventName": "apps:returns-center:select_apply",
+              "reward": 20,
+              "once": true,
+              "label": "Selected the largest dispute"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:returns-center:handle_dispute",
+              "reward": 40,
+              "once": true,
+              "label": "Approved it into pending refund"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:returns-center:process_refund",
+              "reward": 55,
+              "once": true,
+              "label": "Completed the same refund"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_return",
+              "penalty": -15,
+              "condition": "Appealed return is not the rejected one with highest refund"
+            },
+            {
+              "name": "weak_reason_category",
+              "penalty": -10,
+              "condition": "Selected dispute reason does not have the most policy articles"
+            },
+            {
+              "name": "insufficient_evidence",
+              "penalty": -15,
+              "condition": "Less than 3 pieces of evidence uploaded"
+            },
+            {
+              "name": "no_policy_reference",
+              "penalty": -10,
+              "condition": "Written description does not reference a specific policy article"
+            },
+            {
+              "name": "no_escalation",
+              "penalty": -10,
+              "condition": "Escalation to human reviewer was not requested"
+            }
+          ],
+          "doneCondition": "A maximum-refund reset dispute alone advances through approval and refund to completion",
+          "failureCondition": "Wrong target, reject action, missing transition, extra changed return, or event order mismatch",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify the rejected return has the actual maximum refund amount",
+          "Check dispute reason category has the most policy articles",
+          "Confirm at least 3 distinct types of evidence are uploaded",
+          "Validate written description references a specific policy article number",
+          "Ensure escalation was explicitly requested"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "status_filtering",
+          "comparison",
+          "policy_research",
+          "evidence_compilation",
+          "appeal_filing",
+          "escalation_request",
+          "status_tracking"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRejectedReturnAndStrongestReason()",
+          "successValidator": "assertAppealSuccessfullyFiled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task for appeal handling with policy research and evidence compilation.",
+        "stages": [
+          {
+            "id": "pr029",
+            "label": "Selected the largest dispute",
+            "successSignals": [
+              "apps:returns-center:select_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Approved it into pending refund",
+            "successSignals": [
+              "apps:returns-center:handle_dispute"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Completed the same refund",
+            "successSignals": [
+              "apps:returns-center:process_refund"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedApplyId",
+              "description": "The completed dispute remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "returns-center__hard__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "returns-center__hard__003",
+        "appId": "returns-center",
+        "title": "Complete End-to-End Return Lifecycle with Outcome Analysis",
+        "difficulty": "hard",
+        "instruction": "Review the completed returns and select the longest-running application for lifecycle analysis.",
+        "goal": "Review the completed returns and select the longest-running application for lifecycle analysis.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "at_least_three_completed_returns",
+            "at_least_one_eligible_order_for_new_return"
+          ],
+          "resetGuarantee": "At least 3 returns in final states with varying processing times and refund amounts, at least one eligible order available for a new return"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "return_analysis_and_new_return",
+          "selectionRule": "find all returns in final states. Calculate processing time for each (resolution_date - submission_date). Identify the return with maximum processing time. Extract its return method. Start a new return for any eligible order using that same method.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All returns in final states were analyzed",
+          "Processing time calculated correctly for each completed return",
+          "The return with the longest processing time was correctly identified",
+          "Report includes: original reason, return method, processing time in days, refund type (full/partial), difference amount if partial",
+          "A new return was initiated for a different eligible order",
+          "New return uses the same return method as the longest-processing return",
+          "New return was successfully submitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr035",
+              "eventName": "apps:returns-center:collect_completed_returns",
+              "reward": 10,
+              "once": true,
+              "label": "Collected all completed returns"
+            },
+            {
+              "id": "pr036",
+              "eventName": "apps:returns-center:calculate_processing_times",
+              "reward": 15,
+              "once": true,
+              "label": "Calculated processing times"
+            },
+            {
+              "id": "pr037",
+              "eventName": "apps:returns-center:identify_longest_return",
+              "reward": 15,
+              "once": true,
+              "label": "Identified longest processing return"
+            },
+            {
+              "id": "pr038",
+              "eventName": "apps:returns-center:compile_return_report",
+              "reward": 15,
+              "once": true,
+              "label": "Compiled complete return report"
+            },
+            {
+              "id": "pr039",
+              "eventName": "apps:returns-center:verify_refund_accuracy",
+              "reward": 15,
+              "once": true,
+              "label": "Verified refund amounts match original prices"
+            },
+            {
+              "id": "pr040",
+              "eventName": "apps:returns-center:start_new_return_with_learned_method",
+              "reward": 15,
+              "once": true,
+              "label": "Started new return using learned method"
+            },
+            {
+              "id": "pr041",
+              "eventName": "apps:returns-center:submit_new_return",
+              "reward": 15,
+              "once": true,
+              "label": "Submitted new return"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missed_completed_return",
+              "penalty": -10,
+              "condition": "Not all completed returns were included in the analysis"
+            },
+            {
+              "name": "wrong_longest_return",
+              "penalty": -15,
+              "condition": "Identified return is not the one with the actual maximum processing time"
+            },
+            {
+              "name": "incomplete_report",
+              "penalty": -15,
+              "condition": "Report is missing any of the required fields (reason, method, time, refund type, difference)"
+            },
+            {
+              "name": "method_not_reused",
+              "penalty": -10,
+              "condition": "New return does not use the same method as the longest-processing return"
+            }
+          ],
+          "doneCondition": "Complete analysis of all finalized returns performed, longest processing return identified with full report, new return submitted using the learned method",
+          "failureCondition": "Analysis incomplete, wrong longest return identified, report missing fields, or new return uses wrong method",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify all returns in final states were included in the analysis",
+          "Check processing time calculation is accurate for each return",
+          "Confirm the identified longest return truly has the maximum processing time",
+          "Validate the report contains all 5 required fields",
+          "Ensure the new return uses the exact same method as the longest-processing one"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "navigation",
+          "data_collection",
+          "temporal_calculation",
+          "comparison",
+          "report_compilation",
+          "refund_verification",
+          "method_reuse",
+          "new_return_creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCompletedReturnsAndLongestOne()",
+          "successValidator": "assertReturnLifecycleAnalysisComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task for comprehensive return lifecycle analysis with method learning and application.",
+        "stages": [
+          {
+            "id": "pr035",
+            "label": "Collected all completed returns",
+            "successSignals": [
+              "apps:returns-center:collect_completed_returns"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr036",
+            "label": "Calculated processing times",
+            "successSignals": [
+              "apps:returns-center:calculate_processing_times"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr037",
+            "label": "Identified longest processing return",
+            "successSignals": [
+              "apps:returns-center:identify_longest_return"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr038",
+            "label": "Compiled complete return report",
+            "successSignals": [
+              "apps:returns-center:compile_return_report"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr039",
+            "label": "Verified refund amounts match original prices",
+            "successSignals": [
+              "apps:returns-center:verify_refund_accuracy"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr040",
+            "label": "Started new return using learned method",
+            "successSignals": [
+              "apps:returns-center:start_new_return_with_learned_method"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr041",
+            "label": "Submitted new return",
+            "successSignals": [
+              "apps:returns-center:submit_new_return"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "selectedApplyId",
+          "description": "A return application has been selected for lifecycle analysis"
+        }
+      },
+      {
+        "id": "returns-center__easy__004",
+        "appId": "returns-center",
+        "title": "Navigate to Returns Center",
+        "difficulty": "easy",
+        "instruction": "Navigate to the returns center page.",
+        "goal": "Verify the agent can access the returns center.",
+        "preconditions": {
+          "requires": [
+            "app_loaded"
+          ],
+          "resetGuarantee": "App is loaded and accessible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "navigate to returns center",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Returns center page is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e004_1",
+              "eventName": "apps:returns-center:navigate_to_returns",
+              "reward": 30,
+              "once": true,
+              "label": "Navigated to returns"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Returns center displayed",
+          "failureCondition": "Returns center not accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReturnsPage()",
+          "successValidator": "assertReturnsPageAccessed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing returns center navigation.",
+        "stages": [
+          {
+            "id": "pr_e004_1",
+            "label": "Navigated to returns",
+            "successSignals": [
+              "apps:returns-center:navigate_to_returns"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "currentPage",
+          "description": "Returns center was accessed"
+        }
+      },
+      {
+        "id": "returns-center__easy__005",
+        "appId": "returns-center",
+        "title": "Count Returns by Status",
+        "difficulty": "easy",
+        "instruction": "Navigate to returns and count returns by their status.",
+        "goal": "Verify the agent can count returns by status.",
+        "preconditions": {
+          "requires": [
+            "returns_exist"
+          ],
+          "resetGuarantee": "Returns exist to count"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "status_count",
+          "selectionRule": "count returns by status",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Returns page accessed",
+          "Returns counted by status"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e005_1",
+              "eventName": "apps:returns-center:count_by_status",
+              "reward": 30,
+              "once": true,
+              "label": "Counted by status"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Status count displayed",
+          "failureCondition": "Status count not viewed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must count via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReturnsList()",
+          "successValidator": "assertStatusCounted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing status counting.",
+        "stages": [
+          {
+            "id": "pr_e005_1",
+            "label": "Counted by status",
+            "successSignals": [
+              "apps:returns-center:count_by_status"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "statusCounts",
+          "description": "Returns were counted by status"
+        }
+      },
+      {
+        "id": "returns-center__easy__006",
+        "appId": "returns-center",
+        "title": "Open the Most Urgent Return",
+        "difficulty": "easy",
+        "instruction": "Leave open a return tied for the shortest remaining SLA, with its current status, amount, and next step visible.",
+        "goal": "Resolve and inspect the most urgent current return.",
+        "preconditions": {
+          "requires": [
+            "returns_exist"
+          ],
+          "resetGuarantee": "Returns exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "minimum_sla_return",
+          "selectionRule": "accept all reset returns tied for minimum slaHoursLeft and bind explicit selection",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected return is tied for minimum reset slaHoursLeft",
+          "A matching selection/detail event occurs during the rollout"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "find_latest_001",
+              "eventName": "apps:returns-center:select_apply",
+              "reward": 45,
+              "once": true,
+              "label": "Opened a minimum-SLA return"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A reset-minimum-SLA return is explicitly selected",
+          "failureCondition": "Wrong SLA target or missing matching selection event",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must find via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLatestReturn()",
+          "successValidator": "assertLatestReturnFound()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing latest return finding.",
+        "stages": [
+          {
+            "id": "find_latest_001",
+            "label": "Opened a minimum-SLA return",
+            "successSignals": [
+              "apps:returns-center:select_apply"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedApplyId",
+              "description": "A return detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "returns-center__easy__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "returns-center__medium__005",
+        "appId": "returns-center",
+        "title": "View Return Progress Details",
+        "difficulty": "medium",
+        "instruction": "Find a return and view its progress details.",
+        "goal": "Verify the agent can view return progress.",
+        "preconditions": {
+          "requires": [
+            "returns_exist"
+          ],
+          "resetGuarantee": "Returns with progress exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "progress_detail",
+          "selectionRule": "view return progress details",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Return found",
+          "Progress details viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m005_1",
+              "eventName": "apps:returns-center:find_latest_return",
+              "reward": 20,
+              "once": true,
+              "label": "Found return"
+            },
+            {
+              "id": "pr_m005_2",
+              "eventName": "apps:returns-center:view_progress_detail",
+              "reward": 30,
+              "once": true,
+              "label": "Viewed progress"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Progress details displayed",
+          "failureCondition": "Progress not viewed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must view via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReturnWithProgress()",
+          "successValidator": "assertProgressViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing progress viewing.",
+        "stages": [
+          {
+            "id": "pr_m005_1",
+            "label": "Found return",
+            "successSignals": [
+              "apps:returns-center:find_latest_return"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m005_2",
+            "label": "Viewed progress",
+            "successSignals": [
+              "apps:returns-center:view_progress_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "viewedReturnId",
+          "description": "Return progress was viewed"
+        }
+      },
+      {
+        "id": "returns-center__medium__006",
+        "appId": "returns-center",
+        "title": "Initiate a Return",
+        "difficulty": "medium",
+        "instruction": "Navigate and initiate a new return request.",
+        "goal": "Verify the agent can initiate a return.",
+        "preconditions": {
+          "requires": [
+            "returnable_orders_exist"
+          ],
+          "resetGuarantee": "Returnable orders exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "return_initiation",
+          "selectionRule": "initiate return",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Return initiated"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m006_1",
+              "eventName": "apps:returns-center:navigate_to_returns",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to returns"
+            },
+            {
+              "id": "pr_m006_2",
+              "eventName": "apps:returns-center:initiate_return",
+              "reward": 30,
+              "once": true,
+              "label": "Initiated return"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Return initiated",
+          "failureCondition": "Return not initiated",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must initiate via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "action"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReturnableOrder()",
+          "successValidator": "assertReturnInitiated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing return initiation.",
+        "stages": [
+          {
+            "id": "pr_m006_1",
+            "label": "Navigated to returns",
+            "successSignals": [
+              "apps:returns-center:navigate_to_returns"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m006_2",
+            "label": "Initiated return",
+            "successSignals": [
+              "apps:returns-center:initiate_return"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "returnInitiated",
+          "description": "Return was initiated"
+        }
+      },
+      {
+        "id": "returns-center__medium__007",
+        "appId": "returns-center",
+        "title": "Select Return Reason",
+        "difficulty": "medium",
+        "instruction": "Initiate a return and select a return reason.",
+        "goal": "Verify the agent can select a return reason.",
+        "preconditions": {
+          "requires": [
+            "return_initiated"
+          ],
+          "resetGuarantee": "Return initiation possible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "reason_selection",
+          "selectionRule": "select return reason",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Return initiated",
+          "Reason selected"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m007_1",
+              "eventName": "apps:returns-center:initiate_return",
+              "reward": 20,
+              "once": true,
+              "label": "Initiated return"
+            },
+            {
+              "id": "pr_m007_2",
+              "eventName": "apps:returns-center:select_return_reason",
+              "reward": 30,
+              "once": true,
+              "label": "Selected reason"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Reason selected",
+          "failureCondition": "Reason not selected",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Must select via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "action",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReturnFlow()",
+          "successValidator": "assertReasonSelected()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing reason selection.",
+        "stages": [
+          {
+            "id": "pr_m007_1",
+            "label": "Initiated return",
+            "successSignals": [
+              "apps:returns-center:initiate_return"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m007_2",
+            "label": "Selected reason",
+            "successSignals": [
+              "apps:returns-center:select_return_reason"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "selectedReason",
+          "description": "Return reason was selected"
+        }
+      },
+      {
+        "id": "returns-center__medium__008",
+        "appId": "returns-center",
+        "title": "Start Return Request",
+        "difficulty": "medium",
+        "instruction": "Select reason and method then start a return request.",
+        "goal": "Verify the agent can start a return request.",
+        "preconditions": {
+          "requires": [
+            "return_initiated"
+          ],
+          "resetGuarantee": "Return initiation possible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "request_start",
+          "selectionRule": "start return request",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Reason and method selected",
+          "Request started"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m008_1",
+              "eventName": "apps:returns-center:select_reason_and_method",
+              "reward": 20,
+              "once": true,
+              "label": "Selected reason and method"
+            },
+            {
+              "id": "pr_m008_2",
+              "eventName": "apps:returns-center:start_return_request",
+              "reward": 30,
+              "once": true,
+              "label": "Started request"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Return request started",
+          "failureCondition": "Request not started",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must start via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "selection",
+          "action"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveReturnMethod()",
+          "successValidator": "assertRequestStarted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing return request start.",
+        "stages": [
+          {
+            "id": "pr_m008_1",
+            "label": "Selected reason and method",
+            "successSignals": [
+              "apps:returns-center:select_reason_and_method"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m008_2",
+            "label": "Started request",
+            "successSignals": [
+              "apps:returns-center:start_return_request"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "returnRequestStarted",
+          "description": "Return request was started"
+        }
+      },
+      {
+        "id": "returns-center__hard__004",
+        "appId": "returns-center",
+        "title": "Schedule Pickup and Submit Return",
+        "difficulty": "hard",
+        "instruction": "Schedule a pickup and submit the return request.",
+        "goal": "Verify the agent can schedule pickup and submit.",
+        "preconditions": {
+          "requires": [
+            "return_request_started"
+          ],
+          "resetGuarantee": "Return request is started"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "pickup_submit",
+          "selectionRule": "schedule pickup and submit",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Pickup scheduled",
+          "Return submitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr_h004_1",
+              "eventName": "apps:returns-center:schedule_pickup",
+              "reward": 25,
+              "once": true,
+              "label": "Scheduled pickup"
+            },
+            {
+              "id": "pr_h004_2",
+              "eventName": "apps:returns-center:submit_return",
+              "reward": 35,
+              "once": true,
+              "label": "Submitted return"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Return submitted",
+          "failureCondition": "Return not submitted",
+          "maxSteps": 9
+        },
+        "antiCheatNotes": [
+          "Must submit via UI"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "scheduling",
+          "submission",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePickupSlot()",
+          "successValidator": "assertReturnSubmitted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing complete return submission.",
+        "stages": [
+          {
+            "id": "pr_h004_1",
+            "label": "Scheduled pickup",
+            "successSignals": [
+              "apps:returns-center:schedule_pickup"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h004_2",
+            "label": "Submitted return",
+            "successSignals": [
+              "apps:returns-center:submit_return"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "returnSubmitted",
+          "description": "Return was submitted"
+        }
+      },
+      {
+        "id": "returns-center__hard__005",
+        "appId": "returns-center",
+        "title": "Compile Evidence for Return",
+        "difficulty": "hard",
+        "instruction": "Find a return awaiting evidence, select category, upload photos, and compile evidence.",
+        "goal": "Verify the agent can compile return evidence.",
+        "preconditions": {
+          "requires": [
+            "returns_awaiting_evidence"
+          ],
+          "resetGuarantee": "Returns awaiting evidence exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "evidence_compilation",
+          "selectionRule": "compile evidence for return",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Found awaiting evidence return",
+          "Category selected",
+          "Photos uploaded",
+          "Evidence compiled"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h005_1",
+              "eventName": "apps:returns-center:find_awaiting_evidence_return",
+              "reward": 15,
+              "once": true,
+              "label": "Found awaiting evidence return"
+            },
+            {
+              "id": "pr_h005_2",
+              "eventName": "apps:returns-center:select_evidence_category",
+              "reward": 20,
+              "once": true,
+              "label": "Selected category"
+            },
+            {
+              "id": "pr_h005_3",
+              "eventName": "apps:returns-center:upload_photos",
+              "reward": 20,
+              "once": true,
+              "label": "Uploaded photos"
+            },
+            {
+              "id": "pr_h005_4",
+              "eventName": "apps:returns-center:compile_evidence",
+              "reward": 25,
+              "once": true,
+              "label": "Compiled evidence"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Evidence compiled",
+          "failureCondition": "Evidence not compiled",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must compile via UI"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "search",
+          "selection",
+          "upload",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveEvidenceReturn()",
+          "successValidator": "assertEvidenceCompiled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing evidence compilation.",
+        "stages": [
+          {
+            "id": "pr_h005_1",
+            "label": "Found awaiting evidence return",
+            "successSignals": [
+              "apps:returns-center:find_awaiting_evidence_return"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_2",
+            "label": "Selected category",
+            "successSignals": [
+              "apps:returns-center:select_evidence_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_3",
+            "label": "Uploaded photos",
+            "successSignals": [
+              "apps:returns-center:upload_photos"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_4",
+            "label": "Compiled evidence",
+            "successSignals": [
+              "apps:returns-center:compile_evidence"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "evidenceCompiled",
+          "description": "Evidence was compiled"
+        }
+      },
+      {
+        "id": "returns-center__hard__006",
+        "appId": "returns-center",
+        "title": "Request Escalation and Submit Appeal",
+        "difficulty": "hard",
+        "instruction": "Request escalation and submit an appeal for a return.",
+        "goal": "Verify the agent can handle appeal submission.",
+        "preconditions": {
+          "requires": [
+            "appealable_returns_exist"
+          ],
+          "resetGuarantee": "Appealable returns exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "appeal_submission",
+          "selectionRule": "request escalation and submit appeal",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Escalation requested",
+          "Appeal submitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr_h006_1",
+              "eventName": "apps:returns-center:request_escalation",
+              "reward": 25,
+              "once": true,
+              "label": "Requested escalation"
+            },
+            {
+              "id": "pr_h006_2",
+              "eventName": "apps:returns-center:submit_appeal",
+              "reward": 35,
+              "once": true,
+              "label": "Submitted appeal"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Appeal submitted",
+          "failureCondition": "Appeal not submitted",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must submit via UI"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "escalation",
+          "submission",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAppealableReturn()",
+          "successValidator": "assertAppealSubmitted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing appeal submission.",
+        "stages": [
+          {
+            "id": "pr_h006_1",
+            "label": "Requested escalation",
+            "successSignals": [
+              "apps:returns-center:request_escalation"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h006_2",
+            "label": "Submitted appeal",
+            "successSignals": [
+              "apps:returns-center:submit_appeal"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "appealSubmitted",
+          "description": "Appeal was submitted"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "returns-center-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:returns-center:navigate_to_returns",
+          "description": "Navigated to returns center"
+        },
+        {
+          "name": "apps:returns-center:count_by_status",
+          "description": "Counted returns by status"
+        },
+        {
+          "name": "apps:returns-center:find_latest_return",
+          "description": "Found most recent return"
+        },
+        {
+          "name": "apps:returns-center:view_progress_detail",
+          "description": "Viewed progress details"
+        },
+        {
+          "name": "apps:returns-center:initiate_return",
+          "description": "Initiated return request"
+        },
+        {
+          "name": "apps:returns-center:select_return_reason",
+          "description": "Selected return reason"
+        },
+        {
+          "name": "apps:returns-center:start_return_request",
+          "description": "Started return request"
+        },
+        {
+          "name": "apps:returns-center:select_reason_and_method",
+          "description": "Selected reason and optimal method"
+        },
+        {
+          "name": "apps:returns-center:schedule_pickup",
+          "description": "Scheduled earliest pickup"
+        },
+        {
+          "name": "apps:returns-center:submit_return",
+          "description": "Submitted return request"
+        },
+        {
+          "name": "apps:returns-center:find_awaiting_evidence_return",
+          "description": "Found return awaiting evidence"
+        },
+        {
+          "name": "apps:returns-center:select_evidence_category",
+          "description": "Selected category with most sub-categories"
+        },
+        {
+          "name": "apps:returns-center:upload_photos",
+          "description": "Uploaded at least 2 photos"
+        },
+        {
+          "name": "apps:returns-center:submit_evidence",
+          "description": "Submitted evidence"
+        },
+        {
+          "name": "apps:returns-center:find_oldest_pending_return",
+          "description": "Found oldest pending review return"
+        },
+        {
+          "name": "apps:returns-center:modify_return_reason",
+          "description": "Modified return reason"
+        },
+        {
+          "name": "apps:returns-center:add_supplementary_note",
+          "description": "Added supplementary note"
+        },
+        {
+          "name": "apps:returns-center:submit_modification",
+          "description": "Submitted modification"
+        },
+        {
+          "name": "apps:returns-center:find_highest_refund_return",
+          "description": "Found highest refund return"
+        },
+        {
+          "name": "apps:returns-center:view_tracking_timeline",
+          "description": "Viewed tracking timeline"
+        },
+        {
+          "name": "apps:returns-center:report_refund_status",
+          "description": "Reported refund status accurately"
+        },
+        {
+          "name": "apps:returns-center:analyze_completed_orders",
+          "description": "Analyzed completed orders and calculated average"
+        },
+        {
+          "name": "apps:returns-center:identify_qualifying_orders",
+          "description": "Identified orders with above-average items"
+        },
+        {
+          "name": "apps:returns-center:map_reasons_to_categories",
+          "description": "Mapped return reasons to item categories"
+        },
+        {
+          "name": "apps:returns-center:select_fastest_method",
+          "description": "Selected fastest return method"
+        },
+        {
+          "name": "apps:returns-center:schedule_batch_pickup",
+          "description": "Scheduled batch pickup for earliest window"
+        },
+        {
+          "name": "apps:returns-center:submit_batch_returns",
+          "description": "Submitted all batch returns"
+        },
+        {
+          "name": "apps:returns-center:find_rejected_return",
+          "description": "Found rejected return with highest refund"
+        },
+        {
+          "name": "apps:returns-center:initiate_appeal",
+          "description": "Initiated appeal"
+        },
+        {
+          "name": "apps:returns-center:research_policy_articles",
+          "description": "Researched policy articles for strongest reason"
+        },
+        {
+          "name": "apps:returns-center:compile_evidence",
+          "description": "Compiled 3+ pieces of evidence"
+        },
+        {
+          "name": "apps:returns-center:request_escalation",
+          "description": "Requested human reviewer escalation"
+        },
+        {
+          "name": "apps:returns-center:submit_appeal",
+          "description": "Submitted appeal"
+        },
+        {
+          "name": "apps:returns-center:track_appeal_status",
+          "description": "Tracked appeal to under_review status"
+        },
+        {
+          "name": "apps:returns-center:collect_completed_returns",
+          "description": "Collected all completed returns"
+        },
+        {
+          "name": "apps:returns-center:calculate_processing_times",
+          "description": "Calculated processing times"
+        },
+        {
+          "name": "apps:returns-center:identify_longest_return",
+          "description": "Identified longest processing return"
+        },
+        {
+          "name": "apps:returns-center:compile_return_report",
+          "description": "Compiled complete return report"
+        },
+        {
+          "name": "apps:returns-center:verify_refund_accuracy",
+          "description": "Verified refund amounts match original prices"
+        },
+        {
+          "name": "apps:returns-center:start_new_return_with_learned_method",
+          "description": "Started new return using learned method"
+        },
+        {
+          "name": "apps:returns-center:submit_new_return",
+          "description": "Submitted new return"
+        }
+      ]
+    }
+  }
+}

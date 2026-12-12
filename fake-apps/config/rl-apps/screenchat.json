@@ -1,0 +1,2712 @@
+{
+  "appId": "screenchat",
+  "appName": "ScreenChat",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "screenchat__easy__001",
+        "appId": "screenchat",
+        "title": "Open the Most Recent Conversation",
+        "difficulty": "easy",
+        "instruction": "Leave the inbox sorted by message time with a conversation tied for the newest last message open.",
+        "goal": "Open a dynamically resolved newest conversation from a timestamp-ranked inbox.",
+        "preconditions": {
+          "requires": [
+            "conversations_exist"
+          ],
+          "resetGuarantee": "At least 4 conversations exist with different last message timestamps"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "newest_conversation",
+          "selectionRule": "accept any conversation tied for the maximum reset lastMessageAt timestamp after timestamp sorting",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The inbox was explicitly sorted by message timestamp",
+          "The open conversation is tied for the newest reset last-message timestamp",
+          "The conversation message view is visible at completion"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:screenchat:sort_by_timestamp",
+              "reward": 25,
+              "once": true,
+              "label": "Sorted the inbox by message time"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 30,
+              "once": true,
+              "label": "Opened a conversation"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_conversation",
+              "penalty": -30,
+              "condition": "Opened conversation is not the most recent"
+            }
+          ],
+          "doneCondition": "A newest reset conversation is open after timestamp sorting",
+          "failureCondition": "The inbox was not sorted or the open conversation is not a newest one",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must use sorting mechanism, not assume position",
+          "Target changes with new messages"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "conversation_view",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get conversations sorted by last_message_timestamp descending, return first conversation ID",
+          "successValidator": "Verify opened conversation ID matches target"
+        },
+        "resetRequirements": {
+          "mustIncludeConversations": true,
+          "minItems": 4
+        },
+        "notes": "Tests inbox navigation and sorting",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Sorted the inbox by message time",
+            "successSignals": [
+              "apps:screenchat:sort_by_timestamp"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Opened a conversation",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedConversationId",
+              "description": "A conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__easy__002",
+        "appId": "screenchat",
+        "title": "Open a Most-Unread Conversation",
+        "difficulty": "easy",
+        "instruction": "Show only unread conversations and leave open one tied for the highest unread count.",
+        "goal": "Resolve and open the largest unread inbox item.",
+        "preconditions": {
+          "requires": [
+            "conversations_with_unread_messages_exist"
+          ],
+          "resetGuarantee": "At least 3 conversations exist with varying numbers of unread messages"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_unread_conversation",
+          "selectionRule": "filter reset conversations to unreadCount > 0, accept maximum-count ties, and bind filter plus open to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Unread-only filtering is active",
+          "The opened conversation is tied for maximum reset unreadCount",
+          "The open event identifies the same conversation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr4",
+              "eventName": "apps:screenchat:identify_most_unread",
+              "reward": 25,
+              "once": true,
+              "label": "Filtered to unread conversations"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 45,
+              "once": true,
+              "label": "Opened a most-unread conversation"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_conversation",
+              "penalty": -30,
+              "condition": "Opened conversation does not have the most unread messages"
+            }
+          ],
+          "doneCondition": "An unread-count maximum is open under unread-only filtering",
+          "failureCondition": "Wrong conversation, inactive filter, or missing event order",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must compare unread counts across all conversations",
+          "Cannot assume order"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_comparison",
+          "conversation_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get conversations and return ID of conversation with max unread_message_count",
+          "successValidator": "Verify opened conversation ID matches target"
+        },
+        "resetRequirements": {
+          "mustIncludeConversationsWithUnread": true,
+          "minItems": 3
+        },
+        "notes": "Tests unread message identification",
+        "stages": [
+          {
+            "id": "pr4",
+            "label": "Filtered to unread conversations",
+            "successSignals": [
+              "apps:screenchat:identify_most_unread"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Opened a most-unread conversation",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedConversationId",
+              "description": "A conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__easy__003",
+        "appId": "screenchat",
+        "title": "Open the Busiest Contact",
+        "difficulty": "easy",
+        "instruction": "From Contacts, leave open a contact tied for the greatest total number of messages across your conversations.",
+        "goal": "Resolve a message-volume contact target and open its profile conversation.",
+        "preconditions": {
+          "requires": [
+            "contacts_with_conversations_exist"
+          ],
+          "resetGuarantee": "At least 3 contacts exist with varying conversation message counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_message_count_contact",
+          "selectionRule": "sum reset conversation message lengths by contact ID, accept maximum ties, then bind contacts navigation and profile open",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Contacts is visited during the rollout",
+          "The opened contact is tied for maximum reset message count",
+          "The profile event identifies that contact"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr6",
+              "eventName": "apps:screenchat:navigate_to_contacts",
+              "reward": 20,
+              "once": true,
+              "label": "Opened Contacts"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:screenchat:open_contact_profile",
+              "reward": 45,
+              "once": true,
+              "label": "Opened the busiest contact"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_contact",
+              "penalty": -30,
+              "condition": "Opened contact does not have the most messages"
+            }
+          ],
+          "doneCondition": "A reset-maximum-message contact is explicitly opened from Contacts",
+          "failureCondition": "Wrong contact or missing navigation/profile event order",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must aggregate message counts across ALL conversations with each contact",
+          "Target changes with new messages"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "data_aggregation",
+          "profile_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Count total messages per contact across all conversations, return contact ID with max count",
+          "successValidator": "Verify opened contact ID matches target"
+        },
+        "resetRequirements": {
+          "mustIncludeContactsWithConversations": true,
+          "minItems": 3
+        },
+        "notes": "Tests contact activity analysis",
+        "stages": [
+          {
+            "id": "pr6",
+            "label": "Opened Contacts",
+            "successSignals": [
+              "apps:screenchat:navigate_to_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Opened the busiest contact",
+            "successSignals": [
+              "apps:screenchat:open_contact_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedContactId",
+              "description": "A contact profile conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__medium__001",
+        "appId": "screenchat",
+        "title": "Review the Strongest Meeting Match",
+        "difficulty": "medium",
+        "instruction": "Find 'meeting' across the inbox and leave open a conversation tied for the largest number of matching message occurrences.",
+        "goal": "Resolve a reproducible full-message search target and review its strongest matching thread.",
+        "preconditions": {
+          "requires": [
+            "conversations_with_searchable_messages_exist",
+            "message_search_functional"
+          ],
+          "resetGuarantee": "At least 4 conversations exist containing a common keyword with varying occurrence counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_keyword_occurrence_conversation",
+          "selectionRule": "count case-insensitive 'meeting' occurrences in every reset message and accept ties for the maximum positive count",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final search query is exactly 'meeting'",
+          "The open conversation is tied for the largest number of 'meeting' occurrences across reset messages",
+          "At least one matching message exists in the target conversation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:screenchat:search_by_keyword",
+              "reward": 40,
+              "once": true,
+              "label": "Searched the inbox"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 40,
+              "once": true,
+              "label": "Opened a matching conversation"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The final query is 'meeting' and a maximum-occurrence conversation is open",
+          "failureCondition": "The query, target conversation, or matching-message evidence is wrong",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must count ALL occurrences of keyword, not just conversations containing it",
+          "Search must be global across all conversations"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "search",
+          "keyword_counting",
+          "result_ranking",
+          "message_review",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Search for keyword across all messages, count occurrences per conversation, return conversation ID with max count",
+          "successValidator": "Verify opened conversation has the most keyword occurrences"
+        },
+        "resetRequirements": {
+          "mustIncludeSearchableConversations": true,
+          "mustIncludeMessageSearch": true,
+          "minItems": 4
+        },
+        "notes": "Tests global message search and keyword frequency analysis",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Searched the inbox",
+            "successSignals": [
+              "apps:screenchat:search_by_keyword"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Opened a matching conversation",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedConversationId",
+              "description": "A matching conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__medium__002",
+        "appId": "screenchat",
+        "title": "Clear the Two Largest Unread Queues",
+        "difficulty": "medium",
+        "instruction": "Clear the unread state of the two conversations with the largest reset unread counts, resolving ties by newer last-message time, and leave the second one open.",
+        "goal": "Process two dynamically ranked unread conversations in deterministic priority order.",
+        "preconditions": {
+          "requires": [
+            "multiple_unread_conversations_exist"
+          ],
+          "resetGuarantee": "At least 3 conversations exist with unread messages and varying unread counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "top_two_unread_conversations",
+          "selectionRule": "rank reset conversations by unreadCount descending, then lastMessageAt descending, and process exactly the first two in order",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The two target conversations are the first two by reset unread count descending and last-message time descending",
+          "Each target conversation is opened before its unread state is cleared",
+          "Both target unread counts are zero at completion",
+          "The second-ranked target is the final open conversation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 20,
+              "once": true,
+              "label": "Opened the first unread target"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:screenchat:mark_read",
+              "reward": 25,
+              "once": true,
+              "label": "Cleared the first unread target"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 20,
+              "once": true,
+              "label": "Opened the second unread target"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:screenchat:mark_read",
+              "reward": 25,
+              "once": true,
+              "label": "Cleared the second unread target"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The two largest reset unread queues are cleared in rank order and the second remains open",
+          "failureCondition": "Wrong target, wrong processing order, or either target remains unread",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must process in order of unread count (highest first)",
+          "All unread messages in each conversation must be marked as read"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "sorting",
+          "message_processing",
+          "read_status_management",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Filter unread conversations sorted by unread_count descending, return IDs of top 2",
+          "successValidator": "Verify top 2 conversations have 0 unread count after processing"
+        },
+        "resetRequirements": {
+          "mustIncludeMultipleUnreadConversations": true,
+          "minItems": 3
+        },
+        "notes": "Tests priority-based message processing",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the first unread target",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Cleared the first unread target",
+            "successSignals": [
+              "apps:screenchat:mark_read"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Opened the second unread target",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 2,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Cleared the second unread target",
+            "successSignals": [
+              "apps:screenchat:mark_read"
+            ],
+            "eventMinCount": 2,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedConversationId",
+              "description": "The final processed conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__medium__003",
+        "appId": "screenchat",
+        "title": "Prepare the Oldest Conversation for Follow-up",
+        "difficulty": "medium",
+        "instruction": "Bring the least recently active conversation back into focus, label it 'Follow-up YYYY-MM-DD' using its last-message date, and leave that conversation open.",
+        "goal": "Turn a dynamically identified stale conversation into a dated follow-up target.",
+        "preconditions": {
+          "requires": [
+            "contacts_with_conversation_history_exist"
+          ],
+          "resetGuarantee": "At least 4 contacts exist with conversation histories and different last message dates"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "oldest_conversation_dated_followup",
+          "selectionRule": "accept ties for minimum reset lastMessageAt and derive the exact follow-up tag from that timestamp in YYYY-MM-DD form",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target conversation is tied for the oldest reset lastMessageAt timestamp",
+          "Its tags include 'Follow-up YYYY-MM-DD' with the date derived from that reset timestamp",
+          "The same target conversation is open at completion"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:screenchat:navigate_to_contacts",
+              "reward": 25,
+              "once": true,
+              "label": "Opened the contact workspace"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:screenchat:add_conversation_tag",
+              "reward": 35,
+              "once": true,
+              "label": "Added a follow-up label"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 35,
+              "once": true,
+              "label": "Opened the follow-up conversation"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The oldest reset conversation has the exact dated follow-up tag and is open",
+          "failureCondition": "Wrong conversation, wrong date label, or target not open",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must find contact with OLDEST last message date, not newest",
+          "Note must reference the actual last interaction date"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "date_comparison",
+          "profile_review",
+          "detail_update",
+          "saving",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get contacts with their last message dates, return ID of contact with minimum (oldest) date",
+          "successValidator": "Verify updated contact has note referencing last interaction date"
+        },
+        "resetRequirements": {
+          "mustIncludeContactsWithHistory": true,
+          "minItems": 4
+        },
+        "notes": "Tests contact management with history analysis",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the contact workspace",
+            "successSignals": [
+              "apps:screenchat:navigate_to_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Added a follow-up label",
+            "successSignals": [
+              "apps:screenchat:add_conversation_tag"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Opened the follow-up conversation",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedConversationId",
+              "description": "The follow-up conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__medium__004",
+        "appId": "screenchat",
+        "title": "Reply to the Most Active Recent Contact",
+        "difficulty": "medium",
+        "instruction": "Reply to a conversation tied for the most contact-authored messages in the reset seven-day window with a text of at least 20 words, then send one file to the same conversation.",
+        "goal": "Complete a target-specific multimodal reply in the busiest recent conversation.",
+        "preconditions": {
+          "requires": [
+            "conversations_with_recent_messages_exist",
+            "attachments_available",
+            "messaging_functional"
+          ],
+          "resetGuarantee": "At least 3 conversations have messages from the past week, attachments are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_active_recent_contact_conversation",
+          "selectionRule": "count sender=contact messages in the reset seven-day window, accept maximum-count ties, and validate both new messages against the same target",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is tied for the most contact-authored reset messages during the seven days ending at the newest reset message",
+          "A new self-authored text message of at least 20 whitespace-delimited words exists in that conversation",
+          "A new self-authored file message exists in the same conversation after the text reply"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 30,
+              "once": true,
+              "label": "Opened the target conversation"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:screenchat:send_message",
+              "reward": 35,
+              "once": true,
+              "label": "Sent the long text reply"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:screenchat:send_attachment",
+              "reward": 35,
+              "once": true,
+              "label": "Sent a file to the same conversation"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The busiest recent target receives a qualifying text followed by a file",
+          "failureCondition": "Wrong target, short text, missing file, or messages sent to different conversations",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Message count must be from past 7 days only, not all time",
+          "Must count messages RECEIVED, not sent"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "date_filtering",
+          "message_counting",
+          "message_composition",
+          "file_attachment",
+          "sending",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Filter messages from past 7 days, count received per contact, return contact ID with max count",
+          "successValidator": "Verify sent message has 20+ words and attachment in correct conversation"
+        },
+        "resetRequirements": {
+          "mustIncludeRecentConversations": true,
+          "mustIncludeAttachments": true,
+          "mustIncludeMessaging": true,
+          "minItems": 3
+        },
+        "notes": "Tests targeted messaging with attachment",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the target conversation",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Sent the long text reply",
+            "successSignals": [
+              "apps:screenchat:send_message"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Sent a file to the same conversation",
+            "successSignals": [
+              "apps:screenchat:send_attachment"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedConversationId",
+              "description": "The replied-to conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__hard__001",
+        "appId": "screenchat",
+        "title": "Complete Inbox Triage: Sort, Process, Archive, and Flag Conversations",
+        "difficulty": "hard",
+        "instruction": "Triage the inbox by reviewing an unread conversation and marking a conversation that requires attention.",
+        "goal": "Triage the inbox by reviewing an unread conversation and marking a conversation that requires attention.",
+        "preconditions": {
+          "requires": [
+            "conversations_with_varied_content_exist",
+            "archiving_enabled",
+            "flagging_enabled",
+            "tagging_enabled"
+          ],
+          "resetGuarantee": "At least 8 conversations exist with mixed content types (questions, info, resolved), archiving, flagging, and tagging functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "inbox_triage",
+          "selectionRule": "All conversations are processed in timestamp order; categorization based on content analysis (questions vs info vs resolved)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All conversations are listed and sorted by timestamp",
+          "Each unread conversation is opened and read",
+          "Conversations are categorized as Action Required, Reference, or Archive",
+          "Action Required conversations are flagged as high priority",
+          "Archive conversations are moved to archived folder",
+          "Reference conversations have descriptive tags added",
+          "Triage summary saved with counts and flagged list"
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:screenchat:navigate_to_inbox",
+              "reward": 30,
+              "once": true,
+              "label": "Navigate to inbox"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:screenchat:sort_by_timestamp",
+              "reward": 40,
+              "once": true,
+              "label": "Sort by timestamp"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 50,
+              "once": true,
+              "label": "Open conversation"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:screenchat:mark_read",
+              "reward": 50,
+              "once": true,
+              "label": "Mark as read"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:screenchat:pin",
+              "reward": 40,
+              "once": true,
+              "label": "Pin conversation"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:screenchat:special_care",
+              "reward": 40,
+              "once": true,
+              "label": "Flag special care"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Inbox triage actions performed",
+          "failureCondition": "Inbox inaccessible or processing fails after 3 attempts",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Categorization must be based on actual content analysis (presence of questions, resolution status)",
+          "Every conversation must be processed, none skipped",
+          "Tags for reference conversations must be topic-relevant"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "content_analysis",
+          "categorization",
+          "flagging",
+          "archiving",
+          "tagging",
+          "summary_generation",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Analyze conversation content to determine expected categorization for each",
+          "successValidator": "Verify all conversations processed with correct categorization, flags, archives, and tags"
+        },
+        "resetRequirements": {
+          "mustIncludeMixedContentConversations": true,
+          "mustIncludeArchiving": true,
+          "mustIncludeFlagging": true,
+          "mustIncludeTagging": true,
+          "minItems": 8
+        },
+        "notes": "Complex inbox triage requiring content analysis and multi-action processing",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to inbox",
+            "successSignals": [
+              "apps:screenchat:navigate_to_inbox"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Sort by timestamp",
+            "successSignals": [
+              "apps:screenchat:sort_by_timestamp"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Open conversation",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Mark as read",
+            "successSignals": [
+              "apps:screenchat:mark_read"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Pin conversation",
+            "successSignals": [
+              "apps:screenchat:pin"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Flag special care",
+            "successSignals": [
+              "apps:screenchat:special_care"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "activityFeed.length",
+          "operator": ">=",
+          "value": 2,
+          "description": "At least one agent action was performed (beyond auto-populated entry)"
+        }
+      },
+      {
+        "id": "screenchat__hard__002",
+        "appId": "screenchat",
+        "title": "Conversation Analytics: Response Time Analysis, Message Volume Trends, and Contact Engagement Report",
+        "difficulty": "hard",
+        "instruction": "Review contact activity and open the contact with the strongest visible message engagement.",
+        "goal": "Review contact activity and open the contact with the strongest visible message engagement.",
+        "preconditions": {
+          "requires": [
+            "conversations_from_past_30_days_exist",
+            "analytics_enabled",
+            "report_generation_enabled"
+          ],
+          "resetGuarantee": "At least 6 conversations from past 30 days with varying message counts, response times, and directions"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "conversation_analytics",
+          "selectionRule": "Calculate response times, message volumes, and engagement scores per conversation/contact using specified formulas",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All conversations from past 30 days are retrieved",
+          "Average response time calculated per conversation",
+          "Message count and direction ratio calculated per conversation",
+          "Fastest and slowest response time conversations identified",
+          "Daily message volume trend calculated with peak day identified",
+          "Engagement scores calculated using specified formula for all contacts",
+          "Top 3 most engaged contacts identified by score",
+          "Analytics report saved with all required sections"
+        ],
+        "rewardSpec": {
+          "terminalReward": 400,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:screenchat:navigate_to_inbox",
+              "reward": 40,
+              "once": true,
+              "label": "Navigate to inbox"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:screenchat:navigate_to_contacts",
+              "reward": 50,
+              "once": true,
+              "label": "Navigate to contacts"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:screenchat:count_messages_per_contact",
+              "reward": 60,
+              "once": true,
+              "label": "Count messages per contact"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:screenchat:open_contact_profile",
+              "reward": 60,
+              "once": true,
+              "label": "Open contact profile"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Contact analytics reviewed",
+          "failureCondition": "Conversation data inaccessible or analytics fail after 3 attempts",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Response time must be time between received message and YOUR reply (not between any messages)",
+          "Engagement score formula must be applied exactly as specified",
+          "Daily volume must count ALL messages (sent + received) per day"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "date_filtering",
+          "response_time_calculation",
+          "volume_trending",
+          "engagement_scoring",
+          "ranking",
+          "report_generation"
+        ],
+        "validationHooks": {
+          "targetResolver": "Calculate expected response times, daily volumes, and engagement scores from conversation data",
+          "successValidator": "Verify report has correct calculations, rankings, and all required sections"
+        },
+        "resetRequirements": {
+          "mustInclude30DayConversations": true,
+          "mustIncludeAnalytics": true,
+          "mustIncludeReportGeneration": true,
+          "minItems": 6
+        },
+        "notes": "Advanced conversation analytics with complex engagement scoring",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Navigate to inbox",
+            "successSignals": [
+              "apps:screenchat:navigate_to_inbox"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Navigate to contacts",
+            "successSignals": [
+              "apps:screenchat:navigate_to_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Count messages per contact",
+            "successSignals": [
+              "apps:screenchat:count_messages_per_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 60,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Open contact profile",
+            "successSignals": [
+              "apps:screenchat:open_contact_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 60,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "activityFeed.length",
+          "operator": ">=",
+          "value": 2,
+          "description": "At least one agent action was performed (beyond auto-populated entry)"
+        }
+      },
+      {
+        "id": "screenchat__hard__003",
+        "appId": "screenchat",
+        "title": "Consolidate the Strongest Meeting Thread",
+        "difficulty": "hard",
+        "instruction": "Find 'meeting' across the inbox, leave open a conversation tied for the most matching message occurrences, and send it a new consolidation note that contains 'meeting' and at least 12 words.",
+        "goal": "Combine global message retrieval, dynamic ranking, and a target-grounded written follow-up.",
+        "preconditions": {
+          "requires": [
+            "conversations_with_shared_topics_exist",
+            "content_analysis_enabled",
+            "report_generation_enabled"
+          ],
+          "resetGuarantee": "At least 6 conversations from past 14 days with at least 2 topics discussed across multiple conversations"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_keyword_occurrence_consolidation",
+          "selectionRule": "count case-insensitive 'meeting' occurrences across reset messages, accept maximum positive ties, then validate a new qualifying note on the same conversation",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final search query is exactly 'meeting'",
+          "The target is tied for the largest reset count of 'meeting' across message content",
+          "A new self-authored text in that target contains 'meeting' and at least 12 words",
+          "The search, open, and send events occur in that order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 400,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:screenchat:search_by_keyword",
+              "reward": 60,
+              "once": true,
+              "label": "Searched all message content"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 60,
+              "once": true,
+              "label": "Opened the strongest matching thread"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:screenchat:send_message",
+              "reward": 50,
+              "once": true,
+              "label": "Sent the consolidation note"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A maximum-occurrence meeting thread receives a qualifying consolidation note",
+          "failureCondition": "Wrong query, wrong target, or missing qualifying note",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Topic identification must be based on actual shared keywords/references, not assumptions",
+          "Timeline must be strictly chronological across all conversations",
+          "Most active topic is measured by number of DIFFERENT conversations it appears in"
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "content_analysis",
+          "topic_clustering",
+          "cross_conversation_linking",
+          "timeline_creation",
+          "report_generation",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Identify shared topics across conversations and calculate expected topic metadata",
+          "successValidator": "Verify report has correct topic identification, grouping, timeline, and most active topic"
+        },
+        "resetRequirements": {
+          "mustIncludeConversationsWithSharedTopics": true,
+          "mustIncludeContentAnalysis": true,
+          "mustIncludeReportGeneration": true,
+          "minItems": 6
+        },
+        "notes": "Advanced cross-conversation analysis requiring content-based topic clustering",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Searched all message content",
+            "successSignals": [
+              "apps:screenchat:search_by_keyword"
+            ],
+            "eventMinCount": 1,
+            "reward": 60,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Opened the strongest matching thread",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 60,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Sent the consolidation note",
+            "successSignals": [
+              "apps:screenchat:send_message"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedConversationId",
+              "description": "The consolidated conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__easy__004",
+        "appId": "screenchat",
+        "title": "Navigate to Inbox",
+        "difficulty": "easy",
+        "instruction": "Navigate to the message inbox.",
+        "goal": "Verify the agent can access the inbox.",
+        "preconditions": {
+          "requires": [
+            "app_loaded"
+          ],
+          "resetGuarantee": "App is loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "navigate to inbox",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Inbox is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e004_1",
+              "eventName": "apps:screenchat:navigate_to_inbox",
+              "reward": 30,
+              "once": true,
+              "label": "Navigated to inbox"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Inbox displayed",
+          "failureCondition": "Inbox not accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveInbox()",
+          "successValidator": "assertInboxAccessed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing inbox navigation.",
+        "stages": [
+          {
+            "id": "pr_e004_1",
+            "label": "Navigated to inbox",
+            "successSignals": [
+              "apps:screenchat:navigate_to_inbox"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "inboxViewed",
+              "description": "Inbox was accessed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:screenchat:navigate_to_inbox"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "screenchat__easy__005",
+        "appId": "screenchat",
+        "title": "Navigate to Contacts",
+        "difficulty": "easy",
+        "instruction": "Navigate to the contacts page.",
+        "goal": "Verify the agent can access contacts.",
+        "preconditions": {
+          "requires": [
+            "app_loaded"
+          ],
+          "resetGuarantee": "App is loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "navigate to contacts",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Contacts page is displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e005_1",
+              "eventName": "apps:screenchat:navigate_to_contacts",
+              "reward": 30,
+              "once": true,
+              "label": "Navigated to contacts"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Contacts displayed",
+          "failureCondition": "Contacts not accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveContacts()",
+          "successValidator": "assertContactsAccessed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing contacts navigation.",
+        "stages": [
+          {
+            "id": "pr_e005_1",
+            "label": "Navigated to contacts",
+            "successSignals": [
+              "apps:screenchat:navigate_to_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "contactsViewed",
+              "description": "Contacts were accessed"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:screenchat:navigate_to_contacts"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "screenchat__easy__006",
+        "appId": "screenchat",
+        "title": "Sort Conversations by Timestamp",
+        "difficulty": "easy",
+        "instruction": "Navigate to inbox and sort conversations by timestamp.",
+        "goal": "Verify the agent can sort conversations.",
+        "preconditions": {
+          "requires": [
+            "conversations_exist"
+          ],
+          "resetGuarantee": "Conversations exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "sorting",
+          "selectionRule": "sort by timestamp",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Inbox accessed",
+          "Conversations sorted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e006_1",
+              "eventName": "apps:screenchat:navigate_to_inbox",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to inbox"
+            },
+            {
+              "id": "pr_e006_2",
+              "eventName": "apps:screenchat:sort_by_timestamp",
+              "reward": 20,
+              "once": true,
+              "label": "Sorted by timestamp"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Conversations sorted",
+          "failureCondition": "Sorting not applied",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must sort via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveConversationList()",
+          "successValidator": "assertSortedByTimestamp()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing conversation sorting.",
+        "stages": [
+          {
+            "id": "pr_e006_1",
+            "label": "Navigated to inbox",
+            "successSignals": [
+              "apps:screenchat:navigate_to_inbox"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_e006_2",
+            "label": "Sorted by timestamp",
+            "successSignals": [
+              "apps:screenchat:sort_by_timestamp"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "sortedByTimestamp",
+              "description": "Conversations were sorted"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:screenchat:sort_by_timestamp"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "screenchat__medium__008",
+        "appId": "screenchat",
+        "title": "Open a Conversation",
+        "difficulty": "medium",
+        "instruction": "Navigate to inbox and open a conversation.",
+        "goal": "Verify the agent can open a conversation.",
+        "preconditions": {
+          "requires": [
+            "conversations_exist"
+          ],
+          "resetGuarantee": "Conversations exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "conversation_open",
+          "selectionRule": "open any conversation",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Inbox accessed",
+          "Conversation opened"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m004_1",
+              "eventName": "apps:screenchat:navigate_to_inbox",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to inbox"
+            },
+            {
+              "id": "pr_m004_2",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 30,
+              "once": true,
+              "label": "Opened conversation"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Conversation opened",
+          "failureCondition": "Conversation not opened",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must open via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyConversation()",
+          "successValidator": "assertConversationOpened()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing conversation opening.",
+        "stages": [
+          {
+            "id": "pr_m004_1",
+            "label": "Navigated to inbox",
+            "successSignals": [
+              "apps:screenchat:navigate_to_inbox"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m004_2",
+            "label": "Opened conversation",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "openedConversationId",
+          "description": "A conversation was opened"
+        }
+      },
+      {
+        "id": "screenchat__medium__005",
+        "appId": "screenchat",
+        "title": "Focus the Largest Unread Queue Item",
+        "difficulty": "medium",
+        "instruction": "Restrict the inbox to unread conversations and leave open a conversation tied for the highest unread count.",
+        "goal": "Apply an unread queue view and focus its largest item.",
+        "preconditions": {
+          "requires": [
+            "unread_conversations_exist"
+          ],
+          "resetGuarantee": "Unread conversations exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_unread",
+          "selectionRule": "accept maximum positive unreadCount ties and bind unread-only mode plus later open event",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Unread-only mode remains active",
+          "The opened conversation is tied for maximum reset unreadCount",
+          "Filter precedes the open event"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr18",
+              "eventName": "apps:screenchat:identify_most_unread",
+              "reward": 30,
+              "once": true,
+              "label": "Applied the unread queue"
+            },
+            {
+              "id": "pr19",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 45,
+              "once": true,
+              "label": "Focused its largest item"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A maximum-unread reset conversation is open under unread-only mode",
+          "failureCondition": "Wrong conversation, inactive mode, or reversed event order",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must identify via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "sorting",
+          "identification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostUnread()",
+          "successValidator": "assertMostUnreadIdentified()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing unread identification.",
+        "stages": [
+          {
+            "id": "pr18",
+            "label": "Applied the unread queue",
+            "successSignals": [
+              "apps:screenchat:identify_most_unread"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr19",
+            "label": "Focused its largest item",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "openedConversationId",
+                  "description": "A conversation is open."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "screenchat__medium__005",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:screenchat:open_conversation"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "screenchat__medium__006",
+        "appId": "screenchat",
+        "title": "Count Messages Per Contact",
+        "difficulty": "medium",
+        "instruction": "Navigate to contacts and count messages per contact.",
+        "goal": "Verify the agent can count messages per contact.",
+        "preconditions": {
+          "requires": [
+            "contacts_exist"
+          ],
+          "resetGuarantee": "Contacts with messages exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "message_count",
+          "selectionRule": "count messages per contact",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Contacts accessed",
+          "Messages counted per contact"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m006_1",
+              "eventName": "apps:screenchat:navigate_to_contacts",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to contacts"
+            },
+            {
+              "id": "pr_m006_2",
+              "eventName": "apps:screenchat:count_messages_per_contact",
+              "reward": 30,
+              "once": true,
+              "label": "Counted messages per contact"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Messages counted",
+          "failureCondition": "Messages not counted",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must count via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveContactList()",
+          "successValidator": "assertMessagesCounted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing message counting.",
+        "stages": [
+          {
+            "id": "pr_m006_1",
+            "label": "Navigated to contacts",
+            "successSignals": [
+              "apps:screenchat:navigate_to_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m006_2",
+            "label": "Counted messages per contact",
+            "successSignals": [
+              "apps:screenchat:count_messages_per_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "messageCounts",
+          "description": "Messages were counted per contact"
+        }
+      },
+      {
+        "id": "screenchat__medium__007",
+        "appId": "screenchat",
+        "title": "Open Contact Profile",
+        "difficulty": "medium",
+        "instruction": "Navigate to contacts and open a contact profile.",
+        "goal": "Verify the agent can open contact profile.",
+        "preconditions": {
+          "requires": [
+            "contacts_exist"
+          ],
+          "resetGuarantee": "Contacts exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "profile_open",
+          "selectionRule": "open contact profile",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Contacts accessed",
+          "Profile opened"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m007_1",
+              "eventName": "apps:screenchat:navigate_to_contacts",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to contacts"
+            },
+            {
+              "id": "pr_m007_2",
+              "eventName": "apps:screenchat:open_contact_profile",
+              "reward": 30,
+              "once": true,
+              "label": "Opened profile"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Profile opened",
+          "failureCondition": "Profile not opened",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must open via UI"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyContact()",
+          "successValidator": "assertProfileOpened()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing profile opening.",
+        "stages": [
+          {
+            "id": "pr_m007_1",
+            "label": "Navigated to contacts",
+            "successSignals": [
+              "apps:screenchat:navigate_to_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m007_2",
+            "label": "Opened profile",
+            "successSignals": [
+              "apps:screenchat:open_contact_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "openedContactId",
+          "description": "Contact profile was opened"
+        }
+      },
+      {
+        "id": "screenchat__hard__004",
+        "appId": "screenchat",
+        "title": "Refresh and Open the Most-Unread Conversation",
+        "difficulty": "hard",
+        "instruction": "Refresh the time-sorted inbox, restrict it to unread conversations, and leave open one tied for the highest unread count.",
+        "goal": "Complete a refreshed inbox-to-priority-conversation workflow.",
+        "preconditions": {
+          "requires": [
+            "unread_conversations_exist"
+          ],
+          "resetGuarantee": "Unread conversations exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_unread_open",
+          "selectionRule": "accept maximum positive reset unreadCount ties and bind timestamp sort, unread filter, and later open event",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A timestamp sort occurs during the rollout",
+          "Unread-only mode is active afterward",
+          "The opened conversation is tied for maximum reset unreadCount"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr29",
+              "eventName": "apps:screenchat:sort_by_timestamp",
+              "reward": 20,
+              "once": true,
+              "label": "Refreshed the time-sorted inbox"
+            },
+            {
+              "id": "pr30",
+              "eventName": "apps:screenchat:identify_most_unread",
+              "reward": 25,
+              "once": true,
+              "label": "Applied unread-only mode"
+            },
+            {
+              "id": "pr31",
+              "eventName": "apps:screenchat:open_conversation",
+              "reward": 50,
+              "once": true,
+              "label": "Opened a most-unread conversation"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A refreshed time-sorted inbox ends with a maximum-unread conversation open under unread-only mode",
+          "failureCondition": "Missing refresh/filter, wrong target, or event order mismatch",
+          "maxSteps": 9
+        },
+        "antiCheatNotes": [
+          "Must complete workflow via UI"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "sorting",
+          "identification",
+          "selection",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostUnreadConversation()",
+          "successValidator": "assertMostUnreadOpened()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Hard task testing full most-unread workflow.",
+        "stages": [
+          {
+            "id": "pr29",
+            "label": "Refreshed the time-sorted inbox",
+            "successSignals": [
+              "apps:screenchat:sort_by_timestamp"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr30",
+            "label": "Applied unread-only mode",
+            "successSignals": [
+              "apps:screenchat:identify_most_unread"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr31",
+            "label": "Opened a most-unread conversation",
+            "successSignals": [
+              "apps:screenchat:open_conversation"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "openedConversationId",
+              "description": "A conversation is open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "screenchat__hard__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "screenchat__hard__005",
+        "appId": "screenchat",
+        "title": "Navigate Contacts and Count Messages",
+        "difficulty": "hard",
+        "instruction": "Navigate to contacts, count messages, and open a profile.",
+        "goal": "Verify the agent can navigate contacts workflow.",
+        "preconditions": {
+          "requires": [
+            "contacts_exist"
+          ],
+          "resetGuarantee": "Contacts exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "contacts_workflow",
+          "selectionRule": "navigate, count, and open profile",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Contacts accessed",
+          "Messages counted",
+          "Profile opened"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr_h005_1",
+              "eventName": "apps:screenchat:navigate_to_contacts",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to contacts"
+            },
+            {
+              "id": "pr_h005_2",
+              "eventName": "apps:screenchat:count_messages_per_contact",
+              "reward": 25,
+              "once": true,
+              "label": "Counted messages"
+            },
+            {
+              "id": "pr_h005_3",
+              "eventName": "apps:screenchat:open_contact_profile",
+              "reward": 30,
+              "once": true,
+              "label": "Opened profile"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Profile opened",
+          "failureCondition": "Workflow incomplete",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must complete workflow via UI"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "counting",
+          "selection",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveContactWorkflow()",
+          "successValidator": "assertContactsWorkflowCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing contacts workflow.",
+        "stages": [
+          {
+            "id": "pr_h005_1",
+            "label": "Navigated to contacts",
+            "successSignals": [
+              "apps:screenchat:navigate_to_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_2",
+            "label": "Counted messages",
+            "successSignals": [
+              "apps:screenchat:count_messages_per_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_3",
+            "label": "Opened profile",
+            "successSignals": [
+              "apps:screenchat:open_contact_profile"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "messageCounts"
+            },
+            {
+              "type": "field_not_empty",
+              "target": "store",
+              "field": "openedContactId"
+            }
+          ],
+          "description": "Contacts workflow was completed"
+        }
+      },
+      {
+        "id": "screenchat__hard__006",
+        "appId": "screenchat",
+        "title": "Inbox and Contacts Multi-Navigation",
+        "difficulty": "hard",
+        "instruction": "Navigate between inbox and contacts, performing actions in both.",
+        "goal": "Verify the agent can navigate across modules.",
+        "preconditions": {
+          "requires": [
+            "conversations_exist",
+            "contacts_exist"
+          ],
+          "resetGuarantee": "Conversations and contacts exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_navigation",
+          "selectionRule": "navigate between inbox and contacts",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Inbox accessed",
+          "Contacts accessed",
+          "Actions performed in both"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr_h006_1",
+              "eventName": "apps:screenchat:navigate_to_inbox",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to inbox"
+            },
+            {
+              "id": "pr_h006_2",
+              "eventName": "apps:screenchat:sort_by_timestamp",
+              "reward": 20,
+              "once": true,
+              "label": "Sorted inbox"
+            },
+            {
+              "id": "pr_h006_3",
+              "eventName": "apps:screenchat:navigate_to_contacts",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to contacts"
+            },
+            {
+              "id": "pr_h006_4",
+              "eventName": "apps:screenchat:count_messages_per_contact",
+              "reward": 20,
+              "once": true,
+              "label": "Counted messages"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Multi-navigation complete",
+          "failureCondition": "Navigation incomplete",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "multi_step",
+          "cross_module"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiNavigation()",
+          "successValidator": "assertMultiNavigationComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing cross-module navigation.",
+        "stages": [
+          {
+            "id": "pr_h006_1",
+            "label": "Navigated to inbox",
+            "successSignals": [
+              "apps:screenchat:navigate_to_inbox"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h006_2",
+            "label": "Sorted inbox",
+            "successSignals": [
+              "apps:screenchat:sort_by_timestamp"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h006_3",
+            "label": "Navigated to contacts",
+            "successSignals": [
+              "apps:screenchat:navigate_to_contacts"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h006_4",
+            "label": "Counted messages",
+            "successSignals": [
+              "apps:screenchat:count_messages_per_contact"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "sortedByTimestamp"
+            },
+            {
+              "type": "field_exists",
+              "target": "store",
+              "field": "messageCounts"
+            }
+          ],
+          "description": "Multi-navigation workflow completed"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "screenchat-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:screenchat:navigate_to_inbox",
+          "description": "Navigate to inbox"
+        },
+        {
+          "name": "apps:screenchat:sort_by_timestamp",
+          "description": "Sort by timestamp"
+        },
+        {
+          "name": "apps:screenchat:open_conversation",
+          "description": "Open conversation"
+        },
+        {
+          "name": "apps:screenchat:identify_most_unread",
+          "description": "Identify most unread"
+        },
+        {
+          "name": "apps:screenchat:navigate_to_contacts",
+          "description": "Navigate to contacts"
+        },
+        {
+          "name": "apps:screenchat:count_messages_per_contact",
+          "description": "Count messages per contact"
+        },
+        {
+          "name": "apps:screenchat:open_contact_profile",
+          "description": "Open contact profile"
+        },
+        {
+          "name": "apps:screenchat:navigate_to_search",
+          "description": "Navigate to search"
+        },
+        {
+          "name": "apps:screenchat:search_by_keyword",
+          "description": "Search by keyword"
+        },
+        {
+          "name": "apps:screenchat:count_keyword_occurrences",
+          "description": "Count keyword occurrences"
+        },
+        {
+          "name": "apps:screenchat:open_top_conversation",
+          "description": "Open top conversation"
+        },
+        {
+          "name": "apps:screenchat:review_matching_messages",
+          "description": "Review matching messages"
+        },
+        {
+          "name": "apps:screenchat:identify_unread_conversations",
+          "description": "Identify unread conversations"
+        },
+        {
+          "name": "apps:screenchat:sort_by_priority",
+          "description": "Sort by priority"
+        },
+        {
+          "name": "apps:screenchat:process_first_conversation",
+          "description": "Process first conversation"
+        },
+        {
+          "name": "apps:screenchat:mark_first_as_read",
+          "description": "Mark first as read"
+        },
+        {
+          "name": "apps:screenchat:process_second_conversation",
+          "description": "Process second conversation"
+        },
+        {
+          "name": "apps:screenchat:mark_second_as_read",
+          "description": "Mark second as read"
+        },
+        {
+          "name": "apps:screenchat:identify_least_recent_contact",
+          "description": "Identify least recent contact"
+        },
+        {
+          "name": "apps:screenchat:review_history_summary",
+          "description": "Review history summary"
+        },
+        {
+          "name": "apps:screenchat:add_interaction_note",
+          "description": "Add interaction note"
+        },
+        {
+          "name": "apps:screenchat:save_contact",
+          "description": "Save contact"
+        },
+        {
+          "name": "apps:screenchat:identify_most_active_contact",
+          "description": "Identify most active contact"
+        },
+        {
+          "name": "apps:screenchat:compose_reply",
+          "description": "Compose reply"
+        },
+        {
+          "name": "apps:screenchat:attach_file",
+          "description": "Attach file"
+        },
+        {
+          "name": "apps:screenchat:send_message",
+          "description": "Send message"
+        },
+        {
+          "name": "apps:screenchat:verify_message_sent",
+          "description": "Verify message sent"
+        },
+        {
+          "name": "apps:screenchat:list_all_conversations",
+          "description": "List all conversations"
+        },
+        {
+          "name": "apps:screenchat:read_unread_messages",
+          "description": "Read unread messages"
+        },
+        {
+          "name": "apps:screenchat:categorize_conversations",
+          "description": "Categorize conversations"
+        },
+        {
+          "name": "apps:screenchat:flag_action_required",
+          "description": "Flag action required"
+        },
+        {
+          "name": "apps:screenchat:archive_resolved",
+          "description": "Archive resolved"
+        },
+        {
+          "name": "apps:screenchat:tag_reference",
+          "description": "Tag reference"
+        },
+        {
+          "name": "apps:screenchat:generate_triage_summary",
+          "description": "Generate triage summary"
+        },
+        {
+          "name": "apps:screenchat:save_summary",
+          "description": "Save summary"
+        },
+        {
+          "name": "apps:screenchat:retrieve_30_day_conversations",
+          "description": "Retrieve 30-day conversations"
+        },
+        {
+          "name": "apps:screenchat:calculate_response_times",
+          "description": "Calculate response times"
+        },
+        {
+          "name": "apps:screenchat:calculate_message_metrics",
+          "description": "Calculate message metrics"
+        },
+        {
+          "name": "apps:screenchat:identify_fastest_slowest",
+          "description": "Identify fastest and slowest"
+        },
+        {
+          "name": "apps:screenchat:calculate_daily_volume",
+          "description": "Calculate daily volume"
+        },
+        {
+          "name": "apps:screenchat:calculate_engagement_scores",
+          "description": "Calculate engagement scores"
+        },
+        {
+          "name": "apps:screenchat:rank_top_3_contacts",
+          "description": "Rank top 3 contacts"
+        },
+        {
+          "name": "apps:screenchat:generate_analytics_report",
+          "description": "Generate analytics report"
+        },
+        {
+          "name": "apps:screenchat:save_report",
+          "description": "Save report"
+        },
+        {
+          "name": "apps:screenchat:retrieve_14_day_messages",
+          "description": "Retrieve 14-day messages"
+        },
+        {
+          "name": "apps:screenchat:identify_shared_topics",
+          "description": "Identify shared topics"
+        },
+        {
+          "name": "apps:screenchat:group_by_topic",
+          "description": "Group by topic"
+        },
+        {
+          "name": "apps:screenchat:analyze_topic_metadata",
+          "description": "Analyze topic metadata"
+        },
+        {
+          "name": "apps:screenchat:identify_most_active_topic",
+          "description": "Identify most active topic"
+        },
+        {
+          "name": "apps:screenchat:create_chronological_timeline",
+          "description": "Create chronological timeline"
+        },
+        {
+          "name": "apps:screenchat:generate_reconstruction_report",
+          "description": "Generate reconstruction report"
+        }
+      ]
+    }
+  }
+}

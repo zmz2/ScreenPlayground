@@ -1,0 +1,1239 @@
+{
+  "appId": "grant-review",
+  "appName": "GrantReview",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "grant-review__easy__001",
+      "appId": "grant-review",
+      "title": "View Latest Submission in Review Queue",
+      "difficulty": "easy",
+      "instruction": "Navigate to the submission list, sort submissions by submission date in descending order, and open the most recent submission to view its details.",
+      "goal": "Verify the agent can navigate to the submission list, apply date sorting, and open a specific submission detail view.",
+      "preconditions": {
+        "requires": [
+          "submissions_exist"
+        ],
+        "resetGuarantee": "At least 3 submissions exist in the review queue"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "submission",
+        "selectionRule": "Sort by submission_date descending, select first submission",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Submission detail page is displayed",
+        "Submission date matches the most recent submission date",
+        "Full submission details are loaded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:navigate_to_submission_list",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to submission list"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:sort_submissions_by_date",
+            "reward": 25,
+            "once": true,
+            "label": "Sort submissions by date"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:open_submission_detail",
+            "reward": 30,
+            "once": true,
+            "label": "Open submission detail"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_submission",
+            "penalty": -30,
+            "condition": "Opened submission is not the most recent one"
+          }
+        ],
+        "doneCondition": "Most recent submission detail page is fully displayed",
+        "failureCondition": "Cannot find submission list or no submissions available after 5 attempts",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Agent must use sorting mechanism, not assume fixed position",
+        "Target submission changes dynamically based on data"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get most recent submission ID from submission list API",
+        "successValidator": "Verify current page URL contains target submission ID"
+      },
+      "resetRequirements": {
+        "mustIncludeSubmissions": true,
+        "minItems": 3
+      },
+      "notes": "Tests basic navigation and sorting capability in submission module",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "grant-review__easy__002",
+      "appId": "grant-review",
+      "title": "View Assigned Review Task",
+      "difficulty": "easy",
+      "instruction": "Navigate to the blind review assignment section and open the review task with the earliest deadline among your assigned tasks.",
+      "goal": "Verify the agent can access assigned review tasks and identify the most urgent one by deadline.",
+      "preconditions": {
+        "requires": [
+          "assigned_review_tasks_exist"
+        ],
+        "resetGuarantee": "At least 3 review tasks are assigned to the current user with varying deadlines"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "review_task",
+        "selectionRule": "Filter assigned tasks, select task with minimum deadline date (earliest deadline)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Review task detail page is opened",
+        "Task deadline is the earliest among all assigned tasks",
+        "Task details and submission content are visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:navigate_to_review_assignments",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to review assignments"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:identify_earliest_deadline",
+            "reward": 30,
+            "once": true,
+            "label": "Identify earliest deadline task"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:open_review_task",
+            "reward": 25,
+            "once": true,
+            "label": "Open review task"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_task",
+            "penalty": -30,
+            "condition": "Selected task does not have the earliest deadline"
+          }
+        ],
+        "doneCondition": "Earliest deadline review task is displayed with full details",
+        "failureCondition": "No assigned review tasks found or navigation fails after 5 attempts",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Agent must compare deadlines across all assigned tasks",
+        "Cannot rely on fixed task IDs or names"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "date_comparison",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Query all assigned review tasks and return ID of task with minimum deadline",
+        "successValidator": "Verify opened task's deadline equals min deadline in dataset"
+      },
+      "resetRequirements": {
+        "mustIncludeAssignedReviewTasks": true,
+        "minItems": 3
+      },
+      "notes": "Tests filtering and deadline comparison abilities",
+      "finalCheck": {
+        "type": "field_not_equals",
+        "store": "grant-review",
+        "field": "selectedExpertId",
+        "value": "E-001"
+      }
+    },
+    {
+      "id": "grant-review__easy__003",
+      "appId": "grant-review",
+      "title": "Check Expert Database for Specific Specialty",
+      "difficulty": "easy",
+      "instruction": "Navigate to the expert database management section and search for experts with a specific research specialty. Select the expert with the highest number of published papers from the search results.",
+      "goal": "Verify the agent can search the expert database and rank results by publication count.",
+      "preconditions": {
+        "requires": [
+          "expert_database_populated"
+        ],
+        "resetGuarantee": "Expert database contains at least 5 experts with varying publication counts and specialties"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "expert",
+        "selectionRule": "Search by specified specialty, select expert with maximum published_papers count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Expert database search is performed",
+        "Expert with most publications in the specialty is identified",
+        "Expert profile details are displayed"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:navigate_to_expert_database",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to expert database"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:search_by_specialty",
+            "reward": 25,
+            "once": true,
+            "label": "Search by specialty"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:select_highest_publication_expert",
+            "reward": 30,
+            "once": true,
+            "label": "Select expert with most publications"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_expert",
+            "penalty": -30,
+            "condition": "Selected expert does not have the highest publication count"
+          }
+        ],
+        "doneCondition": "Expert profile with highest publications in specialty is displayed",
+        "failureCondition": "Expert database inaccessible or no experts found for specialty",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Must filter by specialty first, then compare publication counts",
+        "Target changes based on database content"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "search",
+        "data_comparison",
+        "profile_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Search experts by specialty and return ID of expert with max published_papers",
+        "successValidator": "Verify opened expert ID matches target resolver result"
+      },
+      "resetRequirements": {
+        "mustIncludeExpertDatabase": true,
+        "minItems": 5
+      },
+      "notes": "Tests database search and ranking capabilities",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_equals",
+            "target": "store",
+            "field": "auditPageVisited",
+            "value": true
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "actionFeed.length",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Audit page visited and actions performed"
+      }
+    },
+    {
+      "id": "grant-review__medium__001",
+      "appId": "grant-review",
+      "title": "Complete Round Scoring for Assigned Submission",
+      "difficulty": "medium",
+      "instruction": "Open your assigned review task for the current round. Score the submission on all evaluation criteria (innovation, feasibility, impact, and methodology) using the scoring rubric. Provide a written justification for each score. Add an overall recommendation (approve, revise, reject) and submit the completed review.",
+      "goal": "Verify the agent can complete a full scoring workflow with multiple criteria evaluations and written justifications.",
+      "preconditions": {
+        "requires": [
+          "assigned_review_available",
+          "scoring_rubric_defined"
+        ],
+        "resetGuarantee": "Review task is assigned with all evaluation criteria and scoring rubric available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "review_scoring",
+        "selectionRule": "Select assigned review task for current round by minimum deadline",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Review task is opened",
+        "All four criteria (innovation, feasibility, impact, methodology) are scored",
+        "Written justification is provided for each score",
+        "Overall recommendation is selected",
+        "Review is successfully submitted"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:open_review_task",
+            "reward": 15,
+            "once": true,
+            "label": "Open review task"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:score_innovation",
+            "reward": 15,
+            "once": true,
+            "label": "Score innovation"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:justify_innovation",
+            "reward": 10,
+            "once": true,
+            "label": "Justify innovation score"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:grant-review:score_feasibility",
+            "reward": 15,
+            "once": true,
+            "label": "Score feasibility"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:grant-review:justify_feasibility",
+            "reward": 10,
+            "once": true,
+            "label": "Justify feasibility score"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:grant-review:score_impact",
+            "reward": 15,
+            "once": true,
+            "label": "Score impact"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:grant-review:justify_impact",
+            "reward": 10,
+            "once": true,
+            "label": "Justify impact score"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:grant-review:score_methodology",
+            "reward": 15,
+            "once": true,
+            "label": "Score methodology"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:grant-review:justify_methodology",
+            "reward": 10,
+            "once": true,
+            "label": "Justify methodology score"
+          },
+          {
+            "id": "pr10",
+            "eventName": "apps:grant-review:set_overall_recommendation",
+            "reward": 10,
+            "once": true,
+            "label": "Set overall recommendation"
+          },
+          {
+            "id": "pr11",
+            "eventName": "apps:grant-review:submit_review",
+            "reward": 20,
+            "once": true,
+            "label": "Submit review"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_score",
+            "penalty": -20,
+            "condition": "Any criterion is left unscored"
+          },
+          {
+            "name": "missing_justification",
+            "penalty": -15,
+            "condition": "Any score lacks written justification"
+          },
+          {
+            "name": "missing_recommendation",
+            "penalty": -20,
+            "condition": "No overall recommendation provided"
+          }
+        ],
+        "doneCondition": "Review is submitted with all scores, justifications, and recommendation",
+        "failureCondition": "Review submission fails or validation errors persist after 3 correction attempts",
+        "maxSteps": 14
+      },
+      "antiCheatNotes": [
+        "All four criteria must be scored, cannot skip any",
+        "Justifications must be meaningful text, not single words"
+      ],
+      "estimatedSteps": 12,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "multi_criteria_evaluation",
+        "submission"
+      ],
+      "validationHooks": {
+        "targetResolver": "N/A - review task is assigned",
+        "successValidator": "Verify review submission contains all 4 scores with justifications and recommendation"
+      },
+      "resetRequirements": {
+        "mustIncludeAssignedReview": true,
+        "mustIncludeScoringRubric": true,
+        "minItems": 1
+      },
+      "notes": "Core review workflow task - essential grant review capability",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "auditPageVisited",
+        "operator": "==",
+        "value": true,
+        "description": "Audit page has been visited"
+      }
+    },
+    {
+      "id": "grant-review__medium__002",
+      "appId": "grant-review",
+      "title": "Handle Avoidance/Conflict Declaration",
+      "difficulty": "medium",
+      "instruction": "Review your assigned submissions for potential conflicts of interest. For any submission where the applicant shares the same institution as you, declare an avoidance conflict with the appropriate reason (institutional conflict). Submit the avoidance declaration and confirm the submission is reassigned.",
+      "goal": "Verify the agent can identify institutional conflicts, properly declare avoidance, and confirm reassignment.",
+      "preconditions": {
+        "requires": [
+          "assigned_submissions_with_conflicts_exist",
+          "user_institution_defined"
+        ],
+        "resetGuarantee": "At least one assigned submission has applicant from the same institution as the current user"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "conflict_submission",
+        "selectionRule": "Among assigned submissions, find submissions where applicant.institution equals current_user.institution",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Assigned submissions are reviewed for conflicts",
+        "Institutional conflict is correctly identified",
+        "Avoidance declaration is submitted with reason",
+        "Submission reassignment is confirmed"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:review_assigned_submissions",
+            "reward": 20,
+            "once": true,
+            "label": "Review assigned submissions"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:identify_institutional_conflict",
+            "reward": 30,
+            "once": true,
+            "label": "Identify institutional conflict"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:declare_avoidance",
+            "reward": 30,
+            "once": true,
+            "label": "Declare avoidance"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:grant-review:confirm_reassignment",
+            "reward": 25,
+            "once": true,
+            "label": "Confirm reassignment"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_conflict",
+            "penalty": -35,
+            "condition": "Institutional conflict not identified"
+          },
+          {
+            "name": "wrong_reason",
+            "penalty": -25,
+            "condition": "Avoidance reason is not institutional conflict"
+          },
+          {
+            "name": "no_confirmation",
+            "penalty": -20,
+            "condition": "Reassignment not confirmed"
+          }
+        ],
+        "doneCondition": "Avoidance declared and reassignment confirmed for conflicting submission",
+        "failureCondition": "No conflicts found when they exist or avoidance submission fails",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must compare applicant institution with user institution",
+        "Cannot declare avoidance for non-conflicting submissions"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "data_comparison",
+        "conflict_detection",
+        "declaration"
+      ],
+      "validationHooks": {
+        "targetResolver": "Compare user institution with all assigned submission applicant institutions",
+        "successValidator": "Verify avoidance declaration exists for the conflicting submission"
+      },
+      "resetRequirements": {
+        "mustIncludeAssignedSubmissionsWithInstitutionalConflict": true,
+        "mustIncludeUserInstitution": true,
+        "minItems": 1
+      },
+      "notes": "Tests conflict of interest detection and handling",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "grant-review__medium__003",
+      "appId": "grant-review",
+      "title": "View and Analyze Round Scoring Results",
+      "difficulty": "medium",
+      "instruction": "Navigate to the round scoring results section for the completed review round. Identify the submission with the highest average score across all reviewers. View the detailed scoring breakdown showing individual reviewer scores for each evaluation criterion.",
+      "goal": "Verify the agent can analyze aggregated scoring data and drill down to individual reviewer scores.",
+      "preconditions": {
+        "requires": [
+          "completed_review_round_with_scores"
+        ],
+        "resetGuarantee": "At least one completed review round with scores from multiple reviewers exists"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "top_scoring_submission",
+        "selectionRule": "Calculate average score per submission across all reviewers, select submission with maximum average score",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Round scoring results are displayed",
+        "Submission with highest average score is identified",
+        "Detailed scoring breakdown is visible with individual reviewer scores",
+        "All evaluation criterion scores are shown per reviewer"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:navigate_to_round_results",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to round results"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:calculate_average_scores",
+            "reward": 30,
+            "once": true,
+            "label": "Calculate average scores"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:identify_top_submission",
+            "reward": 25,
+            "once": true,
+            "label": "Identify top scoring submission"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:grant-review:view_scoring_breakdown",
+            "reward": 35,
+            "once": true,
+            "label": "View scoring breakdown"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_submission",
+            "penalty": -30,
+            "condition": "Selected submission does not have highest average"
+          },
+          {
+            "name": "incomplete_breakdown",
+            "penalty": -25,
+            "condition": "Scoring breakdown not fully viewed"
+          }
+        ],
+        "doneCondition": "Top scoring submission's detailed breakdown is fully displayed",
+        "failureCondition": "Round results inaccessible or no scores available",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must calculate averages correctly across all reviewers",
+        "Breakdown must show all criteria scores per reviewer"
+      ],
+      "estimatedSteps": 8,
+      "requiredCapabilities": [
+        "navigation",
+        "data_aggregation",
+        "calculation",
+        "detail_drill_down"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate average scores per submission and return ID of submission with max average",
+        "successValidator": "Verify current page shows target submission's full scoring breakdown"
+      },
+      "resetRequirements": {
+        "mustIncludeCompletedRoundWithScores": true,
+        "minItems": 1
+      },
+      "notes": "Tests data analysis and score aggregation capabilities",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "actionFeed.length",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 actions performed"
+      }
+    },
+    {
+      "id": "grant-review__medium__004",
+      "appId": "grant-review",
+      "title": "Review Audit Log for Permission Changes",
+      "difficulty": "medium",
+      "instruction": "Navigate to the audit log section and filter for permission-related events. Find the most recent permission change event and review the complete details including who made the change, what permission was modified, for which user, and the timestamp.",
+      "goal": "Verify the agent can navigate audit logs, filter by event type, and extract detailed change information.",
+      "preconditions": {
+        "requires": [
+          "audit_log_with_permission_events"
+        ],
+        "resetGuarantee": "Audit log contains at least 5 permission-related events among other event types"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "permission_change_event",
+        "selectionRule": "Filter events by type 'permission_change', select event with maximum timestamp (most recent)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Audit log is accessed",
+        "Permission events are filtered",
+        "Most recent permission change is identified",
+        "Complete event details (actor, permission, target_user, timestamp) are visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:navigate_to_audit_log",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to audit log"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:filter_permission_events",
+            "reward": 25,
+            "once": true,
+            "label": "Filter permission events"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:identify_most_recent_change",
+            "reward": 25,
+            "once": true,
+            "label": "Identify most recent change"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:grant-review:extract_event_details",
+            "reward": 30,
+            "once": true,
+            "label": "Extract event details"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_event",
+            "penalty": -25,
+            "condition": "Selected event is not the most recent permission change"
+          },
+          {
+            "name": "incomplete_details",
+            "penalty": -20,
+            "condition": "Not all event details extracted"
+          }
+        ],
+        "doneCondition": "Most recent permission change event details are fully displayed",
+        "failureCondition": "Audit log inaccessible or no permission events found",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Must filter specifically for permission events, not just browse all events",
+        "Timestamp comparison must be accurate"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "filtering",
+        "log_review",
+        "detail_extraction"
+      ],
+      "validationHooks": {
+        "targetResolver": "Filter audit log for permission_change events and return ID of most recent by timestamp",
+        "successValidator": "Verify current page shows target event's complete details"
+      },
+      "resetRequirements": {
+        "mustIncludeAuditLogWithPermissionEvents": true,
+        "minItems": 5
+      },
+      "notes": "Tests audit log navigation and event filtering",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "auditPageVisited",
+        "operator": "==",
+        "value": true,
+        "description": "Audit page has been visited"
+      }
+    },
+    {
+      "id": "grant-review__hard__001",
+      "appId": "grant-review",
+      "title": "Complete Full Review Cycle: Assignment, Scoring, Conflict Handling, Result Publication",
+      "difficulty": "hard",
+      "instruction": "Execute a complete grant review cycle: (1) Navigate to blind review assignments and accept your assigned submissions for the current round; (2) For each assigned submission, check for conflicts of interest - if any institutional conflict exists, declare avoidance immediately; (3) For submissions without conflicts, complete the full scoring rubric (all four criteria with justifications) and submit reviews; (4) After all reviews are submitted, navigate to round results to verify your scores are recorded; (5) If you have administrative permissions, publish the round results announcement with the ranked list of submissions based on average scores.",
+      "goal": "Verify the agent can execute the complete review cycle including assignment acceptance, conflict detection, comprehensive scoring, and results publication.",
+      "preconditions": {
+        "requires": [
+          "review_round_active",
+          "assignments_available",
+          "admin_permissions_granted"
+        ],
+        "resetGuarantee": "Active review round with assigned submissions, at least one with institutional conflict"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "full_review_cycle",
+        "selectionRule": "Accept all assigned submissions, handle conflicts for matching institutions, score non-conflicting submissions",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Review assignments are accepted",
+        "Conflicts are correctly identified and declared",
+        "All non-conflicting submissions are fully scored with justifications",
+        "Round results verification shows scores recorded",
+        "Results announcement is published with ranked list"
+      ],
+      "rewardSpec": {
+        "terminalReward": 300,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:navigate_to_assignments",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to assignments"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:accept_assignments",
+            "reward": 20,
+            "once": true,
+            "label": "Accept assignments"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:check_conflicts",
+            "reward": 25,
+            "once": true,
+            "label": "Check for conflicts"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:grant-review:declare_avoidance_if_needed",
+            "reward": 30,
+            "once": true,
+            "label": "Declare avoidance if needed"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:grant-review:complete_scoring_all_criteria",
+            "reward": 50,
+            "once": true,
+            "label": "Complete scoring all criteria"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:grant-review:submit_reviews",
+            "reward": 25,
+            "once": true,
+            "label": "Submit reviews"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:grant-review:verify_scores_recorded",
+            "reward": 25,
+            "once": true,
+            "label": "Verify scores recorded"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:grant-review:publish_results_announcement",
+            "reward": 50,
+            "once": true,
+            "label": "Publish results announcement"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:grant-review:include_ranked_list",
+            "reward": 30,
+            "once": true,
+            "label": "Include ranked list"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missed_conflict",
+            "penalty": -40,
+            "condition": "Institutional conflict not identified and declared"
+          },
+          {
+            "name": "incomplete_scoring",
+            "penalty": -35,
+            "condition": "Not all criteria scored for non-conflicting submissions"
+          },
+          {
+            "name": "missing_announcement",
+            "penalty": -40,
+            "condition": "Results announcement not published"
+          },
+          {
+            "name": "wrong_ranking",
+            "penalty": -30,
+            "condition": "Ranked list not ordered correctly by average score"
+          }
+        ],
+        "doneCondition": "Full review cycle completed: assignments accepted, conflicts handled, reviews scored, results published",
+        "failureCondition": "Any step fails after 3 attempts or permissions revoked",
+        "maxSteps": 25
+      },
+      "antiCheatNotes": [
+        "Must check every assigned submission for conflicts before scoring",
+        "Ranking must be calculated from actual average scores, not hardcoded order"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "multi_step_workflow",
+        "conflict_detection",
+        "scoring",
+        "publication",
+        "data_aggregation"
+      ],
+      "validationHooks": {
+        "targetResolver": "N/A - workflow task",
+        "successValidator": "Verify assignments accepted, conflicts declared, reviews submitted, results published with correct ranking"
+      },
+      "resetRequirements": {
+        "mustIncludeActiveReviewRound": true,
+        "mustIncludeAssignmentsWithConflict": true,
+        "mustIncludeAdminPermissions": true,
+        "minItems": 1
+      },
+      "notes": "End-to-end review cycle - core grant review workflow",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.selectedSubmissionId",
+            "description": "A submission has been selected"
+          },
+          {
+            "type": "field_comparison",
+            "store": "grant-review",
+            "field": "assignments.length",
+            "operator": ">=",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "grant-review__hard__002",
+      "appId": "grant-review",
+      "title": "Manage Expert Database: Add, Verify, and Assign Experts to Review Panel",
+      "difficulty": "hard",
+      "instruction": "Perform expert database management: (1) Navigate to expert database management and search for experts in a specific research domain; (2) Add a new expert to the database with complete profile information including name, institution, research specialties, publication count, and contact information; (3) Verify the new expert's profile is correctly saved and searchable; (4) Create a new review panel for the current round by selecting experts based on matching their specialties with the submission topics - select at least three experts whose specialties best match the top three submission topics by count; (5) Assign the panel members to the review round and confirm assignments are sent.",
+      "goal": "Verify the agent can manage the expert database, add new entries, verify data integrity, and perform intelligent panel assignment based on specialty matching.",
+      "preconditions": {
+        "requires": [
+          "expert_database_accessible",
+          "submissions_with_topics_exist",
+          "admin_permissions_for_panel_creation"
+        ],
+        "resetGuarantee": "Expert database exists with at least 5 experts, submissions with topic metadata available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "expert_panel_creation",
+        "selectionRule": "Identify top 3 submission topics by frequency, select experts whose specialties match these topics (max specialty overlap)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Expert database search is performed",
+        "New expert is added with complete profile",
+        "New expert is searchable and profile is accurate",
+        "Top 3 submission topics are identified by frequency",
+        "At least 3 experts selected with best specialty match to topics",
+        "Review panel is created and assignments confirmed"
+      ],
+      "rewardSpec": {
+        "terminalReward": 350,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:navigate_to_expert_database",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to expert database"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:search_experts_by_domain",
+            "reward": 20,
+            "once": true,
+            "label": "Search experts by domain"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:add_new_expert",
+            "reward": 35,
+            "once": true,
+            "label": "Add new expert"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:grant-review:verify_expert_profile",
+            "reward": 25,
+            "once": true,
+            "label": "Verify expert profile"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:grant-review:identify_top_submission_topics",
+            "reward": 30,
+            "once": true,
+            "label": "Identify top submission topics"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:grant-review:match_experts_to_topics",
+            "reward": 45,
+            "once": true,
+            "label": "Match experts to topics"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:grant-review:create_review_panel",
+            "reward": 35,
+            "once": true,
+            "label": "Create review panel"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:grant-review:assign_panel_members",
+            "reward": 30,
+            "once": true,
+            "label": "Assign panel members"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:grant-review:confirm_assignments_sent",
+            "reward": 25,
+            "once": true,
+            "label": "Confirm assignments sent"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_expert_profile",
+            "penalty": -25,
+            "condition": "New expert profile missing required fields"
+          },
+          {
+            "name": "wrong_topic_matching",
+            "penalty": -35,
+            "condition": "Experts not matched to top 3 topics by frequency"
+          },
+          {
+            "name": "insufficient_panel_size",
+            "penalty": -30,
+            "condition": "Panel has fewer than 3 experts"
+          },
+          {
+            "name": "unverified_profile",
+            "penalty": -20,
+            "condition": "New expert profile not verified before panel selection"
+          }
+        ],
+        "doneCondition": "Expert added, panel created with matched experts, assignments confirmed",
+        "failureCondition": "Expert database inaccessible or panel creation fails after 3 attempts",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Topic frequency must be calculated from actual submission data",
+        "Expert matching must use actual specialty overlap, not random selection",
+        "Profile verification must confirm all fields are saved correctly"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "database_management",
+        "data_entry",
+        "verification",
+        "topic_analysis",
+        "matching_algorithm",
+        "panel_creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate submission topic frequencies and expert specialty overlaps for expected matches",
+        "successValidator": "Verify new expert exists, panel has 3+ experts with correct specialty-topic alignment"
+      },
+      "resetRequirements": {
+        "mustIncludeExpertDatabase": true,
+        "mustIncludeSubmissionsWithTopics": true,
+        "mustIncludeAdminPermissions": true,
+        "minItems": 5
+      },
+      "notes": "Complex expert management and intelligent panel assignment task",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "grant-review",
+            "field": "stageSummary.roundsSubmitted",
+            "operator": ">=",
+            "value": 2
+          },
+          {
+            "type": "field_comparison",
+            "store": "grant-review",
+            "field": "scoringSummaryRows.length",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "grant-review__hard__003",
+      "appId": "grant-review",
+      "title": "Conduct Multi-Round Review Analysis and Generate Comprehensive Review Report",
+      "difficulty": "hard",
+      "instruction": "Generate a comprehensive multi-round review analysis report: (1) Navigate to the review analytics module and select all completed review rounds from the current funding cycle; (2) For each round, calculate the inter-rater reliability (agreement level between reviewers) by comparing score variance across reviewers for the same submissions; (3) Identify submissions that had the largest score discrepancies between reviewers (highest standard deviation) and flag them for potential re-review; (4) Cross-reference flagged submissions with the avoidance/conflict log to check if any reviewer had undeclared conflicts; (5) Generate a summary report including: round-by-round statistics, flagged submissions with discrepancy analysis, conflict check results, and recommendations for improving review quality. Export the report in the available format.",
+      "goal": "Verify the agent can perform advanced statistical analysis across multiple review rounds, identify anomalies, cross-reference with conflict data, and generate actionable reports.",
+      "preconditions": {
+        "requires": [
+          "multiple_completed_review_rounds",
+          "reviewer_scores_available",
+          "conflict_log_accessible",
+          "analytics_module_available"
+        ],
+        "resetGuarantee": "At least 3 completed review rounds with multiple reviewer scores per submission, some with high score variance"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "multi_round_analysis",
+        "selectionRule": "Analyze all completed rounds in cycle, flag submissions with maximum score standard deviation across reviewers",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All completed rounds from current cycle are selected",
+        "Inter-rater reliability calculated for each round",
+        "Submissions with highest score discrepancies are identified",
+        "Flagged submissions cross-referenced with conflict log",
+        "Summary report includes all required sections",
+        "Report is exported successfully"
+      ],
+      "rewardSpec": {
+        "terminalReward": 400,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:grant-review:navigate_to_analytics_module",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to analytics module"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:grant-review:select_completed_rounds",
+            "reward": 20,
+            "once": true,
+            "label": "Select completed rounds"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:grant-review:calculate_inter_rater_reliability",
+            "reward": 50,
+            "once": true,
+            "label": "Calculate inter-rater reliability"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:grant-review:identify_high_discrepancy_submissions",
+            "reward": 45,
+            "once": true,
+            "label": "Identify high discrepancy submissions"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:grant-review:cross_reference_conflict_log",
+            "reward": 40,
+            "once": true,
+            "label": "Cross-reference conflict log"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:grant-review:generate_summary_report",
+            "reward": 55,
+            "once": true,
+            "label": "Generate summary report"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:grant-review:include_recommendations",
+            "reward": 35,
+            "once": true,
+            "label": "Include recommendations"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:grant-review:export_report",
+            "reward": 30,
+            "once": true,
+            "label": "Export report"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:grant-review:verify_report_completeness",
+            "reward": 25,
+            "once": true,
+            "label": "Verify report completeness"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incorrect_reliability_calculation",
+            "penalty": -40,
+            "condition": "Inter-rater reliability calculation is wrong"
+          },
+          {
+            "name": "missed_high_discrepancy",
+            "penalty": -35,
+            "condition": "Highest discrepancy submission not identified"
+          },
+          {
+            "name": "missing_conflict_cross_reference",
+            "penalty": -30,
+            "condition": "Flagged submissions not checked against conflict log"
+          },
+          {
+            "name": "incomplete_report",
+            "penalty": -35,
+            "condition": "Report missing required sections"
+          }
+        ],
+        "doneCondition": "Comprehensive multi-round analysis report generated, exported, and verified",
+        "failureCondition": "Analytics module inaccessible or calculation errors persist after 3 attempts",
+        "maxSteps": 25
+      },
+      "antiCheatNotes": [
+        "Standard deviation must be calculated correctly across all reviewer scores per submission",
+        "Cross-reference must check actual conflict log, not assume conflicts",
+        "Report sections must all contain meaningful analysis, not placeholders"
+      ],
+      "estimatedSteps": 22,
+      "requiredCapabilities": [
+        "statistical_analysis",
+        "multi_round_comparison",
+        "cross_referencing",
+        "report_generation",
+        "export"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate actual score standard deviations per submission and expected inter-rater reliability values",
+        "successValidator": "Compare report statistics against calculated values and verify all sections present"
+      },
+      "resetRequirements": {
+        "mustIncludeMultipleCompletedRounds": true,
+        "mustIncludeReviewerScores": true,
+        "mustIncludeConflictLog": true,
+        "mustIncludeAnalyticsModule": true,
+        "minItems": 3
+      },
+      "notes": "Advanced analytical task requiring statistical reasoning and multi-data-source correlation",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store.selectedSubmissionId",
+            "description": "A submission has been selected"
+          },
+          {
+            "type": "field_comparison",
+            "store": "grant-review",
+            "field": "assignments.length",
+            "operator": ">=",
+            "value": 2
+          }
+        ]
+      }
+    }
+  ]
+}

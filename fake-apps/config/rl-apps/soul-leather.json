@@ -1,0 +1,3159 @@
+{
+  "appId": "soul-leather",
+  "appName": "SoulLeather",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "soul-leather__easy__001",
+        "appId": "soul-leather",
+        "title": "Open the Most Recent Visit",
+        "difficulty": "easy",
+        "instruction": "Leave the most recently visited location open after reviewing the date-sorted visit history.",
+        "goal": "Resolve and open the newest reset visit from history.",
+        "preconditions": {
+          "requires": [
+            "location_visits_exist"
+          ],
+          "resetGuarantee": "At least 4 location visits exist with different visit dates"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "location_visit",
+          "selectionRule": "accept every reset record tied for maximum visitedAt and bind history navigation, descending sort, and detail opening to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Visit history is opened and sorted by visit date descending during the rollout",
+          "The selected record is tied for maximum reset visitedAt",
+          "The history, sort, and target-open events occur in order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_sl_e1_1",
+              "eventName": "apps:soul-leather:navigate_to_visit_history",
+              "reward": 15,
+              "once": true,
+              "label": "Opened visit history"
+            },
+            {
+              "id": "pr_sl_e1_2",
+              "eventName": "apps:soul-leather:sort_visits_by_date",
+              "reward": 15,
+              "once": true,
+              "label": "Sorted visits by newest date"
+            },
+            {
+              "id": "pr_sl_e1_3",
+              "eventName": "apps:soul-leather:open_most_recent_visit",
+              "reward": 25,
+              "once": true,
+              "label": "Opened a most recent visit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_visit",
+              "penalty": -30,
+              "condition": "Opened visit is not the most recent"
+            }
+          ],
+          "doneCondition": "A reset-most-recent visit is open after date-sorted history review",
+          "failureCondition": "Wrong record, missing history/sort, or event identity/order mismatch",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must use sorting mechanism, not assume position",
+          "Target changes with new visits"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get visits sorted by visit_date descending, return first visit ID",
+          "successValidator": "Verify opened visit ID matches target"
+        },
+        "resetRequirements": {
+          "mustIncludeLocationVisits": true,
+          "minItems": 4
+        },
+        "notes": "Tests visit history navigation and sorting",
+        "stages": [
+          {
+            "id": "pr_sl_e1_1",
+            "label": "Opened visit history",
+            "successSignals": [
+              "apps:soul-leather:navigate_to_visit_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_e1_2",
+            "label": "Sorted visits by newest date",
+            "successSignals": [
+              "apps:soul-leather:sort_visits_by_date"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_e1_3",
+            "label": "Opened a most recent visit",
+            "successSignals": [
+              "apps:soul-leather:open_most_recent_visit"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedRecordId",
+              "description": "A visit detail remains open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__easy__002",
+        "appId": "soul-leather",
+        "title": "Open a Highest-Rated Visit",
+        "difficulty": "easy",
+        "instruction": "Leave a visited location tied for the highest personal rating open in the detail view.",
+        "goal": "Resolve and open a maximum-rating reset record.",
+        "preconditions": {
+          "requires": [
+            "reviewed_locations_exist"
+          ],
+          "resetGuarantee": "At least 3 reviewed locations exist with different ratings"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "reviewed_location",
+          "selectionRule": "accept every reset record tied for maximum rating and bind target recognition plus detail opening to one record ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected record is tied for maximum reset personal rating",
+          "Highest-rating recognition and detail opening identify the same record in order",
+          "The record remains selected in the detail pane"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_sl_e2_1",
+              "eventName": "apps:soul-leather:identify_highest_rated",
+              "reward": 20,
+              "once": true,
+              "label": "Resolved a highest-rated visit"
+            },
+            {
+              "id": "pr_sl_e2_2",
+              "eventName": "apps:soul-leather:open_detail",
+              "reward": 30,
+              "once": true,
+              "label": "Opened that visit detail"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_location",
+              "penalty": -30,
+              "condition": "Opened location does not have the highest rating"
+            }
+          ],
+          "doneCondition": "A reset-maximum-rating visit is recognized and remains open",
+          "failureCondition": "Wrong rating target or event identity/order mismatch",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must compare user ratings across all reviewed locations",
+          "Cannot assume order"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_comparison",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get reviewed locations and return ID of location with max user_rating",
+          "successValidator": "Verify opened location ID matches target"
+        },
+        "resetRequirements": {
+          "mustIncludeReviewedLocations": true,
+          "minItems": 3
+        },
+        "notes": "Tests reviewed location browsing and rating comparison",
+        "stages": [
+          {
+            "id": "pr_sl_e2_1",
+            "label": "Resolved a highest-rated visit",
+            "successSignals": [
+              "apps:soul-leather:identify_highest_rated"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_e2_2",
+            "label": "Opened that visit detail",
+            "successSignals": [
+              "apps:soul-leather:open_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "selectedRecordId",
+                  "description": "A visit detail remains open."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "soul-leather__easy__002",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:soul-leather:open_detail"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "soul-leather__easy__003",
+        "appId": "soul-leather",
+        "title": "Open the First Place in the First Category",
+        "difficulty": "easy",
+        "instruction": "Among place types with at least one reset record, set the filter to the category whose visible name is alphabetically first, then leave open a record tied for the alphabetically first name in that category.",
+        "goal": "Resolve a two-level alphabetical target from runtime categories and records.",
+        "preconditions": {
+          "requires": [
+            "location_categories_exist",
+            "discoverable_locations_exist"
+          ],
+          "resetGuarantee": "At least 2 location categories exist, each with 3+ locations"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "first_category_first_record",
+          "selectionRule": "retain reset placeTypes with at least one record, sort by name ascending, then sort matching reset records by name ascending and accept exact string ties",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final type filter is the alphabetically first reset place type that has at least one record",
+          "The selected record belongs to that type",
+          "The selected record is tied for alphabetically first name within that type",
+          "The record detail page is open"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:filter",
+              "reward": 25,
+              "once": true,
+              "label": "Applied the place category"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:soul-leather:open_detail",
+              "reward": 35,
+              "once": true,
+              "label": "Opened a matching record"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category",
+              "penalty": -20,
+              "condition": "Selected category is not first alphabetically"
+            },
+            {
+              "name": "wrong_location",
+              "penalty": -25,
+              "condition": "Opened location is not first alphabetically"
+            }
+          ],
+          "doneCondition": "The alphabetically first record in the alphabetically first place category is open",
+          "failureCondition": "Wrong category, wrong record, or detail not open",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Category selection must be deterministic (first alphabetically)",
+          "Location selection within category must also be alphabetical"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "category_browsing",
+          "alphabetical_sorting",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get first category alphabetically, return first location name sorted alphabetically within it",
+          "successValidator": "Verify opened location matches target resolver result"
+        },
+        "resetRequirements": {
+          "mustIncludeLocationCategories": true,
+          "mustIncludeDiscoverableLocations": true,
+          "minItems": 6
+        },
+        "notes": "Tests location discovery with alphabetical selection",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Applied the place category",
+            "successSignals": [
+              "apps:soul-leather:filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Opened a matching record",
+            "successSignals": [
+              "apps:soul-leather:open_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedRecordId",
+              "description": "A record detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__medium__001",
+        "appId": "soul-leather",
+        "title": "Record New Location Visit with Review",
+        "difficulty": "medium",
+        "instruction": "Record a new location visit: search for a location by name in the location database, select the exact match, record the visit with today's date, write a short review of at least 30 words, assign a star rating (1-5), and tag the location with at least two relevant tags from available options. Save the visit record.",
+        "goal": "Verify the agent can record a complete location visit with review, rating, and tagging.",
+        "preconditions": {
+          "requires": [
+            "location_database_searchable",
+            "visit_recording_enabled",
+            "tags_available"
+          ],
+          "resetGuarantee": "Location database has at least 5 searchable locations, tagging system with 10+ tags available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "location_visit",
+          "selectionRule": "Search for location whose name appears second when all location names are sorted alphabetically, select first two available tags alphabetically",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Correct location is found via search",
+          "Visit is recorded with today's date",
+          "Review text contains at least 30 words",
+          "Star rating is assigned",
+          "At least two tags are assigned",
+          "Visit record is saved successfully"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:search_for_location",
+              "reward": 20,
+              "once": true,
+              "label": "Search for location"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:soul-leather:select_location",
+              "reward": 15,
+              "once": true,
+              "label": "Select location"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:soul-leather:record_visit_date",
+              "reward": 15,
+              "once": true,
+              "label": "Record visit date"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:soul-leather:write_review",
+              "reward": 30,
+              "once": true,
+              "label": "Write review"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:soul-leather:assign_rating",
+              "reward": 15,
+              "once": true,
+              "label": "Assign rating"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:soul-leather:assign_tags",
+              "reward": 25,
+              "once": true,
+              "label": "Assign tags"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:soul-leather:save_visit_record",
+              "reward": 20,
+              "once": true,
+              "label": "Save visit record"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_location",
+              "penalty": -25,
+              "condition": "Wrong location selected from search"
+            },
+            {
+              "name": "short_review",
+              "penalty": -25,
+              "condition": "Review has fewer than 30 words"
+            },
+            {
+              "name": "insufficient_tags",
+              "penalty": -20,
+              "condition": "Fewer than two tags assigned"
+            },
+            {
+              "name": "missing_rating",
+              "penalty": -15,
+              "condition": "No star rating assigned"
+            }
+          ],
+          "doneCondition": "Visit record saved with location, date, review, rating, and tags",
+          "failureCondition": "Location search fails or visit recording fails after 3 attempts",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Search must use exact location name",
+          "Review must be at least 30 meaningful words",
+          "Tags must be from available options"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "search",
+          "form_filling",
+          "text_entry",
+          "rating",
+          "tagging",
+          "saving",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get location names sorted alphabetically, return second location's ID",
+          "successValidator": "Verify saved visit has correct location, 30+ word review, rating, and 2+ tags"
+        },
+        "resetRequirements": {
+          "mustIncludeSearchableLocations": true,
+          "mustIncludeVisitRecording": true,
+          "mustIncludeTags": true,
+          "minItems": 5
+        },
+        "notes": "Tests complete location visit recording workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Search for location",
+            "successSignals": [
+              "apps:soul-leather:search_for_location"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Select location",
+            "successSignals": [
+              "apps:soul-leather:select_location"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Record visit date",
+            "successSignals": [
+              "apps:soul-leather:record_visit_date"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Write review",
+            "successSignals": [
+              "apps:soul-leather:write_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Assign rating",
+            "successSignals": [
+              "apps:soul-leather:assign_rating"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Assign tags",
+            "successSignals": [
+              "apps:soul-leather:assign_tags"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Save visit record",
+            "successSignals": [
+              "apps:soul-leather:save_visit_record"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "filterCount",
+          "operator": ">=",
+          "value": 2,
+          "description": "At least 2 filters applied"
+        }
+      },
+      {
+        "id": "soul-leather__medium__002",
+        "appId": "soul-leather",
+        "title": "Open the Best Visit in a Highest-Average Category",
+        "difficulty": "medium",
+        "instruction": "Filter visits to a category tied for the highest average personal rating and leave a highest-rated visit from that category open.",
+        "goal": "Resolve a two-level category-average and record-rating target.",
+        "preconditions": {
+          "requires": [
+            "multiple_category_visits_exist",
+            "unvisited_locations_with_ratings_exist"
+          ],
+          "resetGuarantee": "Visits exist in at least 3 categories, unvisited locations exist in each category with community ratings"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "highest_average_type_highest_rating_record",
+          "selectionRule": "average reset ratings by type, accept maximum-average ties, then accept maximum record-rating ties within the chosen type",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The active type is tied for maximum reset average rating",
+          "The selected record is tied for maximum rating within that type",
+          "Category recognition, filter application, and detail opening occur in order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr_sl_m2_1",
+              "eventName": "apps:soul-leather:identify_top_category",
+              "reward": 20,
+              "once": true,
+              "label": "Resolved a highest-average category"
+            },
+            {
+              "id": "pr_sl_m2_2",
+              "eventName": "apps:soul-leather:filter",
+              "reward": 15,
+              "once": true,
+              "label": "Filtered to that category"
+            },
+            {
+              "id": "pr_sl_m2_3",
+              "eventName": "apps:soul-leather:open_detail",
+              "reward": 30,
+              "once": true,
+              "label": "Opened its best-rated visit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category",
+              "penalty": -30,
+              "condition": "Selected category is not highest average rated"
+            },
+            {
+              "name": "wrong_location",
+              "penalty": -25,
+              "condition": "Selected location is not highest rated unvisited in category"
+            },
+            {
+              "name": "already_visited",
+              "penalty": -30,
+              "condition": "Selected location has already been visited"
+            }
+          ],
+          "doneCondition": "A maximum-rating visit in a maximum-average reset category remains open under the matching filter",
+          "failureCondition": "Wrong category average, wrong record rating, or event identity/order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Category averages must be calculated from ALL visits in that category",
+          "Location must be confirmed as unvisited before selection"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "data_analysis",
+          "category_aggregation",
+          "filtering",
+          "data_comparison",
+          "planning"
+        ],
+        "validationHooks": {
+          "targetResolver": "Calculate category averages from visit history, find unvisited locations in top category by community rating",
+          "successValidator": "Verify planned location is unvisited, in correct category, and has highest community rating"
+        },
+        "resetRequirements": {
+          "mustIncludeMultiCategoryVisits": true,
+          "mustIncludeUnvisitedLocations": true,
+          "minItems": 9
+        },
+        "notes": "Tests visit history analysis and intelligent return visit planning",
+        "stages": [
+          {
+            "id": "pr_sl_m2_1",
+            "label": "Resolved a highest-average category",
+            "successSignals": [
+              "apps:soul-leather:identify_top_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_m2_2",
+            "label": "Filtered to that category",
+            "successSignals": [
+              "apps:soul-leather:filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_m2_3",
+            "label": "Opened its best-rated visit",
+            "successSignals": [
+              "apps:soul-leather:open_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedRecordId",
+              "description": "The target visit remains open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__medium__003",
+        "appId": "soul-leather",
+        "title": "Open the Most-Tagged Visit in a Largest Category",
+        "difficulty": "medium",
+        "instruction": "Filter visits to a category tied for the most records and leave a visit tied for the greatest number of tags within that category open.",
+        "goal": "Resolve a category-frequency and tag-count target.",
+        "preconditions": {
+          "requires": [
+            "reviews_with_varied_ratings_exist",
+            "locations_have_tags"
+          ],
+          "resetGuarantee": "At least 6 reviews exist with ratings ranging from 1-5 stars, locations have varying tag counts"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "largest_type_most_tagged_record",
+          "selectionRule": "count reset records by type, accept maximum-count ties, then accept maximum tag-count ties within the chosen type",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The active type is tied for maximum reset record count",
+          "The selected record is tied for maximum tag count within that type",
+          "Filtering, tag comparison, and target opening occur in order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr_sl_m3_1",
+              "eventName": "apps:soul-leather:filter",
+              "reward": 15,
+              "once": true,
+              "label": "Filtered to a largest category"
+            },
+            {
+              "id": "pr_sl_m3_2",
+              "eventName": "apps:soul-leather:compare_location_tags",
+              "reward": 20,
+              "once": true,
+              "label": "Resolved a most-tagged visit"
+            },
+            {
+              "id": "pr_sl_m3_3",
+              "eventName": "apps:soul-leather:open_detail",
+              "reward": 30,
+              "once": true,
+              "label": "Opened that visit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_filter",
+              "penalty": -25,
+              "condition": "Rating filter not correctly applied"
+            },
+            {
+              "name": "wrong_location",
+              "penalty": -30,
+              "condition": "Selected location does not have the most tags among filtered reviews"
+            }
+          ],
+          "doneCondition": "A maximum-tag visit in a maximum-count reset category remains open under the matching filter",
+          "failureCondition": "Wrong category, wrong tag-count target, or event identity/order mismatch",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must filter by rating FIRST, then compare tag counts within filtered set",
+          "Tag count comparison is on the location, not the review"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "sorting",
+          "tag_count_comparison",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Filter reviews with rating >= 4, get their locations, return review ID for location with max tag_count",
+          "successValidator": "Verify opened review belongs to most-tagged location in filtered set"
+        },
+        "resetRequirements": {
+          "mustIncludeReviewsWithVariedRatings": true,
+          "mustIncludeLocationTags": true,
+          "minItems": 6
+        },
+        "notes": "Tests multi-step review filtering and location tag comparison",
+        "stages": [
+          {
+            "id": "pr_sl_m3_1",
+            "label": "Filtered to a largest category",
+            "successSignals": [
+              "apps:soul-leather:filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_m3_2",
+            "label": "Resolved a most-tagged visit",
+            "successSignals": [
+              "apps:soul-leather:compare_location_tags"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_m3_3",
+            "label": "Opened that visit",
+            "successSignals": [
+              "apps:soul-leather:open_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedRecordId",
+              "description": "The target visit remains open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__medium__004",
+        "appId": "soul-leather",
+        "title": "Open the Best Same-Type Alternative to the Latest Visit",
+        "difficulty": "medium",
+        "instruction": "Open the most recent visit, then filter to its category and leave a different visit tied for the highest rating in that category open.",
+        "goal": "Move from the latest visit to a best-rated same-type alternative.",
+        "preconditions": {
+          "requires": [
+            "location_visits_exist",
+            "proximity_search_enabled",
+            "nearby_locations_exist"
+          ],
+          "resetGuarantee": "At least one visited location exists with 3+ nearby unvisited locations in same category"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "latest_visit_best_same_type_alternative",
+          "selectionRule": "accept maximum visitedAt ties, then within the chosen source type exclude that record and accept maximum rating ties",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The first opened record is tied for maximum reset visitedAt",
+          "The active type matches that source record",
+          "The final record is different and tied for maximum rating among same-type alternatives"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr_sl_m4_1",
+              "eventName": "apps:soul-leather:open_most_recent_visit",
+              "reward": 20,
+              "once": true,
+              "label": "Opened a most recent visit"
+            },
+            {
+              "id": "pr_sl_m4_2",
+              "eventName": "apps:soul-leather:filter",
+              "reward": 15,
+              "once": true,
+              "label": "Filtered to its category"
+            },
+            {
+              "id": "pr_sl_m4_3",
+              "eventName": "apps:soul-leather:open_same_type_alternative",
+              "reward": 30,
+              "once": true,
+              "label": "Opened the best same-type alternative"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_reference_location",
+              "penalty": -25,
+              "condition": "Reference location is not the most recently visited"
+            },
+            {
+              "name": "already_visited",
+              "penalty": -30,
+              "condition": "Selected location has already been visited"
+            },
+            {
+              "name": "not_closest",
+              "penalty": -25,
+              "condition": "Selected location is not the closest unvisited"
+            }
+          ],
+          "doneCondition": "A best-rated same-type alternative remains open after a most-recent source visit and matching filter",
+          "failureCondition": "Wrong source, wrong type, same record reused, wrong alternative rating, or event order mismatch",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must exclude ALL previously visited locations, not just the reference one",
+          "Distance comparison must be from the reference location's coordinates"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "proximity_search",
+          "category_filtering",
+          "visit_history_check",
+          "distance_sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get most recent visit location, find nearby unvisited same-category locations sorted by distance",
+          "successValidator": "Verify opened location is unvisited, same category, and closest to reference"
+        },
+        "resetRequirements": {
+          "mustIncludeLocationVisits": true,
+          "mustIncludeProximitySearch": true,
+          "mustIncludeNearbyLocations": true,
+          "minItems": 4
+        },
+        "notes": "Tests proximity-based location discovery",
+        "stages": [
+          {
+            "id": "pr_sl_m4_1",
+            "label": "Opened a most recent visit",
+            "successSignals": [
+              "apps:soul-leather:open_most_recent_visit"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_m4_2",
+            "label": "Filtered to its category",
+            "successSignals": [
+              "apps:soul-leather:filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_m4_3",
+            "label": "Opened the best same-type alternative",
+            "successSignals": [
+              "apps:soul-leather:open_same_type_alternative"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedRecordId",
+              "description": "The alternative visit remains open."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__hard__001",
+        "appId": "soul-leather",
+        "title": "Complete Location Tour: Visit Multiple Locations, Review Each, Create Tour Summary",
+        "difficulty": "hard",
+        "instruction": "Create the requested leather design and include a hand-drawn route summary on its sketch surface.",
+        "goal": "Complete the leather design with a hand-drawn route summary.",
+        "preconditions": {
+          "requires": [
+            "cafe_locations_exist",
+            "visit_recording_enabled",
+            "review_system_enabled",
+            "note_taking_enabled"
+          ],
+          "resetGuarantee": "At least 5 cafes exist with varying ratings, tags, and community reviews"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "cafe_tour",
+          "selectionRule": "Select cafe with max community_rating, cafe with max tag_count, cafe with most recent community_review_date - ensure 3 distinct cafes",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Cafe category is selected",
+          "3 distinct cafes selected by different criteria (highest rating, most tags, most recent review)",
+          "Visit recorded for each cafe with today's date",
+          "Unique review of 40+ words written for each cafe",
+          "Star rating assigned for each cafe",
+          "At least one tag assigned to each cafe",
+          "Average rating across 3 cafes is calculated",
+          "Tour summary saved with favorite cafe, total tags, and recommendation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:select_cafe_category",
+              "reward": 15,
+              "once": true,
+              "label": "Select cafe category"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:soul-leather:identify_target_cafes",
+              "reward": 35,
+              "once": true,
+              "label": "Identify 3 target cafes"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:soul-leather:record_first_visit",
+              "reward": 20,
+              "once": true,
+              "label": "Record first visit"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:soul-leather:record_second_visit",
+              "reward": 20,
+              "once": true,
+              "label": "Record second visit"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:soul-leather:record_third_visit",
+              "reward": 20,
+              "once": true,
+              "label": "Record third visit"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:soul-leather:write_reviews_for_all",
+              "reward": 35,
+              "once": true,
+              "label": "Write reviews for all 3"
+            },
+            {
+              "id": "pr7",
+              "eventName": "apps:soul-leather:assign_ratings",
+              "reward": 20,
+              "once": true,
+              "label": "Assign ratings"
+            },
+            {
+              "id": "pr8",
+              "eventName": "apps:soul-leather:tag_all_cafes",
+              "reward": 25,
+              "once": true,
+              "label": "Tag all cafes"
+            },
+            {
+              "id": "pr9",
+              "eventName": "apps:soul-leather:calculate_average_rating",
+              "reward": 25,
+              "once": true,
+              "label": "Calculate average rating"
+            },
+            {
+              "id": "pr10",
+              "eventName": "apps:soul-leather:create_tour_summary",
+              "reward": 35,
+              "once": true,
+              "label": "Create tour summary"
+            },
+            {
+              "id": "pr11",
+              "eventName": "apps:soul-leather:save_summary_note",
+              "reward": 20,
+              "once": true,
+              "label": "Save summary note"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "duplicate_cafe",
+              "penalty": -30,
+              "condition": "Same cafe selected for multiple criteria"
+            },
+            {
+              "name": "short_review",
+              "penalty": -20,
+              "condition": "Any review has fewer than 40 words"
+            },
+            {
+              "name": "missing_tag",
+              "penalty": -15,
+              "condition": "Any cafe not tagged"
+            },
+            {
+              "name": "wrong_average",
+              "penalty": -20,
+              "condition": "Average rating calculation is wrong"
+            },
+            {
+              "name": "incomplete_summary",
+              "penalty": -25,
+              "condition": "Tour summary missing required elements"
+            }
+          ],
+          "doneCondition": "Tour completed with 3 cafe visits, reviews, tags, average rating, and summary saved",
+          "failureCondition": "Any visit recording fails or insufficient cafes after 3 attempts",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "The 3 cafes MUST be distinct - if criteria overlap, find next-best alternative",
+          "Each review must be unique (different content)",
+          "Average must be calculated from actual assigned ratings"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "multi_location_selection",
+          "visit_recording",
+          "review_writing",
+          "rating",
+          "tagging",
+          "calculation",
+          "summary_creation",
+          "continuous_control"
+        ],
+        "validationHooks": {
+          "targetResolver": "Identify 3 distinct cafes by criteria (max rating, max tags, most recent review)",
+          "successValidator": "Verify 3 distinct cafes visited with reviews, tags, correct average, and complete summary"
+        },
+        "resetRequirements": {
+          "mustIncludeCafeLocations": true,
+          "mustIncludeVisitRecording": true,
+          "mustIncludeReviewSystem": true,
+          "mustIncludeNoteTaking": true,
+          "minItems": 5
+        },
+        "notes": "Complex multi-location tour planning and execution",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Select cafe category",
+            "successSignals": [
+              "apps:soul-leather:select_cafe_category"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Identify 3 target cafes",
+            "successSignals": [
+              "apps:soul-leather:identify_target_cafes"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Record first visit",
+            "successSignals": [
+              "apps:soul-leather:record_first_visit"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Record second visit",
+            "successSignals": [
+              "apps:soul-leather:record_second_visit"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Record third visit",
+            "successSignals": [
+              "apps:soul-leather:record_third_visit"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Write reviews for all 3",
+            "successSignals": [
+              "apps:soul-leather:write_reviews_for_all"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr7",
+            "label": "Assign ratings",
+            "successSignals": [
+              "apps:soul-leather:assign_ratings"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr8",
+            "label": "Tag all cafes",
+            "successSignals": [
+              "apps:soul-leather:tag_all_cafes"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr9",
+            "label": "Calculate average rating",
+            "successSignals": [
+              "apps:soul-leather:calculate_average_rating"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr10",
+            "label": "Create tour summary",
+            "successSignals": [
+              "apps:soul-leather:create_tour_summary"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr11",
+            "label": "Save summary note",
+            "successSignals": [
+              "apps:soul-leather:save_summary_note"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "routePinCount",
+          "operator": ">=",
+          "value": 2,
+          "description": "At least 2 routes pinned"
+        }
+      },
+      {
+        "id": "soul-leather__hard__002",
+        "appId": "soul-leather",
+        "title": "Pin the Route with the Most Stops",
+        "difficulty": "hard",
+        "instruction": "Review the available city routes and set the route with the most stops as the current main route.",
+        "goal": "Review the available city routes and set the route with the most stops as the current main route.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Compare route record counts at runtime and pin the maximum.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The runtime route with the greatest stop count is the current main route."
+        ],
+        "rewardSpec": {
+          "terminalReward": 350,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:soul-leather:pin_route",
+              "reward": 50,
+              "once": true,
+              "label": "Pinned a city route"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The runtime route with the greatest stop count is the current main route.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "comparison",
+          "dynamic_target_selection",
+          "route_review"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Pinned a city route",
+            "successSignals": [
+              "apps:soul-leather:pin_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const routes = store.routes || []; if (!routes.length) return false; const target = routes.reduce((best, item) => (item.recordIds || []).length > (best.recordIds || []).length ? item : best, routes[0]); return store.sessionMeta?.featuredRouteId === target.id && store.pinnedRouteIds?.includes(target.id) }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:soul-leather:pin_route"
+            }
+          ]
+        }
+      },
+      {
+        "id": "soul-leather__hard__003",
+        "appId": "soul-leather",
+        "title": "Pin Contrasting Route Lengths",
+        "difficulty": "hard",
+        "instruction": "Pin two different routes for comparison: the route with the most stops and the route with the fewest stops.",
+        "goal": "Pin two different routes for comparison: the route with the most stops and the route with the fewest stops.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Track distinct rollout-pinned route identifiers and require both runtime extremes.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Two distinct rollout-pinned routes are the runtime maximum- and minimum-stop routes."
+        ],
+        "rewardSpec": {
+          "terminalReward": 400,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:soul-leather:pin_route",
+              "reward": 25,
+              "once": false,
+              "label": "Pinned a route for comparison"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Two distinct rollout-pinned routes are the runtime maximum- and minimum-stop routes.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "comparison",
+          "dynamic_target_selection",
+          "state_tracking"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Pinned a route for comparison",
+            "successSignals": [
+              "apps:soul-leather:pin_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const routes = store.routes || []; if (routes.length < 2) return false; const hi = routes.reduce((best, item) => (item.recordIds || []).length > (best.recordIds || []).length ? item : best, routes[0]); const lo = routes.reduce((best, item) => (item.recordIds || []).length < (best.recordIds || []).length ? item : best, routes[0]); const ids = store.pinnedRouteIds || []; return hi.id !== lo.id && ids.includes(hi.id) && ids.includes(lo.id) }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:soul-leather:pin_route",
+              "minCount": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "soul-leather__easy__004",
+        "appId": "soul-leather",
+        "title": "View Home Page",
+        "difficulty": "easy",
+        "instruction": "Navigate to the home page and verify the dashboard is displayed with your visit statistics and recent activity.",
+        "goal": "Verify the agent can navigate to the home dashboard.",
+        "preconditions": {
+          "requires": [
+            "app_initialized"
+          ],
+          "resetGuarantee": "App is initialized with home page accessible"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "navigation",
+          "selectionRule": "Navigate to home pane",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Home page is displayed",
+          "Dashboard content is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:view_home",
+              "reward": 50,
+              "once": true,
+              "label": "View home"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Home dashboard is displayed",
+          "failureCondition": "Home page cannot be accessed",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Must actually navigate to home, not stay on current page"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify currentPane = 'home' and homeViewCount > 0"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests basic home navigation",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "View home",
+            "successSignals": [
+              "apps:soul-leather:view_home"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "homeViewCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Home page was viewed"
+        }
+      },
+      {
+        "id": "soul-leather__easy__005",
+        "appId": "soul-leather",
+        "title": "Open the First Available Route",
+        "difficulty": "easy",
+        "instruction": "Leave the first available route selected with its stop list and planned path visible.",
+        "goal": "Open the first route in the live trip planner.",
+        "preconditions": {
+          "requires": [
+            "routes_exist"
+          ],
+          "resetGuarantee": "At least 1 route exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "route",
+          "selectionRule": "bind the first reset route ID to route-page viewing and explicit route selection",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The route page is viewed during the rollout",
+          "The selected route is the first reset route",
+          "Route-page viewing precedes explicit selection of that route"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_sl_e5_1",
+              "eventName": "apps:soul-leather:view_route",
+              "reward": 20,
+              "once": true,
+              "label": "Opened the route planner"
+            },
+            {
+              "id": "pr_sl_e5_2",
+              "eventName": "apps:soul-leather:select_route",
+              "reward": 30,
+              "once": true,
+              "label": "Selected the first route"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The first reset route remains selected on the route page",
+          "failureCondition": "Wrong route or missing route-view/selection order",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must open a route's detail view, not just view routes list"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Select first route",
+          "successValidator": "Verify selectedRouteId is not empty"
+        },
+        "resetRequirements": {
+          "mustIncludeRoutes": true,
+          "minItems": 1
+        },
+        "notes": "Tests route detail viewing",
+        "stages": [
+          {
+            "id": "pr_sl_e5_1",
+            "label": "Opened the route planner",
+            "successSignals": [
+              "apps:soul-leather:view_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_e5_2",
+            "label": "Selected the first route",
+            "successSignals": [
+              "apps:soul-leather:select_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedRouteId",
+              "description": "A route remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__easy__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__easy__006",
+        "appId": "soul-leather",
+        "title": "View Memories",
+        "difficulty": "easy",
+        "instruction": "Navigate to the memories section to view your saved travel memories and photos from visited locations.",
+        "goal": "Verify the agent can access the memories/gallery view.",
+        "preconditions": {
+          "requires": [
+            "memories_accessible"
+          ],
+          "resetGuarantee": "Memories feature is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "memories",
+          "selectionRule": "Navigate to memories pane",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Memories section is accessed",
+          "Memory content is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:view_memories",
+              "reward": 55,
+              "once": true,
+              "label": "View memories"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Memories are displayed",
+          "failureCondition": "Memories section inaccessible",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Must navigate to memories page"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify memoriesViewCount > 0"
+        },
+        "resetRequirements": {
+          "minItems": 1
+        },
+        "notes": "Tests memories navigation",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "View memories",
+            "successSignals": [
+              "apps:soul-leather:view_memories"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "memoriesViewCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Memories were viewed"
+        }
+      },
+      {
+        "id": "soul-leather__easy__007",
+        "appId": "soul-leather",
+        "title": "Review Visits Newest First",
+        "difficulty": "easy",
+        "instruction": "Leave visit history reviewed in newest-first date order.",
+        "goal": "Complete a visit-history review with descending date ordering.",
+        "preconditions": {
+          "requires": [
+            "visit_history_exists"
+          ],
+          "resetGuarantee": "At least 2 visit records exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "history",
+          "selectionRule": "Navigate to visit history and sort by date",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Visit history is explicitly opened during the rollout",
+          "A descending visit-date sort occurs afterward",
+          "No location record is mutated"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_sl_e7_1",
+              "eventName": "apps:soul-leather:navigate_to_visit_history",
+              "reward": 20,
+              "once": true,
+              "label": "Opened visit history"
+            },
+            {
+              "id": "pr_sl_e7_2",
+              "eventName": "apps:soul-leather:sort_visits_by_date",
+              "reward": 25,
+              "once": true,
+              "label": "Ordered visits newest first"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Visit history is opened and sorted newest first without record mutation",
+          "failureCondition": "Missing/reversed events or any record mutation",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must actually sort after navigating to history"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify historyViewCount > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeHistory": true,
+          "minItems": 2
+        },
+        "notes": "Tests visit history navigation and sorting",
+        "stages": [
+          {
+            "id": "pr_sl_e7_1",
+            "label": "Opened visit history",
+            "successSignals": [
+              "apps:soul-leather:navigate_to_visit_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_e7_2",
+            "label": "Ordered visits newest first",
+            "successSignals": [
+              "apps:soul-leather:sort_visits_by_date"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "historyViewCount",
+              "operator": ">",
+              "value": 0,
+              "description": "Visit history has been reviewed."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__easy__007",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__medium__005",
+        "appId": "soul-leather",
+        "title": "Pin a Route",
+        "difficulty": "medium",
+        "instruction": "Navigate to routes, find a route that is not currently pinned, and pin it to save it for quick access. Verify the pin is applied.",
+        "goal": "Verify the agent can pin a route for quick access.",
+        "preconditions": {
+          "requires": [
+            "routes_exist"
+          ],
+          "resetGuarantee": "At least 2 routes exist, some not pinned"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "route",
+          "selectionRule": "Select first unpinned route",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Routes are viewed",
+          "An unpinned route is identified",
+          "Route is pinned",
+          "Pin status is verified"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:view_route",
+              "reward": 20,
+              "once": true,
+              "label": "View routes"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:soul-leather:pin_route",
+              "reward": 50,
+              "once": true,
+              "label": "Pin route"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "already_pinned",
+              "penalty": -25,
+              "condition": "Selected route was already pinned"
+            }
+          ],
+          "doneCondition": "Unpinned route is pinned",
+          "failureCondition": "Route pinning fails",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must select a route NOT already pinned",
+          "Verify pin status changed"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "state_inspection",
+          "pin_action"
+        ],
+        "validationHooks": {
+          "targetResolver": "Find first unpinned route",
+          "successValidator": "Verify routePinCount > 0 and route is pinned"
+        },
+        "resetRequirements": {
+          "mustIncludeRoutes": true,
+          "minItems": 2
+        },
+        "notes": "Tests route pinning",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "View routes",
+            "successSignals": [
+              "apps:soul-leather:view_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Pin route",
+            "successSignals": [
+              "apps:soul-leather:pin_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "routePinCount",
+          "operator": ">",
+          "value": 0,
+          "description": "A route was pinned"
+        }
+      },
+      {
+        "id": "soul-leather__medium__006",
+        "appId": "soul-leather",
+        "title": "Add Visit Record with Rating",
+        "difficulty": "medium",
+        "instruction": "Open a location you have visited before and add a new visit record for today's date. Include a rating (4 or 5 stars) and assign at least one tag to the visit. Save the record.",
+        "goal": "Verify the agent can add a visit record with rating and tags.",
+        "preconditions": {
+          "requires": [
+            "visited_locations_exist"
+          ],
+          "resetGuarantee": "At least 1 visited location exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "location",
+          "selectionRule": "Select first visited location",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A visited location is opened",
+          "New visit record is started for today",
+          "Rating of 4+ stars is assigned",
+          "At least one tag is assigned",
+          "Record is saved"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:open_detail",
+              "reward": 20,
+              "once": true,
+              "label": "Open location"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:soul-leather:record_visit_date",
+              "reward": 20,
+              "once": true,
+              "label": "Record date"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:soul-leather:assign_rating",
+              "reward": 25,
+              "once": true,
+              "label": "Assign rating"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:soul-leather:assign_tags",
+              "reward": 25,
+              "once": true,
+              "label": "Assign tags"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:soul-leather:add_record",
+              "reward": 20,
+              "once": true,
+              "label": "Save record"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "low_rating",
+              "penalty": -20,
+              "condition": "Rating below 4 stars"
+            },
+            {
+              "name": "no_tags",
+              "penalty": -20,
+              "condition": "No tags assigned"
+            }
+          ],
+          "doneCondition": "Visit record saved with rating and tags",
+          "failureCondition": "Record creation fails",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Rating must be 4 or 5 stars",
+          "Must assign at least one tag before saving",
+          "Date should be today"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "record_creation",
+          "rating",
+          "tagging",
+          "saving"
+        ],
+        "validationHooks": {
+          "targetResolver": "Select first visited location",
+          "successValidator": "Verify addCount > 0, record has rating >= 4 and tags"
+        },
+        "resetRequirements": {
+          "mustIncludeVisitedLocations": true,
+          "minItems": 1
+        },
+        "notes": "Tests visit record creation with rating and tags",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Open location",
+            "successSignals": [
+              "apps:soul-leather:open_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Record date",
+            "successSignals": [
+              "apps:soul-leather:record_visit_date"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Assign rating",
+            "successSignals": [
+              "apps:soul-leather:assign_rating"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Assign tags",
+            "successSignals": [
+              "apps:soul-leather:assign_tags"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Save record",
+            "successSignals": [
+              "apps:soul-leather:add_record"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "addCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "soul-leather__medium__007",
+        "appId": "soul-leather",
+        "title": "Find the First Place in the Busiest Zone",
+        "difficulty": "medium",
+        "instruction": "Identify a zone tied for the most reset records, set that zone filter, search the exact name of a record tied for alphabetically first in the zone, and leave that record open.",
+        "goal": "Combine zone-frequency analysis, exact text search, filtering, and record selection.",
+        "preconditions": {
+          "requires": [
+            "search_accessible"
+          ],
+          "resetGuarantee": "Search feature is available with multiple locations"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "largest_zone_first_record",
+          "selectionRule": "accept ties for maximum reset zone record count, then accept name ties for the alphabetically first record in the chosen zone",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The final zone filter is tied for the largest reset record count",
+          "The final search text exactly equals the alphabetically first record name in that zone",
+          "The same target record is selected and its detail is open"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:filter",
+              "reward": 25,
+              "once": true,
+              "label": "Applied the target zone filter"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:soul-leather:search",
+              "reward": 30,
+              "once": true,
+              "label": "Entered the exact record search"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:soul-leather:open_detail",
+              "reward": 30,
+              "once": true,
+              "label": "Opened the target record"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The alphabetically first record in a maximum-count zone is open under exact zone and search filters",
+          "failureCondition": "Wrong zone, wrong query, wrong record, or detail not open",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Must enter search query before filtering",
+          "Must apply a filter after search",
+          "Must open a result from filtered list"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "searching",
+          "filtering",
+          "detail_view",
+          "keyboard_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "Verify searchQuery is not empty and filterCount > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeSearch": true,
+          "minItems": 1
+        },
+        "notes": "Tests search and filter workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Applied the target zone filter",
+            "successSignals": [
+              "apps:soul-leather:filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Entered the exact record search",
+            "successSignals": [
+              "apps:soul-leather:search"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Opened the target record",
+            "successSignals": [
+              "apps:soul-leather:open_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedRecordId",
+              "description": "A record detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__medium__007",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__hard__004",
+        "appId": "soul-leather",
+        "title": "Turn the Highest-Priority Wish into a Five-Star Memory",
+        "difficulty": "hard",
+        "instruction": "Convert the first reset wishlist item into a visit, then leave its new record dated today with a five-star rating and a review of at least eight words.",
+        "goal": "Complete an identity-preserving wishlist-to-reviewed-visit lifecycle.",
+        "preconditions": {
+          "requires": [
+            "wishlist_items_exist"
+          ],
+          "resetGuarantee": "At least 2 items exist in the wishlist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "first_wishlist_reviewed_conversion",
+          "selectionRule": "use reset wishlist index zero, bind the conversion event to its new record ID, then validate the same record edit and final state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The converted item is the first reset wishlist item under the displayed priority order",
+          "Exactly one new record is linked to the conversion event and the wishlist item is removed",
+          "The new record's date is today and its rating is 5",
+          "Its review contains at least eight whitespace-delimited words",
+          "The converted record detail was opened and the qualifying edit was saved after conversion"
+        ],
+        "rewardSpec": {
+          "terminalReward": 260,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:convert_wishlist",
+              "reward": 40,
+              "once": true,
+              "label": "Converted the target wishlist item"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:soul-leather:open_detail",
+              "reward": 25,
+              "once": true,
+              "label": "Opened the new visit record"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:soul-leather:update_record",
+              "reward": 45,
+              "once": true,
+              "label": "Saved the five-star reviewed visit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_rating",
+              "penalty": -25,
+              "condition": "Rating is not 5 stars"
+            },
+            {
+              "name": "not_converted",
+              "penalty": -30,
+              "condition": "Item not converted from wishlist"
+            }
+          ],
+          "doneCondition": "The first reset wishlist item becomes one new today-dated five-star record with a qualifying review",
+          "failureCondition": "Wrong wishlist item, wrong record identity, wrong date/rating, short review, or missing saved edit",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Must select a wishlist item, not an already visited location",
+          "Rating must be exactly 5 stars",
+          "Review must contain actual text",
+          "Must confirm conversion from wishlist"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "wishlist_access",
+          "visit_recording",
+          "rating",
+          "review_writing",
+          "conversion"
+        ],
+        "validationHooks": {
+          "targetResolver": "Select first wishlist item",
+          "successValidator": "Verify wishlistConvertCount > 0, addCount > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeWishlist": true,
+          "minItems": 2
+        },
+        "notes": "Tests wishlist to visit conversion workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Converted the target wishlist item",
+            "successSignals": [
+              "apps:soul-leather:convert_wishlist"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Opened the new visit record",
+            "successSignals": [
+              "apps:soul-leather:open_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Saved the five-star reviewed visit",
+            "successSignals": [
+              "apps:soul-leather:update_record"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "wishlistConvertCount",
+              "operator": ">",
+              "value": 0,
+              "description": "A wishlist conversion was recorded."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__hard__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__hard__005",
+        "appId": "soul-leather",
+        "title": "Complete the Highest-Priority Wish and Pin Its Route",
+        "difficulty": "hard",
+        "instruction": "Convert a wishlist place tied for the highest priority into a visit, then leave the route assigned to that new visit selected and pinned as the current main route.",
+        "goal": "Complete an identity-bound wishlist-to-route workflow.",
+        "preconditions": {
+          "requires": [
+            "sufficient_visits_exist",
+            "discovery_accessible"
+          ],
+          "resetGuarantee": "At least 5 visit records exist across multiple categories"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "highest_priority_wishlist_conversion_route",
+          "selectionRule": "rank reset wishlist by High > Medium > Low with newest-created tie break, convert one top item, then bind its assigned route to selection and pinning",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Exactly one maximum-priority reset wishlist item is removed and converted into one new record",
+          "The new record route is explicitly selected after conversion",
+          "That same route becomes the current featured route and is pinned once"
+        ],
+        "rewardSpec": {
+          "terminalReward": 280,
+          "progressRewards": [
+            {
+              "id": "pr_sl_h5_1",
+              "eventName": "apps:soul-leather:view_memories",
+              "reward": 10,
+              "once": true,
+              "label": "Opened memories and wishlist"
+            },
+            {
+              "id": "pr_sl_h5_2",
+              "eventName": "apps:soul-leather:convert_wishlist",
+              "reward": 30,
+              "once": true,
+              "label": "Converted the highest-priority wish"
+            },
+            {
+              "id": "pr_sl_h5_3",
+              "eventName": "apps:soul-leather:view_route",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the route planner"
+            },
+            {
+              "id": "pr_sl_h5_4",
+              "eventName": "apps:soul-leather:select_route",
+              "reward": 15,
+              "once": true,
+              "label": "Selected the new visit route"
+            },
+            {
+              "id": "pr_sl_h5_5",
+              "eventName": "apps:soul-leather:pin_route",
+              "reward": 25,
+              "once": true,
+              "label": "Pinned that route"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category",
+              "penalty": -30,
+              "condition": "Identified category does not have highest average"
+            }
+          ],
+          "doneCondition": "One top-priority reset wish becomes a new visit whose assigned route is selected and pinned",
+          "failureCondition": "Wrong wish, extra conversion, wrong route, missing pin, or event identity/order mismatch",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Must calculate averages across ALL visited categories",
+          "Must find the UNVISITED location with highest rating in the winning category",
+          "Must add that specific location to wishlist"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "data_analysis",
+          "average_calculation",
+          "category_identification",
+          "recommendation",
+          "wishlist_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "Calculate expected category averages and identify top location",
+          "successValidator": "Verify correct category identified and wishlistConvertCount > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeVisits": true,
+          "mustIncludeDiscovery": true,
+          "minItems": 5
+        },
+        "notes": "Tests data-driven recommendation workflow",
+        "stages": [
+          {
+            "id": "pr_sl_h5_1",
+            "label": "Opened memories and wishlist",
+            "successSignals": [
+              "apps:soul-leather:view_memories"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_h5_2",
+            "label": "Converted the highest-priority wish",
+            "successSignals": [
+              "apps:soul-leather:convert_wishlist"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_h5_3",
+            "label": "Opened the route planner",
+            "successSignals": [
+              "apps:soul-leather:view_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_h5_4",
+            "label": "Selected the new visit route",
+            "successSignals": [
+              "apps:soul-leather:select_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_sl_h5_5",
+            "label": "Pinned that route",
+            "successSignals": [
+              "apps:soul-leather:pin_route"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "sessionMeta.featuredRouteId",
+              "description": "A main route remains pinned."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "soul-leather__hard__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "soul-leather__hard__006",
+        "appId": "soul-leather",
+        "title": "Write Reviews for Multiple Visits and Generate Report",
+        "difficulty": "hard",
+        "instruction": "Go through your visit records that do not have reviews yet. For each unreviewed visit, write a review and assign a rating. After reviewing all, generate an analysis report summarizing your visiting patterns with tag frequencies and seasonal trends, then save the report.",
+        "goal": "Verify the agent can batch review visits and generate a comprehensive analysis report.",
+        "preconditions": {
+          "requires": [
+            "unreviewed_visits_exist"
+          ],
+          "resetGuarantee": "At least 3 unreviewed visit records exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "batch_reviews",
+          "selectionRule": "All unreviewed visits get reviews, then generate report",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All unreviewed visits are identified",
+          "Each unreviewed visit gets a rating",
+          "Each unreviewed visit gets a written review",
+          "Tag frequency analysis is performed",
+          "Analysis report is generated",
+          "Report is saved"
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:soul-leather:write_reviews_for_all",
+              "reward": 50,
+              "once": true,
+              "label": "Write all reviews"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:soul-leather:build_tag_frequency_map",
+              "reward": 30,
+              "once": true,
+              "label": "Build tag map"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:soul-leather:retrieve_12_month_visits",
+              "reward": 25,
+              "once": true,
+              "label": "Retrieve 12-month data"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:soul-leather:calculate_seasonal_metrics",
+              "reward": 30,
+              "once": true,
+              "label": "Calculate seasons"
+            },
+            {
+              "id": "pr5",
+              "eventName": "apps:soul-leather:generate_analysis_report",
+              "reward": 40,
+              "once": true,
+              "label": "Generate report"
+            },
+            {
+              "id": "pr6",
+              "eventName": "apps:soul-leather:save_report",
+              "reward": 30,
+              "once": true,
+              "label": "Save report"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_reviews",
+              "penalty": -35,
+              "condition": "Not all unreviewed visits got reviews"
+            },
+            {
+              "name": "report_not_saved",
+              "penalty": -25,
+              "condition": "Report was generated but not saved"
+            }
+          ],
+          "doneCondition": "All visits reviewed and analysis report saved",
+          "failureCondition": "Review or report generation fails",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Must review EVERY unreviewed visit, not just some",
+          "Each review must have both a rating and text",
+          "Report must include tag frequencies and seasonal analysis",
+          "Report must be saved after generation"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "batch_processing",
+          "review_writing",
+          "tag_analysis",
+          "seasonal_analysis",
+          "report_generation",
+          "saving"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A - batch processing task",
+          "successValidator": "Verify all unreviewed records now have reviews, updateCount > 0"
+        },
+        "resetRequirements": {
+          "mustIncludeUnreviewedVisits": true,
+          "mustIncludeReporting": true,
+          "minItems": 3
+        },
+        "notes": "Tests batch review with comprehensive reporting",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Write all reviews",
+            "successSignals": [
+              "apps:soul-leather:write_reviews_for_all"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Build tag map",
+            "successSignals": [
+              "apps:soul-leather:build_tag_frequency_map"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Retrieve 12-month data",
+            "successSignals": [
+              "apps:soul-leather:retrieve_12_month_visits"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Calculate seasons",
+            "successSignals": [
+              "apps:soul-leather:calculate_seasonal_metrics"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr5",
+            "label": "Generate report",
+            "successSignals": [
+              "apps:soul-leather:generate_analysis_report"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr6",
+            "label": "Save report",
+            "successSignals": [
+              "apps:soul-leather:save_report"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "updateCount",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "soul-leather-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:soul-leather:navigate_to_visit_history",
+          "description": "Navigate to visit history"
+        },
+        {
+          "name": "apps:soul-leather:sort_visits_by_date",
+          "description": "Sort visits by date"
+        },
+        {
+          "name": "apps:soul-leather:open_most_recent_visit",
+          "description": "Open most recent visit"
+        },
+        {
+          "name": "apps:soul-leather:navigate_to_reviews",
+          "description": "Navigate to reviews"
+        },
+        {
+          "name": "apps:soul-leather:identify_highest_rated",
+          "description": "Identify highest rated"
+        },
+        {
+          "name": "apps:soul-leather:open_location_detail",
+          "description": "Open location detail"
+        },
+        {
+          "name": "apps:soul-leather:navigate_to_discovery",
+          "description": "Navigate to discovery"
+        },
+        {
+          "name": "apps:soul-leather:select_category",
+          "description": "Select category"
+        },
+        {
+          "name": "apps:soul-leather:sort_locations_alphabetically",
+          "description": "Sort alphabetically"
+        },
+        {
+          "name": "apps:soul-leather:open_first_location",
+          "description": "Open first location"
+        },
+        {
+          "name": "apps:soul-leather:search_for_location",
+          "description": "Search for location"
+        },
+        {
+          "name": "apps:soul-leather:select_location",
+          "description": "Select location"
+        },
+        {
+          "name": "apps:soul-leather:record_visit_date",
+          "description": "Record visit date"
+        },
+        {
+          "name": "apps:soul-leather:write_review",
+          "description": "Write review"
+        },
+        {
+          "name": "apps:soul-leather:assign_rating",
+          "description": "Assign rating"
+        },
+        {
+          "name": "apps:soul-leather:assign_tags",
+          "description": "Assign tags"
+        },
+        {
+          "name": "apps:soul-leather:save_visit_record",
+          "description": "Save visit record"
+        },
+        {
+          "name": "apps:soul-leather:review_visit_history",
+          "description": "Review visit history"
+        },
+        {
+          "name": "apps:soul-leather:calculate_category_averages",
+          "description": "Calculate category averages"
+        },
+        {
+          "name": "apps:soul-leather:identify_top_category",
+          "description": "Identify top category"
+        },
+        {
+          "name": "apps:soul-leather:find_unvisited_high_rated",
+          "description": "Find unvisited high-rated location"
+        },
+        {
+          "name": "apps:soul-leather:note_visit_details",
+          "description": "Note visit details"
+        },
+        {
+          "name": "apps:soul-leather:filter_by_rating",
+          "description": "Filter by rating"
+        },
+        {
+          "name": "apps:soul-leather:sort_by_date",
+          "description": "Sort by date"
+        },
+        {
+          "name": "apps:soul-leather:compare_location_tags",
+          "description": "Compare location tags"
+        },
+        {
+          "name": "apps:soul-leather:open_target_review",
+          "description": "Open target review"
+        },
+        {
+          "name": "apps:soul-leather:discover_nearby_locations",
+          "description": "Discover nearby locations"
+        },
+        {
+          "name": "apps:soul-leather:filter_same_category",
+          "description": "Filter same category"
+        },
+        {
+          "name": "apps:soul-leather:exclude_visited",
+          "description": "Exclude visited"
+        },
+        {
+          "name": "apps:soul-leather:open_closest_unvisited",
+          "description": "Open closest unvisited"
+        },
+        {
+          "name": "apps:soul-leather:select_cafe_category",
+          "description": "Select cafe category"
+        },
+        {
+          "name": "apps:soul-leather:identify_target_cafes",
+          "description": "Identify 3 target cafes"
+        },
+        {
+          "name": "apps:soul-leather:record_first_visit",
+          "description": "Record first visit"
+        },
+        {
+          "name": "apps:soul-leather:record_second_visit",
+          "description": "Record second visit"
+        },
+        {
+          "name": "apps:soul-leather:record_third_visit",
+          "description": "Record third visit"
+        },
+        {
+          "name": "apps:soul-leather:write_reviews_for_all",
+          "description": "Write reviews for all 3"
+        },
+        {
+          "name": "apps:soul-leather:assign_ratings",
+          "description": "Assign ratings"
+        },
+        {
+          "name": "apps:soul-leather:tag_all_cafes",
+          "description": "Tag all cafes"
+        },
+        {
+          "name": "apps:soul-leather:calculate_average_rating",
+          "description": "Calculate average rating"
+        },
+        {
+          "name": "apps:soul-leather:create_tour_summary",
+          "description": "Create tour summary"
+        },
+        {
+          "name": "apps:soul-leather:save_summary_note",
+          "description": "Save summary note"
+        },
+        {
+          "name": "apps:soul-leather:retrieve_visited_locations",
+          "description": "Retrieve visited locations"
+        },
+        {
+          "name": "apps:soul-leather:build_tag_frequency_map",
+          "description": "Build tag frequency map"
+        },
+        {
+          "name": "apps:soul-leather:identify_top_5_tags",
+          "description": "Identify top 5 tags"
+        },
+        {
+          "name": "apps:soul-leather:calculate_category_correlations",
+          "description": "Calculate category correlations"
+        },
+        {
+          "name": "apps:soul-leather:identify_cross_category_tags",
+          "description": "Identify cross-category tags"
+        },
+        {
+          "name": "apps:soul-leather:find_recommended_location",
+          "description": "Find recommended location"
+        },
+        {
+          "name": "apps:soul-leather:generate_analysis_report",
+          "description": "Generate analysis report"
+        },
+        {
+          "name": "apps:soul-leather:save_report",
+          "description": "Save report"
+        },
+        {
+          "name": "apps:soul-leather:retrieve_12_month_visits",
+          "description": "Retrieve 12-month visits"
+        },
+        {
+          "name": "apps:soul-leather:group_by_season",
+          "description": "Group by season"
+        },
+        {
+          "name": "apps:soul-leather:calculate_seasonal_metrics",
+          "description": "Calculate seasonal metrics"
+        },
+        {
+          "name": "apps:soul-leather:identify_best_rated_season",
+          "description": "Identify best-rated season"
+        },
+        {
+          "name": "apps:soul-leather:identify_most_active_season",
+          "description": "Identify most active season"
+        },
+        {
+          "name": "apps:soul-leather:analyze_category_patterns",
+          "description": "Analyze category patterns"
+        },
+        {
+          "name": "apps:soul-leather:find_top_location_in_best_season",
+          "description": "Find top location in best season"
+        },
+        {
+          "name": "apps:soul-leather:generate_trend_report",
+          "description": "Generate trend report"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,3060 @@
+{
+  "appId": "second-hand",
+  "appName": "SecondHand",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "second-hand__easy__001",
+        "appId": "second-hand",
+        "title": "Browse Listings by Category",
+        "difficulty": "easy",
+        "instruction": "Navigate to the marketplace and browse listings filtered to the category that has the most items listed.",
+        "goal": "Verify the agent can browse categories, count items per category, and select the most populated one.",
+        "preconditions": {
+          "requires": [
+            "listings_initialized"
+          ],
+          "resetGuarantee": "At least 3 categories with varying numbers of listings"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category",
+          "selectionRule": "count listings per category and select the category with the maximum listing count",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Agent navigated to the marketplace",
+          "Filter is set to the category with the most listings",
+          "Displayed listings all belong to the selected category"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:second-hand:navigate_to_marketplace",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to marketplace"
+            },
+            {
+              "id": "pr002",
+              "eventName": "apps:second-hand:apply_category_filter",
+              "reward": 10,
+              "once": true,
+              "label": "Applied category filter"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category",
+              "penalty": -10,
+              "condition": "Selected category does not have the maximum listing count"
+            }
+          ],
+          "doneCondition": "Marketplace displays listings filtered to the most populated category",
+          "failureCondition": "Category filter is not applied or wrong category selected",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Do not accept hardcoded category names",
+          "Verify the selected category has the actual maximum count"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "counting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostPopulatedCategory()",
+          "successValidator": "assertCategoryFilterApplied()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Easy task for category browsing with dynamic selection.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Navigated to marketplace",
+            "successSignals": [
+              "apps:second-hand:navigate_to_marketplace"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002",
+            "label": "Applied category filter",
+            "successSignals": [
+              "apps:second-hand:apply_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store.selectedCategory",
+              "value": "all",
+              "description": "A specific category is selected (not 'all')"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:second-hand:apply_category_filter"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "second-hand__easy__002",
+        "appId": "second-hand",
+        "title": "Open a Lowest-Priced Active Listing",
+        "difficulty": "easy",
+        "instruction": "Leave open an active marketplace listing tied for the lowest current price, with its description and seller information visible.",
+        "goal": "Resolve and open a cheapest active listing from the live marketplace.",
+        "preconditions": {
+          "requires": [
+            "listings_initialized"
+          ],
+          "resetGuarantee": "At least 10 listings with varying prices"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "minimum_price_active_listing",
+          "selectionRule": "filter reset products to on_sale, accept minimum-price ties, and bind target recognition plus detail opening to one product ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected product is active and tied for minimum reset price",
+          "The cheapest-listing and detail-open events identify the same product in order",
+          "The selected product detail remains available in application state"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr_e02_1",
+              "eventName": "apps:second-hand:find_cheapest_listing",
+              "reward": 20,
+              "once": true,
+              "label": "Resolved a lowest-priced listing"
+            },
+            {
+              "id": "pr_e02_2",
+              "eventName": "apps:second-hand:open_listing_details",
+              "reward": 30,
+              "once": true,
+              "label": "Opened that listing detail"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_listing",
+              "penalty": -10,
+              "condition": "Opened listing is not the one with the minimum price"
+            }
+          ],
+          "doneCondition": "A reset-minimum-price active listing is explicitly recognized and remains open",
+          "failureCondition": "Wrong price target, inactive listing, or event identity/order mismatch",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the listing price is actually the minimum",
+          "Check all details are visible, not just the price"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "detail_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCheapestListing()",
+          "successValidator": "assertCheapestListingDetailsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Easy task for finding and viewing cheapest listing details.",
+        "stages": [
+          {
+            "id": "pr_e02_1",
+            "label": "Resolved a lowest-priced listing",
+            "successSignals": [
+              "apps:second-hand:find_cheapest_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_e02_2",
+            "label": "Opened that listing detail",
+            "successSignals": [
+              "apps:second-hand:open_listing_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedProduct.id",
+              "description": "A listing detail remains selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "second-hand__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "second-hand__easy__003",
+        "appId": "second-hand",
+        "title": "Favorite a Listing",
+        "difficulty": "easy",
+        "instruction": "Search for listings using a keyword that matches the most common brand name across all listings, then add the first search result to your favorites.",
+        "goal": "Verify the agent can search with a dynamic keyword and favorite a result.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "Listings include brand information, search is functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "listing",
+          "selectionRule": "find the brand name that appears most frequently across all listings, use it as search keyword, favorite the first result",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "searchQuery matches the most common brand name",
+          "Search results contain at least one listing",
+          "The first search result is added to favorites",
+          "Favorites list contains the favorited listing"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr005",
+              "eventName": "apps:second-hand:search_by_brand",
+              "reward": 10,
+              "once": true,
+              "label": "Searched by most common brand"
+            },
+            {
+              "id": "pr006",
+              "eventName": "apps:second-hand:add_to_favorites",
+              "reward": 10,
+              "once": true,
+              "label": "Added to favorites"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "First search result for the most common brand is in favorites",
+          "failureCondition": "Search yields no results or favorite was not added",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the search keyword is the actual most common brand",
+          "Check favorites list actually contains the listing"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "search",
+          "data_analysis",
+          "favorites_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostCommonBrand()",
+          "successValidator": "assertSearchResultFavorited()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 12
+        },
+        "notes": "Easy task combining search with favorites.",
+        "stages": [
+          {
+            "id": "pr005",
+            "label": "Searched by most common brand",
+            "successSignals": [
+              "apps:second-hand:search_by_brand"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr006",
+            "label": "Added to favorites",
+            "successSignals": [
+              "apps:second-hand:add_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "searchKeyword.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "filteredProducts.length",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "second-hand__medium__001",
+        "appId": "second-hand",
+        "title": "Publish a New Listing with Photos",
+        "difficulty": "medium",
+        "instruction": "Publish a new listing for a second-hand item. Set the price to the average price of all existing listings in the same category, add a title and description, select the appropriate category, and upload at least 2 photos. Set the condition as 'Good'.",
+        "goal": "Complete listing creation with calculated pricing, proper categorization, and photo upload.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "Existing listings span multiple categories with price data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "listing_creation",
+          "selectionRule": "select any category, calculate the average price of all listings in that category, set the new listing price to that average (rounded to nearest integer)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new listing exists in the user's published listings",
+          "Listing price equals the average price of existing listings in the same category",
+          "Listing has a title and description (non-empty)",
+          "At least 2 photos are attached",
+          "Listing condition is set to 'Good'",
+          "Listing is categorized correctly"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr007",
+              "eventName": "apps:second-hand:navigate_to_publish",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to publish page"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:second-hand:calculate_average_price",
+              "reward": 15,
+              "once": true,
+              "label": "Calculated average price for category"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:second-hand:fill_listing_details",
+              "reward": 15,
+              "once": true,
+              "label": "Filled listing details"
+            },
+            {
+              "id": "pr010",
+              "eventName": "apps:second-hand:upload_photos",
+              "reward": 10,
+              "once": true,
+              "label": "Uploaded photos"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:second-hand:publish_listing",
+              "reward": 15,
+              "once": true,
+              "label": "Published listing"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_price",
+              "penalty": -20,
+              "condition": "Listing price does not match the calculated category average"
+            },
+            {
+              "name": "insufficient_photos",
+              "penalty": -10,
+              "condition": "Less than 2 photos uploaded"
+            },
+            {
+              "name": "wrong_condition",
+              "penalty": -5,
+              "condition": "Condition is not set to 'Good'"
+            }
+          ],
+          "doneCondition": "New listing published with category-average price, title, description, 2+ photos, and 'Good' condition",
+          "failureCondition": "Listing was not published or price/photos/condition are incorrect",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify price calculation matches the actual average of the chosen category",
+          "Check at least 2 photos are actually uploaded",
+          "Ensure all required fields are filled"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "data_calculation",
+          "photo_upload",
+          "listing_creation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCategoryAveragePrice()",
+          "successValidator": "assertListingPublishedCorrectly()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 10
+        },
+        "notes": "Medium task for listing creation with calculated pricing.",
+        "stages": [
+          {
+            "id": "pr007",
+            "label": "Navigated to publish page",
+            "successSignals": [
+              "apps:second-hand:navigate_to_publish"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Calculated average price for category",
+            "successSignals": [
+              "apps:second-hand:calculate_average_price"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Filled listing details",
+            "successSignals": [
+              "apps:second-hand:fill_listing_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr010",
+            "label": "Uploaded photos",
+            "successSignals": [
+              "apps:second-hand:upload_photos"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Published listing",
+            "successSignals": [
+              "apps:second-hand:publish_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_equals",
+              "target": "store.selectedCategory",
+              "value": "all",
+              "description": "A specific category is selected (not 'all')"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:second-hand:publish_listing"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "second-hand__medium__002",
+        "appId": "second-hand",
+        "title": "Inquire About a Highest-Priced Other-Seller Listing",
+        "difficulty": "medium",
+        "instruction": "Rank active marketplace listings by highest price and leave a non-empty inquiry comment on an other-seller listing tied for the highest price.",
+        "goal": "Contact the seller of a dynamically resolved highest-priced buyable listing.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "At least 3 listings in 'Like New' condition exist"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_price_other_seller_inquiry",
+          "selectionRule": "filter reset active products to other sellers, accept maximum-price ties, then bind the detail and one new inquiry comment to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The marketplace remains sorted by price descending",
+          "The selected product is from another seller and tied for maximum reset price among buyable listings",
+          "Exactly one non-empty new comment is attached to that product after it is opened"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr_m02_1",
+              "eventName": "apps:second-hand:sort_by_price_desc",
+              "reward": 15,
+              "once": true,
+              "label": "Ranked listings by highest price"
+            },
+            {
+              "id": "pr_m02_2",
+              "eventName": "apps:second-hand:open_listing_details",
+              "reward": 20,
+              "once": true,
+              "label": "Opened a highest-priced buyable listing"
+            },
+            {
+              "id": "pr_m02_3",
+              "eventName": "apps:second-hand:comment",
+              "reward": 30,
+              "once": true,
+              "label": "Posted the inquiry comment"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_listing_selected",
+              "penalty": -15,
+              "condition": "Contacted seller is not from the most expensive 'Like New' listing"
+            }
+          ],
+          "doneCondition": "One inquiry comment is posted on a maximum-price active listing from another seller after descending-price ranking",
+          "failureCondition": "Wrong sort, own/inactive/wrong-price listing, blank or extra comment, or event identity/order mismatch",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify condition filter and price sort are both applied",
+          "Check the contacted seller matches the most expensive listing",
+          "Ensure message content is an actual inquiry"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "filtering",
+          "sorting",
+          "navigation",
+          "messaging",
+          "comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMostExpensiveLikeNewListing()",
+          "successValidator": "assertSellerContacted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task combining filters, sorting, and seller communication.",
+        "stages": [
+          {
+            "id": "pr_m02_1",
+            "label": "Ranked listings by highest price",
+            "successSignals": [
+              "apps:second-hand:sort_by_price_desc"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m02_2",
+            "label": "Opened a highest-priced buyable listing",
+            "successSignals": [
+              "apps:second-hand:open_listing_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m02_3",
+            "label": "Posted the inquiry comment",
+            "successSignals": [
+              "apps:second-hand:comment"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "selectedProduct.id",
+                  "description": "The inquired listing remains selected."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "second-hand__medium__002",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:second-hand:comment"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "second-hand__medium__003",
+        "appId": "second-hand",
+        "title": "Buy the Highest-Priced Listing in the Largest Category",
+        "difficulty": "medium",
+        "instruction": "Among categories tied for the most available listings from other sellers, choose one, rank its listings by price from highest to lowest, and purchase a listing tied for the highest price.",
+        "goal": "Complete a purchase selected from a dynamic category-size and price ranking.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized",
+            "user_has_balance"
+          ],
+          "resetGuarantee": "Listings have sellers with varying credit scores, at least 3 sellers have different scores"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "largest_category_highest_price_listing",
+          "selectionRule": "accept ties for maximum category count and maximum price, excluding listings owned by the current user",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected category is tied for the most buyable active listings at reset",
+          "The marketplace is sorted by price descending",
+          "The purchased product is tied for the highest price in that selected category",
+          "A new purchase record exists and the purchased listing leaves the active marketplace"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr015",
+              "eventName": "apps:second-hand:apply_category_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Selected a largest listing category"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:second-hand:sort_by_price_desc",
+              "reward": 15,
+              "once": true,
+              "label": "Ranked category listings by price"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:second-hand:buy",
+              "reward": 15,
+              "once": true,
+              "label": "Purchased the highest-priced qualifying listing"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category",
+              "penalty": -15,
+              "condition": "Selected category is not tied for the most buyable listings"
+            },
+            {
+              "name": "wrong_listing",
+              "penalty": -15,
+              "condition": "Purchased listing is not tied for highest price in that category"
+            }
+          ],
+          "doneCondition": "A highest-priced listing in a maximum-count buyable category is purchased",
+          "failureCondition": "Wrong category, wrong price target, or no real purchase record",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify seller credit score is the actual maximum",
+          "Check order status progression: pending -> shipped -> completed",
+          "Do not accept receipt confirmation before shipped status"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "purchase_flow",
+          "status_tracking",
+          "receipt_confirmation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestCreditScoreSellerListing()",
+          "successValidator": "assertPurchaseAndReceiptFlow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Medium task for purchase with seller credit evaluation.",
+        "stages": [
+          {
+            "id": "pr015",
+            "label": "Selected a largest listing category",
+            "successSignals": [
+              "apps:second-hand:apply_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Ranked category listings by price",
+            "successSignals": [
+              "apps:second-hand:sort_by_price_desc"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Purchased the highest-priced qualifying listing",
+            "successSignals": [
+              "apps:second-hand:buy"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_equals",
+                  "target": "store.selectedCategory",
+                  "value": "all",
+                  "description": "A specific category is selected (not 'all')"
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "second-hand__medium__003",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:second-hand:buy"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "second-hand__medium__004",
+        "appId": "second-hand",
+        "title": "Raise and Delist the Cheapest Own Listing",
+        "difficulty": "medium",
+        "instruction": "Increase the price of an active self-owned listing tied for the lowest price by exactly 20 percent, then leave that same listing delisted.",
+        "goal": "Apply an identity-bound price update and delisting to the cheapest own active listing.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "user_has_published_listings"
+          ],
+          "resetGuarantee": "User has at least 2 published listings with different prices"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "minimum_price_own_listing_edit_and_delist",
+          "selectionRule": "filter reset products to self-owned on_sale listings, accept minimum-price ties, and bind one exact 20-percent price increase plus delisting to one ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The target is self-owned, active at reset, and tied for minimum own-listing price",
+          "Its price changes exactly once to 120 percent of the reset price",
+          "The same product remains present with off_shelf status after the edit"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr_m04_1",
+              "eventName": "apps:second-hand:find_own_cheapest_listing",
+              "reward": 20,
+              "once": true,
+              "label": "Resolved a cheapest own listing"
+            },
+            {
+              "id": "pr_m04_2",
+              "eventName": "apps:second-hand:edit_listing_price",
+              "reward": 25,
+              "once": true,
+              "label": "Raised its price by 20 percent"
+            },
+            {
+              "id": "pr_m04_3",
+              "eventName": "apps:second-hand:off_shelf",
+              "reward": 30,
+              "once": true,
+              "label": "Delisted the same listing"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_listing",
+              "penalty": -15,
+              "condition": "Edited listing is not the user's lowest-priced one"
+            },
+            {
+              "name": "incorrect_price_change",
+              "penalty": -10,
+              "condition": "Price was not increased by exactly 20%"
+            }
+          ],
+          "doneCondition": "A reset-cheapest own listing alone is raised by exactly 20 percent and then delisted",
+          "failureCondition": "Wrong own target, wrong price, extra product change, deletion instead of delisting, or event identity/order mismatch",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the listing is actually owned by the user",
+          "Check price increase calculation is exactly 20%",
+          "Confirm listing is removed from published listings"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "listing_management",
+          "price_calculation",
+          "editing",
+          "deletion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveUserCheapestListing()",
+          "successValidator": "assertListingEditedAndDeleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task for managing own listings.",
+        "stages": [
+          {
+            "id": "pr_m04_1",
+            "label": "Resolved a cheapest own listing",
+            "successSignals": [
+              "apps:second-hand:find_own_cheapest_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m04_2",
+            "label": "Raised its price by 20 percent",
+            "successSignals": [
+              "apps:second-hand:edit_listing_price"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m04_3",
+            "label": "Delisted the same listing",
+            "successSignals": [
+              "apps:second-hand:off_shelf"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "selectedProduct.id",
+                  "description": "The edited own listing remains selected."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "second-hand__medium__004",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:second-hand:off_shelf"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "second-hand__hard__001",
+        "appId": "second-hand",
+        "title": "Publish a Median-Priced Listing and Propose a Trade",
+        "difficulty": "hard",
+        "instruction": "Choose a category tied for the most active listings from other sellers and publish a new listing in it at the median price of all active platform listings. Search the exact title of your new listing to verify it is listed. Then favorite a listing tied for the highest price in that same category and leave a trade proposal on it that names both listing titles.",
+        "goal": "Complete a data-derived listing publication, self-verification, competitive target selection, and public trade proposal.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "Sufficient listings exist across categories to calculate a meaningful median price"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "median_listing_and_same_category_trade_target",
+          "selectionRule": "accept ties for category count and target price; calculate the median from reset active listings and validate the exact new objects and comment text",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The new listing category is tied for the most buyable active listings at reset",
+          "The new listing price equals the reset median across all active listings",
+          "The final marketplace search exactly matches the new listing's title",
+          "The favorited target is tied for the highest reset price in the same category",
+          "A new comment on that target includes both the new listing title and target listing title"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr021",
+              "eventName": "apps:second-hand:publish",
+              "reward": 25,
+              "once": true,
+              "label": "Published the median-priced listing"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:second-hand:verify_listing_searchable",
+              "reward": 15,
+              "once": true,
+              "label": "Verified the exact listing title in search"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:second-hand:favorite",
+              "reward": 20,
+              "once": true,
+              "label": "Favorited a highest-priced same-category target"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:second-hand:comment",
+              "reward": 20,
+              "once": true,
+              "label": "Posted a trade proposal naming both listings"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_publication",
+              "penalty": -20,
+              "condition": "New listing category or median price is incorrect"
+            },
+            {
+              "name": "wrong_trade_target",
+              "penalty": -15,
+              "condition": "Favorited target is not tied for highest price in the selected category"
+            },
+            {
+              "name": "incomplete_message",
+              "penalty": -15,
+              "condition": "The target-listing comment does not include both exact titles"
+            }
+          ],
+          "doneCondition": "The exact median listing is published and searched, then the correct target is favorited and receives a two-title trade proposal",
+          "failureCondition": "Publication, search, target favorite, or same-target proposal does not satisfy the runtime contract",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify median price calculation across all platform listings",
+          "Check the listing actually appears in search results",
+          "Confirm trade target is the most expensive in the same category",
+          "Validate message content mentions both listing titles"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "data_calculation",
+          "listing_creation",
+          "search",
+          "comparison",
+          "favorites_management",
+          "messaging",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMedianPriceAndTradeTarget()",
+          "successValidator": "assertListingAndTradeProposal()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 20
+        },
+        "notes": "Hard task combining median calculation, publishing, and trade negotiation.",
+        "stages": [
+          {
+            "id": "pr021",
+            "label": "Published the median-priced listing",
+            "successSignals": [
+              "apps:second-hand:publish"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Verified the exact listing title in search",
+            "successSignals": [
+              "apps:second-hand:verify_listing_searchable"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Favorited a highest-priced same-category target",
+            "successSignals": [
+              "apps:second-hand:favorite"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Posted a trade proposal naming both listings",
+            "successSignals": [
+              "apps:second-hand:comment"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "store": "second-hand",
+                  "field": "myOnSaleProducts.length",
+                  "operator": ">",
+                  "value": 0
+                },
+                {
+                  "type": "field_comparison",
+                  "store": "second-hand",
+                  "field": "totalOnSaleCount",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "second-hand__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "second-hand__hard__002",
+        "appId": "second-hand",
+        "title": "Multi-Item Purchase with Credit Score Management",
+        "difficulty": "hard",
+        "instruction": "Search for listings across all categories and find 3 items that meet all these criteria: seller credit score above 90, item condition is 'Like New' or 'Good', and price is below the platform average. Purchase all 3 items in sequence. After each purchase, rate the transaction with 5 stars if the seller credit score is above 95, otherwise rate with 4 stars. Finally, check your own credit score and verify it has increased after completing all transactions.",
+        "goal": "Complete a complex multi-criteria item selection, sequential purchasing, conditional rating, and credit score impact verification.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized",
+            "user_has_sufficient_balance"
+          ],
+          "resetGuarantee": "At least 5 listings meet all criteria (credit > 90, condition Like New/Good, price below average)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "purchase_set",
+          "selectionRule": "calculate platform average price, filter listings to: seller credit > 90, condition in ['Like New', 'Good'], price < average. Select the 3 listings with the highest seller credit scores from this filtered set.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Platform average price was correctly calculated",
+          "All 3 purchased listings meet all criteria: credit > 90, Like New/Good, below average price",
+          "The 3 selected listings have the highest credit scores among qualifying listings",
+          "All 3 purchases completed successfully",
+          "Each transaction was rated correctly (5 stars if credit > 95, 4 stars otherwise)",
+          "User's credit score increased after all transactions"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr027",
+              "eventName": "apps:second-hand:calculate_platform_average",
+              "reward": 10,
+              "once": true,
+              "label": "Calculated platform average price"
+            },
+            {
+              "id": "pr028",
+              "eventName": "apps:second-hand:filter_qualifying_listings",
+              "reward": 15,
+              "once": true,
+              "label": "Filtered listings by all criteria"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:second-hand:purchase_first_item",
+              "reward": 10,
+              "once": true,
+              "label": "Purchased first item"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:second-hand:purchase_second_item",
+              "reward": 10,
+              "once": true,
+              "label": "Purchased second item"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:second-hand:purchase_third_item",
+              "reward": 10,
+              "once": true,
+              "label": "Purchased third item"
+            },
+            {
+              "id": "pr032",
+              "eventName": "apps:second-hand:rate_all_transactions",
+              "reward": 20,
+              "once": true,
+              "label": "Rated all transactions correctly"
+            },
+            {
+              "id": "pr033",
+              "eventName": "apps:second-hand:verify_credit_increase",
+              "reward": 15,
+              "once": true,
+              "label": "Verified credit score increase"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "criteria_violation",
+              "penalty": -20,
+              "condition": "Any purchased item does not meet all three criteria"
+            },
+            {
+              "name": "wrong_rating",
+              "penalty": -10,
+              "condition": "Transaction rating does not match the credit score rule (5 for >95, 4 for <=95)"
+            },
+            {
+              "name": "credit_not_increased",
+              "penalty": -15,
+              "condition": "User credit score did not increase after transactions"
+            }
+          ],
+          "doneCondition": "3 qualifying items purchased, all rated correctly, and credit score verified to have increased",
+          "failureCondition": "Any purchased item fails criteria, rating is wrong, or credit score did not increase",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Verify all 3 items meet every criterion simultaneously",
+          "Check the 3 selected are actually the highest credit score items among qualifiers",
+          "Validate each rating matches the credit score threshold rule",
+          "Confirm credit score change is positive"
+        ],
+        "estimatedSteps": 20,
+        "requiredCapabilities": [
+          "navigation",
+          "multi_criteria_filtering",
+          "data_calculation",
+          "purchase_flow",
+          "conditional_rating",
+          "credit_management",
+          "sequential_processing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTop3ByCreditWithConstraints()",
+          "successValidator": "assertMultiItemPurchaseAndRating()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 15
+        },
+        "notes": "Hard task with multi-criteria filtering and conditional actions.",
+        "stages": [
+          {
+            "id": "pr027",
+            "label": "Calculated platform average price",
+            "successSignals": [
+              "apps:second-hand:calculate_platform_average"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr028",
+            "label": "Filtered listings by all criteria",
+            "successSignals": [
+              "apps:second-hand:filter_qualifying_listings"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Purchased first item",
+            "successSignals": [
+              "apps:second-hand:purchase_first_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Purchased second item",
+            "successSignals": [
+              "apps:second-hand:purchase_second_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Purchased third item",
+            "successSignals": [
+              "apps:second-hand:purchase_third_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr032",
+            "label": "Rated all transactions correctly",
+            "successSignals": [
+              "apps:second-hand:rate_all_transactions"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr033",
+            "label": "Verified credit score increase",
+            "successSignals": [
+              "apps:second-hand:verify_credit_increase"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "purchasedList.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "reviews.length",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "second-hand__hard__003",
+        "appId": "second-hand",
+        "title": "Publish a Competitive Active Listing",
+        "difficulty": "hard",
+        "instruction": "Publish a new marketplace listing priced no higher than the current average for its category and leave it active for sale.",
+        "goal": "Publish a new marketplace listing priced no higher than the current average for its category and leave it active for sale.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Validate the exact product created during the rollout against its category peers.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The rollout-created listing is active and no more expensive than its category average."
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:second-hand:publish",
+              "reward": 50,
+              "once": true,
+              "label": "Published a marketplace listing"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The rollout-created listing is active and no more expensive than its category average.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "form_filling",
+          "calculation",
+          "state_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Published a marketplace listing",
+            "successSignals": [
+              "apps:second-hand:publish"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const item = (store.products || []).find(product => product.id === store.lastPublishedProductId); if (!item || item.sellerId !== store.currentUser?.userId || item.status !== \"on_sale\") return false; const peers = (store.products || []).filter(product => product.id !== item.id && product.category === item.category && Number.isFinite(Number(product.price))); if (!peers.length) return false; const avg = peers.reduce((sum, product) => sum + Number(product.price), 0) / peers.length; return Number(item.price) <= avg }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:second-hand:publish"
+            }
+          ]
+        }
+      },
+      {
+        "id": "second-hand__easy__004",
+        "appId": "second-hand",
+        "title": "Sort Listings and View Cheapest Details",
+        "difficulty": "easy",
+        "instruction": "Sort the marketplace listings by price, then find and open the details of the cheapest listing.",
+        "goal": "Verify the agent can apply sorting and locate the cheapest listing details.",
+        "preconditions": {
+          "requires": [
+            "listings_initialized"
+          ],
+          "resetGuarantee": "At least 5 listings with varying prices"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "listing",
+          "selectionRule": "sort by price and select the listing with the minimum price",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Sort is applied to the listing results",
+          "Agent opened the cheapest listing details",
+          "Listing details are displayed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr040",
+              "eventName": "apps:second-hand:sort_by_price_desc",
+              "reward": 10,
+              "once": true,
+              "label": "Applied price sort"
+            },
+            {
+              "id": "pr041",
+              "eventName": "apps:second-hand:find_cheapest_listing",
+              "reward": 15,
+              "once": true,
+              "label": "Found cheapest listing"
+            },
+            {
+              "id": "pr042",
+              "eventName": "apps:second-hand:open_listing_details",
+              "reward": 15,
+              "once": true,
+              "label": "Opened listing details"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Cheapest listing details are displayed after sorting",
+          "failureCondition": "Sort not applied or cheapest listing not opened",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify sort was actually applied",
+          "Verify the opened listing is the cheapest"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "comparison",
+          "detail_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCheapestListing()",
+          "successValidator": "assertCheapestListingDetailsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task for sorting and viewing cheapest listing.",
+        "stages": [
+          {
+            "id": "pr040",
+            "label": "Applied price sort",
+            "successSignals": [
+              "apps:second-hand:sort_by_price_desc"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr041",
+            "label": "Found cheapest listing",
+            "successSignals": [
+              "apps:second-hand:find_cheapest_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr042",
+            "label": "Opened listing details",
+            "successSignals": [
+              "apps:second-hand:open_listing_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store.sortBy",
+          "value": "default",
+          "description": "A sort option is applied (not default)"
+        }
+      },
+      {
+        "id": "second-hand__easy__005",
+        "appId": "second-hand",
+        "title": "Search and Favorite a Listing",
+        "difficulty": "easy",
+        "instruction": "Search the marketplace using a keyword, then add the first search result to your favorites.",
+        "goal": "Verify the agent can search and favorite a listing.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "Search is functional and listings are searchable"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "listing",
+          "selectionRule": "search with a keyword matching existing listings and favorite the first result",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Search keyword is applied",
+          "Search results contain at least one listing",
+          "First result is added to favorites"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr043",
+              "eventName": "apps:second-hand:search_by_brand",
+              "reward": 15,
+              "once": true,
+              "label": "Searched marketplace"
+            },
+            {
+              "id": "pr044",
+              "eventName": "apps:second-hand:add_to_favorites",
+              "reward": 15,
+              "once": true,
+              "label": "Added to favorites"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "First search result is in favorites",
+          "failureCondition": "Search yields no results or favorite was not added",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify search keyword matches listings",
+          "Check favorites contains the listing"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "search",
+          "favorites_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstSearchResult()",
+          "successValidator": "assertSearchResultFavorited()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Easy task combining search and favorites.",
+        "stages": [
+          {
+            "id": "pr043",
+            "label": "Searched marketplace",
+            "successSignals": [
+              "apps:second-hand:search_by_brand"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr044",
+            "label": "Added to favorites",
+            "successSignals": [
+              "apps:second-hand:add_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "store": "second-hand",
+          "field": "favorites.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one favorite added"
+        }
+      },
+      {
+        "id": "second-hand__easy__006",
+        "appId": "second-hand",
+        "title": "Filter by Category and View Listing",
+        "difficulty": "easy",
+        "instruction": "Filter the marketplace by a specific category and open the details of any listing in that category.",
+        "goal": "Verify the agent can apply a category filter and view listing details.",
+        "preconditions": {
+          "requires": [
+            "listings_initialized"
+          ],
+          "resetGuarantee": "At least 2 categories with listings"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category",
+          "selectionRule": "select a non-All category that contains listings and open one of them",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A specific category filter is applied",
+          "Displayed listings belong to the selected category",
+          "Listing details are opened"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr045",
+              "eventName": "apps:second-hand:apply_category_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Applied category filter"
+            },
+            {
+              "id": "pr046",
+              "eventName": "apps:second-hand:open_listing_details",
+              "reward": 15,
+              "once": true,
+              "label": "Opened listing details"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Listing details opened within a filtered category",
+          "failureCondition": "Category filter not applied or details not opened",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify a specific category is selected",
+          "Verify listing belongs to the category"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "detail_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCategoryWithListings()",
+          "successValidator": "assertCategoryFilterAndDetailsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 6
+        },
+        "notes": "Easy task for category filtering and detail viewing.",
+        "stages": [
+          {
+            "id": "pr045",
+            "label": "Applied category filter",
+            "successSignals": [
+              "apps:second-hand:apply_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr046",
+            "label": "Opened listing details",
+            "successSignals": [
+              "apps:second-hand:open_listing_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_equals",
+          "target": "store.selectedCategory",
+          "value": "All",
+          "description": "A specific category is selected (not All)"
+        }
+      },
+      {
+        "id": "second-hand__medium__005",
+        "appId": "second-hand",
+        "title": "Publish Listing and Verify Searchable",
+        "difficulty": "medium",
+        "instruction": "Publish a new listing with a title, description, price, and category. Then search for your listing by its title to verify it appears in search results.",
+        "goal": "Complete listing creation and self-verification via search.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "Publish form is functional and search works"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "listing_creation",
+          "selectionRule": "publish a listing with a unique title, then search using that title",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new listing is published with title, description, price, and category",
+          "The new listing appears in the user's published listings",
+          "Searching by the listing title returns the listing"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr047",
+              "eventName": "apps:second-hand:navigate_to_publish",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to publish page"
+            },
+            {
+              "id": "pr048",
+              "eventName": "apps:second-hand:publish_listing",
+              "reward": 20,
+              "once": true,
+              "label": "Published listing"
+            },
+            {
+              "id": "pr049",
+              "eventName": "apps:second-hand:verify_listing_searchable",
+              "reward": 10,
+              "once": true,
+              "label": "Verified listing is searchable"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Listing published and verified searchable by title",
+          "failureCondition": "Listing not published or not found in search",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify listing appears in user's published listings",
+          "Verify search returns the listing"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "listing_creation",
+          "search"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePublishedListingTitle()",
+          "successValidator": "assertListingPublishedAndSearchable()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task for publishing and verifying searchability.",
+        "stages": [
+          {
+            "id": "pr047",
+            "label": "Navigated to publish page",
+            "successSignals": [
+              "apps:second-hand:navigate_to_publish"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr048",
+            "label": "Published listing",
+            "successSignals": [
+              "apps:second-hand:publish_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr049",
+            "label": "Verified listing is searchable",
+            "successSignals": [
+              "apps:second-hand:verify_listing_searchable"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "store": "second-hand",
+          "field": "myOnSaleProducts.length",
+          "operator": ">",
+          "value": 0,
+          "description": "User has at least one on-sale listing"
+        }
+      },
+      {
+        "id": "second-hand__medium__006",
+        "appId": "second-hand",
+        "title": "Buy Cheapest Listing and Rate Transaction",
+        "difficulty": "medium",
+        "instruction": "Find the cheapest listing on the marketplace, purchase it, then rate the transaction with a review.",
+        "goal": "Complete finding the cheapest item, purchasing, and reviewing the seller.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "At least 3 listings with varying prices"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "listing",
+          "selectionRule": "select the listing with the minimum price, purchase it, then submit a review",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Selected listing is the cheapest available",
+          "Purchase completed successfully",
+          "A review was submitted for the transaction"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr050",
+              "eventName": "apps:second-hand:find_cheapest_listing",
+              "reward": 15,
+              "once": true,
+              "label": "Found cheapest listing"
+            },
+            {
+              "id": "pr051",
+              "eventName": "apps:second-hand:purchase_item",
+              "reward": 15,
+              "once": true,
+              "label": "Purchased item"
+            },
+            {
+              "id": "pr052",
+              "eventName": "apps:second-hand:rate_all_transactions",
+              "reward": 20,
+              "once": true,
+              "label": "Rated transaction"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Cheapest listing purchased and transaction rated",
+          "failureCondition": "Wrong listing purchased or review not submitted",
+          "maxSteps": 14
+        },
+        "antiCheatNotes": [
+          "Verify purchased listing was the cheapest",
+          "Verify review was submitted"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "purchase_flow",
+          "review_writing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCheapestListing()",
+          "successValidator": "assertPurchaseAndReview()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task for purchasing and reviewing.",
+        "stages": [
+          {
+            "id": "pr050",
+            "label": "Found cheapest listing",
+            "successSignals": [
+              "apps:second-hand:find_cheapest_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051",
+            "label": "Purchased item",
+            "successSignals": [
+              "apps:second-hand:purchase_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr052",
+            "label": "Rated transaction",
+            "successSignals": [
+              "apps:second-hand:rate_all_transactions"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "purchasedList.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "reviews.length",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "second-hand__medium__007",
+        "appId": "second-hand",
+        "title": "Bargain on a Listing",
+        "difficulty": "medium",
+        "instruction": "Find the cheapest listing, open its details, and submit a bargain request offering a lower price.",
+        "goal": "Complete finding a listing and submitting a bargain offer.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "At least 3 listings exist for bargaining"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "listing",
+          "selectionRule": "select the cheapest listing and submit a bargain below its price",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Selected listing is the cheapest",
+          "Listing details were opened",
+          "A bargain request was submitted with an offer below the listing price"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr053",
+              "eventName": "apps:second-hand:find_cheapest_listing",
+              "reward": 10,
+              "once": true,
+              "label": "Found cheapest listing"
+            },
+            {
+              "id": "pr054",
+              "eventName": "apps:second-hand:open_listing_details",
+              "reward": 10,
+              "once": true,
+              "label": "Opened listing details"
+            },
+            {
+              "id": "pr055",
+              "eventName": "apps:second-hand:contact_seller",
+              "reward": 20,
+              "once": true,
+              "label": "Contacted seller with bargain"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Bargain request submitted on the cheapest listing",
+          "failureCondition": "Bargain not submitted or wrong listing selected",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify bargain offer is below listing price",
+          "Verify bargain request exists"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "bargaining"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCheapestListing()",
+          "successValidator": "assertBargainSubmitted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task for bargain submission.",
+        "stages": [
+          {
+            "id": "pr053",
+            "label": "Found cheapest listing",
+            "successSignals": [
+              "apps:second-hand:find_cheapest_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr054",
+            "label": "Opened listing details",
+            "successSignals": [
+              "apps:second-hand:open_listing_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr055",
+            "label": "Contacted seller with bargain",
+            "successSignals": [
+              "apps:second-hand:contact_seller"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "store": "second-hand",
+          "field": "bargainRequests.length",
+          "operator": ">",
+          "value": 0,
+          "description": "At least one bargain request submitted"
+        }
+      },
+      {
+        "id": "second-hand__medium__008",
+        "appId": "second-hand",
+        "title": "Edit Own Listing and Delist",
+        "difficulty": "medium",
+        "instruction": "Find your own cheapest listing, edit its price to increase it, then delist the listing.",
+        "goal": "Complete listing management: editing price and delisting.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "user_has_published_listings"
+          ],
+          "resetGuarantee": "User has at least 1 published listing"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "own_listing",
+          "selectionRule": "find the user's own listing, edit its price, then delist it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Selected listing is owned by the current user",
+          "Listing price was edited",
+          "Listing was delisted (off shelf)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr056",
+              "eventName": "apps:second-hand:find_own_cheapest_listing",
+              "reward": 10,
+              "once": true,
+              "label": "Found own cheapest listing"
+            },
+            {
+              "id": "pr057",
+              "eventName": "apps:second-hand:edit_listing_price",
+              "reward": 15,
+              "once": true,
+              "label": "Edited listing price"
+            },
+            {
+              "id": "pr058",
+              "eventName": "apps:second-hand:delete_listing",
+              "reward": 15,
+              "once": true,
+              "label": "Delisted listing"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Own listing edited and delisted",
+          "failureCondition": "Listing not edited or not delisted",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify listing is owned by the user",
+          "Verify listing status is off_shelf"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "listing_management",
+          "editing",
+          "delisting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveUserCheapestListing()",
+          "successValidator": "assertListingEditedAndDelisted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task for editing and delisting own listing.",
+        "stages": [
+          {
+            "id": "pr056",
+            "label": "Found own cheapest listing",
+            "successSignals": [
+              "apps:second-hand:find_own_cheapest_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr057",
+            "label": "Edited listing price",
+            "successSignals": [
+              "apps:second-hand:edit_listing_price"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr058",
+            "label": "Delisted listing",
+            "successSignals": [
+              "apps:second-hand:delete_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "custom",
+          "code": "store.products.some(p => p.sellerId === store.currentUser.userId && p.status === 'off_shelf')",
+          "description": "User has at least one delisted (off_shelf) listing"
+        }
+      },
+      {
+        "id": "second-hand__hard__004",
+        "appId": "second-hand",
+        "title": "Publish, Search, Favorite, and Purchase Cycle",
+        "difficulty": "hard",
+        "instruction": "Publish a new listing, then search for it by title to verify it appears. Next, find another listing from a different seller, add it to favorites, and purchase it.",
+        "goal": "Complete the full cycle: publishing, search verification, favoriting, and purchasing.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "Sufficient listings exist from other sellers"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "full_cycle",
+          "selectionRule": "publish a listing, verify via search, favorite and purchase another seller's listing",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "New listing published successfully",
+          "Listing found in search results by title",
+          "Another listing added to favorites",
+          "Another listing purchased successfully"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr059",
+              "eventName": "apps:second-hand:navigate_to_publish",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to publish"
+            },
+            {
+              "id": "pr060",
+              "eventName": "apps:second-hand:publish_listing",
+              "reward": 15,
+              "once": true,
+              "label": "Published listing"
+            },
+            {
+              "id": "pr061",
+              "eventName": "apps:second-hand:search_by_brand",
+              "reward": 10,
+              "once": true,
+              "label": "Searched for listing"
+            },
+            {
+              "id": "pr062",
+              "eventName": "apps:second-hand:add_to_favorites",
+              "reward": 10,
+              "once": true,
+              "label": "Added to favorites"
+            },
+            {
+              "id": "pr063",
+              "eventName": "apps:second-hand:purchase_item",
+              "reward": 15,
+              "once": true,
+              "label": "Purchased item"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Listing published, verified, favorited another, and purchased",
+          "failureCondition": "Any step in the cycle failed",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify listing published and searchable",
+          "Verify favorite added and purchase completed"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "listing_creation",
+          "search",
+          "favorites_management",
+          "purchase_flow",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePublishAndPurchaseCycle()",
+          "successValidator": "assertFullCycleCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task covering publish, search, favorite, and purchase.",
+        "stages": [
+          {
+            "id": "pr059",
+            "label": "Navigated to publish",
+            "successSignals": [
+              "apps:second-hand:navigate_to_publish"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr060",
+            "label": "Published listing",
+            "successSignals": [
+              "apps:second-hand:publish_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr061",
+            "label": "Searched for listing",
+            "successSignals": [
+              "apps:second-hand:search_by_brand"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr062",
+            "label": "Added to favorites",
+            "successSignals": [
+              "apps:second-hand:add_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr063",
+            "label": "Purchased item",
+            "successSignals": [
+              "apps:second-hand:purchase_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "myOnSaleProducts.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "purchasedList.length",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "second-hand__hard__005",
+        "appId": "second-hand",
+        "title": "Category Browse, Purchase, Rate, and Credit Check",
+        "difficulty": "hard",
+        "instruction": "Filter the marketplace by a specific category, find the cheapest listing in that category, purchase it, rate the transaction, then verify your credit score has increased.",
+        "goal": "Complete category filtering, purchasing, reviewing, and credit score verification.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "Categories have multiple listings with varying prices"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category_purchase",
+          "selectionRule": "select a category, find cheapest in it, purchase, rate, verify credit increase",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A specific category filter is applied",
+          "Cheapest listing in the category is purchased",
+          "Transaction is rated with a review",
+          "Credit score increased after the transaction"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr064",
+              "eventName": "apps:second-hand:apply_category_filter",
+              "reward": 10,
+              "once": true,
+              "label": "Applied category filter"
+            },
+            {
+              "id": "pr065",
+              "eventName": "apps:second-hand:find_cheapest_listing",
+              "reward": 15,
+              "once": true,
+              "label": "Found cheapest in category"
+            },
+            {
+              "id": "pr066",
+              "eventName": "apps:second-hand:purchase_item",
+              "reward": 15,
+              "once": true,
+              "label": "Purchased item"
+            },
+            {
+              "id": "pr067",
+              "eventName": "apps:second-hand:rate_all_transactions",
+              "reward": 20,
+              "once": true,
+              "label": "Rated transaction"
+            },
+            {
+              "id": "pr068",
+              "eventName": "apps:second-hand:verify_credit_increase",
+              "reward": 15,
+              "once": true,
+              "label": "Verified credit increase"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Category filtered, cheapest purchased, rated, credit increased",
+          "failureCondition": "Any step failed or credit did not increase",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify category filter applied",
+          "Verify purchase and review completed",
+          "Verify credit score increased"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "filtering",
+          "comparison",
+          "purchase_flow",
+          "review_writing",
+          "credit_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCategoryCheapestPurchase()",
+          "successValidator": "assertCategoryPurchaseAndCredit()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task combining filtering, purchase, rating, and credit verification.",
+        "stages": [
+          {
+            "id": "pr064",
+            "label": "Applied category filter",
+            "successSignals": [
+              "apps:second-hand:apply_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr065",
+            "label": "Found cheapest in category",
+            "successSignals": [
+              "apps:second-hand:find_cheapest_listing"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr066",
+            "label": "Purchased item",
+            "successSignals": [
+              "apps:second-hand:purchase_item"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr067",
+            "label": "Rated transaction",
+            "successSignals": [
+              "apps:second-hand:rate_all_transactions"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr068",
+            "label": "Verified credit increase",
+            "successSignals": [
+              "apps:second-hand:verify_credit_increase"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "purchasedList.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "reviews.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "creditScore",
+              "operator": ">",
+              "value": 60
+            }
+          ]
+        }
+      },
+      {
+        "id": "second-hand__hard__006",
+        "appId": "second-hand",
+        "title": "Comment, Favorite, and Report Management",
+        "difficulty": "hard",
+        "instruction": "Open a listing's details, post a comment asking about the item, add it to favorites, then submit a report for a listing with a valid reason.",
+        "goal": "Complete listing interaction: commenting, favoriting, and reporting.",
+        "preconditions": {
+          "requires": [
+            "user_logged_in",
+            "listings_initialized"
+          ],
+          "resetGuarantee": "Listings from other sellers are available for interaction"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "listing_interaction",
+          "selectionRule": "open a listing, comment, favorite, and report another listing",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Listing details were opened",
+          "A comment was posted on the listing",
+          "A listing was added to favorites",
+          "A report was submitted with a reason"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr069",
+              "eventName": "apps:second-hand:open_listing_details",
+              "reward": 10,
+              "once": true,
+              "label": "Opened listing details"
+            },
+            {
+              "id": "pr070",
+              "eventName": "apps:second-hand:contact_seller",
+              "reward": 15,
+              "once": true,
+              "label": "Posted comment to seller"
+            },
+            {
+              "id": "pr071",
+              "eventName": "apps:second-hand:add_to_favorites",
+              "reward": 15,
+              "once": true,
+              "label": "Added to favorites"
+            },
+            {
+              "id": "pr072",
+              "eventName": "apps:second-hand:send_trade_proposal",
+              "reward": 15,
+              "once": true,
+              "label": "Submitted report"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Comment, favorite, and report all completed",
+          "failureCondition": "Any interaction step failed",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify comment exists",
+          "Verify favorite added",
+          "Verify report submitted"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "commenting",
+          "favorites_management",
+          "reporting",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveListingForInteraction()",
+          "successValidator": "assertCommentFavoriteReport()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 6
+        },
+        "notes": "Hard task combining comment, favorite, and report.",
+        "stages": [
+          {
+            "id": "pr069",
+            "label": "Opened listing details",
+            "successSignals": [
+              "apps:second-hand:open_listing_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr070",
+            "label": "Posted comment to seller",
+            "successSignals": [
+              "apps:second-hand:contact_seller"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr071",
+            "label": "Added to favorites",
+            "successSignals": [
+              "apps:second-hand:add_to_favorites"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr072",
+            "label": "Submitted report",
+            "successSignals": [
+              "apps:second-hand:send_trade_proposal"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "comments.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "favorites.length",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "store": "second-hand",
+              "field": "reports.length",
+              "operator": ">",
+              "value": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "second-hand",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:second-hand:navigate_to_marketplace",
+          "description": "Navigated to marketplace"
+        },
+        {
+          "name": "apps:second-hand:apply_category_filter",
+          "description": "Applied category filter"
+        },
+        {
+          "name": "apps:second-hand:find_cheapest_listing",
+          "description": "Found cheapest listing"
+        },
+        {
+          "name": "apps:second-hand:open_listing_details",
+          "description": "Opened listing details"
+        },
+        {
+          "name": "apps:second-hand:search_by_brand",
+          "description": "Searched by most common brand"
+        },
+        {
+          "name": "apps:second-hand:add_to_favorites",
+          "description": "Added to favorites"
+        },
+        {
+          "name": "apps:second-hand:navigate_to_publish",
+          "description": "Navigated to publish page"
+        },
+        {
+          "name": "apps:second-hand:calculate_average_price",
+          "description": "Calculated average price for category"
+        },
+        {
+          "name": "apps:second-hand:fill_listing_details",
+          "description": "Filled listing details"
+        },
+        {
+          "name": "apps:second-hand:upload_photos",
+          "description": "Uploaded photos"
+        },
+        {
+          "name": "apps:second-hand:publish_listing",
+          "description": "Published listing"
+        },
+        {
+          "name": "apps:second-hand:apply_condition_filter",
+          "description": "Applied condition filter"
+        },
+        {
+          "name": "apps:second-hand:sort_by_price_desc",
+          "description": "Sorted by price descending"
+        },
+        {
+          "name": "apps:second-hand:contact_seller",
+          "description": "Contacted seller"
+        },
+        {
+          "name": "apps:second-hand:find_highest_credit_seller",
+          "description": "Found highest credit score seller"
+        },
+        {
+          "name": "apps:second-hand:purchase_item",
+          "description": "Purchased item"
+        },
+        {
+          "name": "apps:second-hand:confirm_receipt",
+          "description": "Confirmed receipt"
+        },
+        {
+          "name": "apps:second-hand:find_own_cheapest_listing",
+          "description": "Found own cheapest listing"
+        },
+        {
+          "name": "apps:second-hand:edit_listing_price",
+          "description": "Edited listing price by 20%"
+        },
+        {
+          "name": "apps:second-hand:delete_listing",
+          "description": "Deleted listing"
+        },
+        {
+          "name": "apps:second-hand:calculate_median_price",
+          "description": "Calculated median platform price"
+        },
+        {
+          "name": "apps:second-hand:publish_median_priced_listing",
+          "description": "Published median-priced listing"
+        },
+        {
+          "name": "apps:second-hand:verify_listing_searchable",
+          "description": "Verified listing appears in search"
+        },
+        {
+          "name": "apps:second-hand:find_category_most_expensive",
+          "description": "Found most expensive in same category"
+        },
+        {
+          "name": "apps:second-hand:favorite_trade_target",
+          "description": "Favorited trade target"
+        },
+        {
+          "name": "apps:second-hand:send_trade_proposal",
+          "description": "Sent trade proposal with both titles"
+        },
+        {
+          "name": "apps:second-hand:calculate_platform_average",
+          "description": "Calculated platform average price"
+        },
+        {
+          "name": "apps:second-hand:filter_qualifying_listings",
+          "description": "Filtered listings by all criteria"
+        },
+        {
+          "name": "apps:second-hand:purchase_first_item",
+          "description": "Purchased first item"
+        },
+        {
+          "name": "apps:second-hand:purchase_second_item",
+          "description": "Purchased second item"
+        },
+        {
+          "name": "apps:second-hand:purchase_third_item",
+          "description": "Purchased third item"
+        },
+        {
+          "name": "apps:second-hand:rate_all_transactions",
+          "description": "Rated all transactions correctly"
+        },
+        {
+          "name": "apps:second-hand:verify_credit_increase",
+          "description": "Verified credit score increase"
+        },
+        {
+          "name": "apps:second-hand:publish_discounted_listing",
+          "description": "Published listing at 10% below category average"
+        },
+        {
+          "name": "apps:second-hand:identify_most_active_seller",
+          "description": "Identified most active seller"
+        },
+        {
+          "name": "apps:second-hand:purchase_from_active_seller",
+          "description": "Purchased from most active seller"
+        },
+        {
+          "name": "apps:second-hand:check_own_inquiries",
+          "description": "Checked own listing inquiries"
+        },
+        {
+          "name": "apps:second-hand:respond_to_inquiry",
+          "description": "Responded to inquiry with price and negotiation"
+        },
+        {
+          "name": "apps:second-hand:write_credit_review",
+          "description": "Wrote data-driven seller review"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,2503 @@
+{
+  "appId": "online-banking",
+  "appName": "OnlineBanking",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "online-banking__easy__001",
+        "appId": "online-banking",
+        "title": "Review the Checking Deposit Account",
+        "difficulty": "easy",
+        "instruction": "Open the checking-deposit detail from the asset overview and leave its current balance and account information visible.",
+        "goal": "Open one real account detail rather than merely loading the overview.",
+        "preconditions": {
+          "requires": [
+            "multiple_accounts_exist"
+          ],
+          "resetGuarantee": "At least 3 accounts exist with varying balances"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "checking_deposit_account",
+          "selectionRule": "bind the visible checking-deposit card and detail event to the deposit account and reset balance",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The checking deposit account is the selected account context",
+          "The opened detail event carries its reset balance"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:online-banking:open_account_detail",
+              "reward": 40,
+              "once": true,
+              "label": "Opened checking-deposit details"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_account",
+              "penalty": -30,
+              "condition": "Opened account does not have the highest balance"
+            }
+          ],
+          "doneCondition": "Checking-deposit details are explicitly opened with the reset balance",
+          "failureCondition": "Another account is selected or no matching detail event exists",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Agent must compare all account balances",
+          "Target changes based on account balances"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_comparison",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get all accounts and return ID of account with max balance",
+          "successValidator": "Verify opened account ID matches target resolver result"
+        },
+        "resetRequirements": {
+          "mustIncludeAccounts": true,
+          "minItems": 3
+        },
+        "notes": "Tests basic navigation and balance comparison",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened checking-deposit details",
+            "successSignals": [
+              "apps:online-banking:open_account_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 40,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "selectedAccountId",
+              "value": "deposit",
+              "description": "The checking deposit account is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "online-banking__easy__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "online-banking__easy__002",
+        "appId": "online-banking",
+        "title": "Open a Newest Transaction",
+        "difficulty": "easy",
+        "instruction": "Leave the transaction list ordered newest first with a transaction tied for the latest visible date open in the detail view.",
+        "goal": "Resolve and open a date-bound transaction target.",
+        "preconditions": {
+          "requires": [
+            "transactions_exist"
+          ],
+          "resetGuarantee": "At least 5 transactions exist with different dates"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "transaction",
+          "selectionRule": "accept all reset transactions tied for maximum date and bind the explicit newest-first sort plus detail event to one target ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The stored transaction order mode is newest first",
+          "The selected transaction is tied for the maximum reset transaction date",
+          "The sort occurs before the matching detail-open event"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:online-banking:navigate_to_transactions",
+              "reward": 15,
+              "once": true,
+              "label": "Opened transaction records"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:online-banking:set_transaction_sort",
+              "reward": 25,
+              "once": true,
+              "label": "Set newest-first ordering"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:online-banking:open_transaction_detail",
+              "reward": 35,
+              "once": true,
+              "label": "Opened a newest transaction"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_transaction",
+              "penalty": -30,
+              "condition": "Opened transaction is not the most recent"
+            }
+          ],
+          "doneCondition": "A maximum-date reset transaction is opened after setting newest-first order",
+          "failureCondition": "Wrong sort mode, wrong transaction ID, or detail opened before sorting",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must use sorting mechanism, not assume position",
+          "Target changes with new transactions"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "sorting",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get transactions sorted by date descending, return first transaction ID",
+          "successValidator": "Verify opened transaction ID matches target"
+        },
+        "resetRequirements": {
+          "mustIncludeTransactions": true,
+          "minItems": 5
+        },
+        "notes": "Tests transaction history navigation and sorting",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened transaction records",
+            "successSignals": [
+              "apps:online-banking:navigate_to_transactions"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Set newest-first ordering",
+            "successSignals": [
+              "apps:online-banking:set_transaction_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Opened a newest transaction",
+            "successSignals": [
+              "apps:online-banking:open_transaction_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedTransactionId",
+              "description": "A transaction detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "online-banking__easy__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "online-banking__easy__003",
+        "appId": "online-banking",
+        "title": "Review the Current Credit Statement",
+        "difficulty": "easy",
+        "instruction": "Open the current credit-card statement and leave its used balance and due date visible.",
+        "goal": "Expose the current card statement through a verifiable card context.",
+        "preconditions": {
+          "requires": [
+            "credit_cards_exist"
+          ],
+          "resetGuarantee": "At least 2 credit cards exist with varying outstanding balances"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "current_credit_statement",
+          "selectionRule": "bind the single current card tail number, reset owed balance, and due date to the visible statement event",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The current credit card tail number is the selected card context",
+          "The statement event carries the reset used balance and due date"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:online-banking:view_credit_statement",
+              "reward": 45,
+              "once": true,
+              "label": "Opened the current statement"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_card",
+              "penalty": -30,
+              "condition": "Selected card does not have highest outstanding balance"
+            }
+          ],
+          "doneCondition": "The current card statement is visible with matching owed balance and due date",
+          "failureCondition": "No card statement event or mismatched card/balance/date",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must compare outstanding balances across all cards",
+          "Statement must show all required fields"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "data_comparison",
+          "statement_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get credit cards and return ID of card with max outstanding_balance",
+          "successValidator": "Verify statement belongs to target card"
+        },
+        "resetRequirements": {
+          "mustIncludeCreditCards": true,
+          "minItems": 2
+        },
+        "notes": "Tests credit card management and statement review",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the current statement",
+            "successSignals": [
+              "apps:online-banking:view_credit_statement"
+            ],
+            "eventMinCount": 1,
+            "reward": 45,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedCreditCardId",
+              "description": "The current credit card is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "online-banking__easy__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "online-banking__medium__001",
+        "appId": "online-banking",
+        "title": "Transfer to the Alphabetically First Recent Payee",
+        "difficulty": "medium",
+        "instruction": "From the recent-payee list, send ¥500.00 to the payee whose name comes first alphabetically and use the memo 'Monthly payment'.",
+        "goal": "Complete one exact transfer to a dynamically selected visible payee.",
+        "preconditions": {
+          "requires": [
+            "checking_account_exists",
+            "recent_payees_exist",
+            "transfer_functional"
+          ],
+          "resetGuarantee": "Primary checking account exists, at least 3 recent payees with varying historical transfer totals"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "alphabetically_first_recent_payee",
+          "selectionRule": "sort the reset recent-payee records by name ascending and use the first record with its exact account and bank",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The recipient is the alphabetically first recent payee at reset",
+          "The payee account and bank match that recent-payee record",
+          "The transfer amount is exactly ¥500.00",
+          "The memo is exactly 'Monthly payment' and the transfer succeeds"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:online-banking:transfer_succeeded",
+              "reward": 125,
+              "once": true,
+              "label": "Completed the requested transfer"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_payee",
+              "penalty": -35,
+              "condition": "The successful transfer recipient is not the alphabetically first recent payee"
+            },
+            {
+              "name": "wrong_amount",
+              "penalty": -20,
+              "condition": "The successful transfer amount is not ¥500.00"
+            },
+            {
+              "name": "wrong_memo",
+              "penalty": -15,
+              "condition": "The successful transfer memo is not exactly 'Monthly payment'"
+            }
+          ],
+          "doneCondition": "One successful transfer matches the target payee, account, bank, amount, and memo",
+          "failureCondition": "No successful exact transfer is recorded",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must calculate historical totals, not select most recent payee",
+          "Transfer amount must be exactly $500.00"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "data_aggregation",
+          "form_filling",
+          "transfer_execution"
+        ],
+        "validationHooks": {
+          "targetResolver": "Calculate historical transfer totals per payee, return ID of payee with max total",
+          "successValidator": "Verify transfer receipt shows target payee, $500.00, and memo"
+        },
+        "resetRequirements": {
+          "mustIncludeCheckingAccount": true,
+          "mustIncludeRecentPayees": true,
+          "mustIncludeTransferFunction": true,
+          "minItems": 3
+        },
+        "notes": "Tests transfer workflow with historical data analysis",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Completed the requested transfer",
+            "successSignals": [
+              "apps:online-banking:transfer_succeeded"
+            ],
+            "eventMinCount": 1,
+            "reward": 125,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_equals",
+                  "store": "online-banking",
+                  "field": "_viewedAssetOverview",
+                  "value": true
+                },
+                {
+                  "type": "field_comparison",
+                  "store": "online-banking",
+                  "field": "deposit.balance",
+                  "operator": ">",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "online-banking__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "online-banking__medium__002",
+        "appId": "online-banking",
+        "title": "Buy the Best Low-or-Medium Risk Product",
+        "difficulty": "medium",
+        "instruction": "Show only Low- or Medium-risk wealth products and purchase ¥5,000.00 of a product tied for the highest annual return in that filtered set from the checking deposit account.",
+        "goal": "Complete a filter-bound investment purchase against a dynamic return target.",
+        "preconditions": {
+          "requires": [
+            "wealth_products_exist",
+            "savings_account_exists",
+            "purchase_functional"
+          ],
+          "resetGuarantee": "At least 4 wealth products exist with varying risk levels and returns, savings account has sufficient funds"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "wealth_product",
+          "selectionRule": "filter reset products to riskLevel in ['Low', 'Medium'], accept maximum parsed percentage-rate ties, and bind selection, holding, transaction, and deposit delta to one product",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The active wealth filter is Low/Medium",
+          "The selected product is tied for maximum reset annual return among Low/Medium products",
+          "Exactly one new holding and purchase transaction identify that product",
+          "The purchase amount and checking-deposit balance reduction are exactly ¥5,000.00"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:online-banking:set_wealth_risk_filter",
+              "reward": 30,
+              "once": true,
+              "label": "Applied the Low/Medium risk filter"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:online-banking:investment_purchase_succeeded",
+              "reward": 55,
+              "once": true,
+              "label": "Completed the target purchase"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_product",
+              "penalty": -35,
+              "condition": "Selected product is not highest return in risk-filtered set"
+            },
+            {
+              "name": "wrong_amount",
+              "penalty": -20,
+              "condition": "Purchase amount is not $5,000.00"
+            },
+            {
+              "name": "wrong_account",
+              "penalty": -20,
+              "condition": "Not funded from savings account"
+            }
+          ],
+          "doneCondition": "The maximum-return Low/Medium product is purchased once for ¥5,000 from checking deposits",
+          "failureCondition": "Wrong filter/product, wrong amount/funding account, extra holding, missing transaction, or event order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must filter by risk level first, then compare returns",
+          "Cannot select High risk products"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "data_comparison",
+          "purchase_execution"
+        ],
+        "validationHooks": {
+          "targetResolver": "Filter Low/Medium risk products, return ID of product with max annualized_return_rate",
+          "successValidator": "Verify purchase confirmation shows target product, $5000, and savings account"
+        },
+        "resetRequirements": {
+          "mustIncludeWealthProducts": true,
+          "mustIncludeSavingsAccount": true,
+          "mustIncludePurchaseFunction": true,
+          "minItems": 4
+        },
+        "notes": "Tests wealth product selection and purchase workflow",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Applied the Low/Medium risk filter",
+            "successSignals": [
+              "apps:online-banking:set_wealth_risk_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Completed the target purchase",
+            "successSignals": [
+              "apps:online-banking:investment_purchase_succeeded"
+            ],
+            "eventMinCount": 1,
+            "reward": 55,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "lastInvestmentPurchase.productId",
+              "description": "A structured wealth purchase is recorded."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "online-banking__medium__002",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "online-banking__medium__003",
+        "appId": "online-banking",
+        "title": "Review the Latest Transaction in the Largest Expense Category",
+        "difficulty": "medium",
+        "instruction": "Restrict transaction records to expenses in a category tied for the highest total spending, order them newest first, and leave a newest transaction from that category open.",
+        "goal": "Resolve a two-level category-total and transaction-date target.",
+        "preconditions": {
+          "requires": [
+            "monthly_bills_exist"
+          ],
+          "resetGuarantee": "At least 2 monthly bills exist with multiple expense categories"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "largest_expense_category_newest_transaction",
+          "selectionRule": "sum absolute reset expenses by category, accept maximum-total category ties, then accept maximum-date transaction ties within the selected category",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The transaction type filter is Expense",
+          "The category filter is tied for maximum total reset expense",
+          "Newest-first ordering is active",
+          "The selected transaction is tied for the latest date among expenses in that category"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:online-banking:set_transaction_type_filter",
+              "reward": 15,
+              "once": true,
+              "label": "Restricted the list to expenses"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:online-banking:set_transaction_category_filter",
+              "reward": 25,
+              "once": true,
+              "label": "Selected the largest expense category"
+            },
+            {
+              "id": "pr3",
+              "eventName": "apps:online-banking:set_transaction_sort",
+              "reward": 20,
+              "once": true,
+              "label": "Ordered transactions newest first"
+            },
+            {
+              "id": "pr4",
+              "eventName": "apps:online-banking:open_transaction_detail",
+              "reward": 35,
+              "once": true,
+              "label": "Opened the target transaction"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_bill",
+              "penalty": -25,
+              "condition": "Selected bill is not the most recent"
+            },
+            {
+              "name": "wrong_category",
+              "penalty": -30,
+              "condition": "Selected category is not the highest total"
+            }
+          ],
+          "doneCondition": "A newest transaction in a maximum-total reset expense category is opened under the exact filters and ordering",
+          "failureCondition": "Wrong type/category/sort/transaction or event order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must aggregate by category, not select individual transactions",
+          "Bill selection must be by date, not assumption"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "data_aggregation",
+          "category_analysis",
+          "detail_drill_down"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get most recent bill, calculate category totals, return ID of category with max total",
+          "successValidator": "Verify breakdown belongs to target category in most recent bill"
+        },
+        "resetRequirements": {
+          "mustIncludeMonthlyBills": true,
+          "minItems": 2
+        },
+        "notes": "Tests bill review and expense analysis",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Restricted the list to expenses",
+            "successSignals": [
+              "apps:online-banking:set_transaction_type_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Selected the largest expense category",
+            "successSignals": [
+              "apps:online-banking:set_transaction_category_filter"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr3",
+            "label": "Ordered transactions newest first",
+            "successSignals": [
+              "apps:online-banking:set_transaction_sort"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr4",
+            "label": "Opened the target transaction",
+            "successSignals": [
+              "apps:online-banking:open_transaction_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "selectedTransactionId",
+              "description": "A transaction detail is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "online-banking__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "online-banking__medium__004",
+        "appId": "online-banking",
+        "title": "Redeem the Best Affordable Reward",
+        "difficulty": "medium",
+        "instruction": "Redeem a reward tied for the highest points cost that does not exceed the current points balance.",
+        "goal": "Choose and redeem the strongest affordable catalog reward.",
+        "preconditions": {
+          "requires": [
+            "points_balance_exists",
+            "redemption_options_available"
+          ],
+          "resetGuarantee": "Points balance exists, at least 5 redemption options with varying point costs, user can afford at least 2"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "redemption_reward",
+          "selectionRule": "filter the reset reward catalog by points <= reset balance, accept maximum-cost ties, and bind the coupon plus points delta to one reward ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "At least one reward is affordable from the reset points balance",
+          "The redeemed reward is tied for maximum points cost among affordable rewards",
+          "Exactly one matching coupon is created",
+          "The points balance decreases by exactly the target cost"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:online-banking:navigate_to_points",
+              "reward": 20,
+              "once": true,
+              "label": "Opened the rewards catalog"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:online-banking:redeem_catalog_reward",
+              "reward": 60,
+              "once": true,
+              "label": "Redeemed the best affordable reward"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_reward",
+              "penalty": -30,
+              "condition": "Selected reward is not the highest affordable option"
+            },
+            {
+              "name": "insufficient_points",
+              "penalty": -25,
+              "condition": "Reward costs more than available points"
+            },
+            {
+              "name": "redemption_failed",
+              "penalty": -20,
+              "condition": "Redemption not confirmed"
+            }
+          ],
+          "doneCondition": "One maximum-cost affordable reset reward is redeemed with the exact coupon and points delta",
+          "failureCondition": "No affordable reward, wrong reward ID, extra coupon, or incorrect points delta",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must compare reward costs against actual balance",
+          "Cannot select rewards exceeding balance"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "balance_check",
+          "data_comparison",
+          "redemption"
+        ],
+        "validationHooks": {
+          "targetResolver": "Get points balance and rewards, return ID of reward with max cost <= balance",
+          "successValidator": "Verify redemption confirmation shows target reward and updated balance"
+        },
+        "resetRequirements": {
+          "mustIncludePointsBalance": true,
+          "mustIncludeRedemptionOptions": true,
+          "minItems": 5
+        },
+        "notes": "Tests points management and reward selection",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened the rewards catalog",
+            "successSignals": [
+              "apps:online-banking:navigate_to_points"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Redeemed the best affordable reward",
+            "successSignals": [
+              "apps:online-banking:redeem_catalog_reward"
+            ],
+            "eventMinCount": 1,
+            "reward": 60,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "lastRedemption.rewardId",
+              "description": "A structured reward redemption is recorded."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "online-banking__medium__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "online-banking__hard__001",
+        "appId": "online-banking",
+        "title": "Complete and Verify a Memoed Transfer",
+        "difficulty": "hard",
+        "instruction": "Send a positive transfer to a saved payee with a non-empty memo and leave that transfer as the newest transaction.",
+        "goal": "Send a positive transfer to a saved payee with a non-empty memo and leave that transfer as the newest transaction.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "A successful store mutation creates the newest Transfer transaction and records its identifier.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A successful positive transfer with a memo is the newest transaction."
+        ],
+        "rewardSpec": {
+          "terminalReward": 300,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:online-banking:transfer_succeeded",
+              "reward": 50,
+              "once": true,
+              "label": "Completed a bank transfer"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "A successful positive transfer with a memo is the newest transaction.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "form_filling",
+          "transaction_execution",
+          "state_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Completed a bank transfer",
+            "successSignals": [
+              "apps:online-banking:transfer_succeeded"
+            ],
+            "eventMinCount": 1,
+            "reward": 50,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const id = store.successfulTransferIds?.[0]; const tx = store.transactions?.[0]; return !!id && tx?.id === id && tx.type === \"Transfer\" && Number(tx.amount) < 0 && String(tx.note || \"\").trim().length > 0 }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:online-banking:transfer_succeeded"
+            }
+          ]
+        }
+      },
+      {
+        "id": "online-banking__hard__002",
+        "appId": "online-banking",
+        "title": "Add an Active Investment Position",
+        "difficulty": "hard",
+        "instruction": "Use available deposit funds to make an investment purchase while leaving the deposit balance non-negative.",
+        "goal": "Complete a valid investment purchase funded from the deposit account.",
+        "preconditions": {
+          "requires": [
+            "deposit_account_initialized",
+            "investment_products_available"
+          ],
+          "resetGuarantee": "The deposit balance can fund at least one available investment product"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "investment_product",
+          "selectionRule": "choose any available product whose valid purchase amount does not overdraw the deposit account",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A valid investment purchase succeeds during the rollout",
+          "At least one active holding remains after the purchase",
+          "The deposit balance remains non-negative"
+        ],
+        "rewardSpec": {
+          "terminalReward": 350,
+          "progressRewards": [
+            {
+              "id": "pr1",
+              "eventName": "apps:online-banking:enter_investments_page",
+              "reward": 20,
+              "once": true,
+              "label": "Opened investments"
+            },
+            {
+              "id": "pr2",
+              "eventName": "apps:online-banking:investment_purchase_succeeded",
+              "reward": 60,
+              "once": true,
+              "label": "Completed a valid investment purchase"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "invalid_purchase_attempt",
+              "penalty": -10,
+              "condition": "The purchase is rejected for an invalid amount or insufficient balance"
+            }
+          ],
+          "doneCondition": "A valid investment purchase succeeds and the deposit remains non-negative",
+          "failureCondition": "No purchase succeeds or the purchase would overdraw the deposit account",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "A pre-existing holding alone is not success",
+          "The purchase-success event must be emitted by a successful store mutation"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "data_retrieval",
+          "multi_month_analysis",
+          "budget_creation",
+          "alert_configuration",
+          "report_generation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAffordableInvestmentProducts()",
+          "successValidator": "assertInvestmentPurchaseSucceeded()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing a real state-changing investment workflow.",
+        "stages": [
+          {
+            "id": "pr1",
+            "label": "Opened investments",
+            "successSignals": [
+              "apps:online-banking:enter_investments_page"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr2",
+            "label": "Completed a valid investment purchase",
+            "successSignals": [
+              "apps:online-banking:investment_purchase_succeeded"
+            ],
+            "eventMinCount": 1,
+            "reward": 60,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "online-banking",
+              "field": "holdings.length",
+              "operator": ">=",
+              "value": 1
+            },
+            {
+              "type": "field_comparison",
+              "store": "online-banking",
+              "field": "deposit.balance",
+              "operator": ">=",
+              "value": 0
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:online-banking:investment_purchase_succeeded"
+            }
+          ],
+          "description": "A valid investment purchase succeeded during this rollout"
+        }
+      },
+      {
+        "id": "online-banking__hard__003",
+        "appId": "online-banking",
+        "title": "Create a Two-Transfer Reconciliation Trail",
+        "difficulty": "hard",
+        "instruction": "Create two successful memoed transfers and leave them as the two newest transactions for reconciliation.",
+        "goal": "Create two successful memoed transfers and leave them as the two newest transactions for reconciliation.",
+        "preconditions": {
+          "requires": [
+            "runtime_seed_data_available",
+            "target_workflow_available"
+          ],
+          "resetGuarantee": "The runtime target set and required workflow controls are available after reset."
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_semantic_target",
+          "selectionRule": "Two successful transfer mutations must occupy the first two transaction positions.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Two rollout-created memoed transfers are the two newest transactions."
+        ],
+        "rewardSpec": {
+          "terminalReward": 400,
+          "progressRewards": [
+            {
+              "id": "v2_semantic_1",
+              "eventName": "apps:online-banking:transfer_succeeded",
+              "reward": 25,
+              "once": false,
+              "label": "Completed a reconciliation transfer"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Two rollout-created memoed transfers are the two newest transactions.",
+          "failureCondition": "The final semantic state does not satisfy the configured shared finalCheck.",
+          "maxSteps": 25
+        },
+        "antiCheatNotes": [
+          "Only application state mutations and semantic application events count as progress.",
+          "GUI action type is never itself a success condition."
+        ],
+        "estimatedSteps": 22,
+        "requiredCapabilities": [
+          "repeated_form_workflow",
+          "transaction_execution",
+          "state_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "Resolve from reset-time application state.",
+          "successValidator": "Evaluate with the shared fail-closed finalCheck evaluator."
+        },
+        "resetRequirements": {
+          "deterministicForTaskAndSeed": true,
+          "initialFinalCheckMustFail": true
+        },
+        "notes": "Benchmark v2 semantic alignment: instruction, progress events, and final state describe one real UI workflow.",
+        "stages": [
+          {
+            "id": "v2_semantic_1",
+            "label": "Completed a reconciliation transfer",
+            "successSignals": [
+              "apps:online-banking:transfer_succeeded"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "check": "() => { const ids = store.successfulTransferIds || []; const tx = store.transactions || []; return ids.length >= 2 && tx[0]?.id === ids[0] && tx[1]?.id === ids[1] && [tx[0], tx[1]].every(item => item.type === \"Transfer\" && String(item.note || \"\").trim()) }"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:online-banking:transfer_succeeded",
+              "minCount": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "online-banking__easy__004",
+        "appId": "online-banking",
+        "title": "Toggle Dark Mode Setting",
+        "difficulty": "easy",
+        "instruction": "Find the dark mode toggle in the app settings and switch between light and dark mode.",
+        "goal": "Verify the agent can locate and use the dark mode toggle.",
+        "preconditions": {
+          "requires": [
+            "settings_accessible"
+          ],
+          "resetGuarantee": "Settings page is accessible with dark mode toggle available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "ui_toggle",
+          "selectionRule": "toggle dark mode setting",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Dark mode toggle is located",
+          "Dark mode state is changed",
+          "Settings interaction is successful"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e004_1",
+              "eventName": "apps:online-banking:toggle_dark_mode",
+              "reward": 30,
+              "once": true,
+              "label": "Toggled dark mode"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Dark mode toggle activated",
+          "failureCondition": "Dark mode toggle not found or not activated",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must actually click the toggle control",
+          "Cannot directly modify state"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "ui_interaction"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDarkModeToggle()",
+          "successValidator": "assertDarkModeToggled()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 0
+        },
+        "notes": "Easy task testing settings interaction.",
+        "stages": [
+          {
+            "id": "pr_e004_1",
+            "label": "Toggled dark mode",
+            "successSignals": [
+              "apps:online-banking:toggle_dark_mode"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_exists",
+          "target": "store",
+          "field": "darkMode",
+          "description": "Dark mode setting was toggled"
+        }
+      },
+      {
+        "id": "online-banking__easy__005",
+        "appId": "online-banking",
+        "title": "View Notifications Center",
+        "difficulty": "easy",
+        "instruction": "Navigate to the notifications center and view the list of notifications.",
+        "goal": "Verify the agent can access and view the notifications list.",
+        "preconditions": {
+          "requires": [
+            "notifications_exist"
+          ],
+          "resetGuarantee": "At least 1 notification exists in the notifications list"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "notifications_view",
+          "selectionRule": "navigate to and view notifications",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Notifications page is accessed",
+          "Notifications list is displayed",
+          "Notifications are visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e005_1",
+              "eventName": "apps:online-banking:view_notifications",
+              "reward": 30,
+              "once": true,
+              "label": "Viewed notifications"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Notifications list displayed",
+          "failureCondition": "Notifications page not accessed",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must navigate to notifications page via UI"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNotificationsPage()",
+          "successValidator": "assertNotificationsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing notification access.",
+        "stages": [
+          {
+            "id": "pr_e005_1",
+            "label": "Viewed notifications",
+            "successSignals": [
+              "apps:online-banking:view_notifications"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "viewedNotifications",
+          "value": true,
+          "description": "Notifications were viewed"
+        }
+      },
+      {
+        "id": "online-banking__easy__006",
+        "appId": "online-banking",
+        "title": "View Fund Investment Overview",
+        "difficulty": "easy",
+        "instruction": "Navigate to the investments section and view the fund overview page.",
+        "goal": "Verify the agent can navigate to and view the fund investment overview.",
+        "preconditions": {
+          "requires": [
+            "funds_exist"
+          ],
+          "resetGuarantee": "Investment section is accessible with fund data available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "fund_overview",
+          "selectionRule": "navigate to fund overview in investments",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Investments page is accessed",
+          "Fund overview is displayed",
+          "Fund information is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr_e006_1",
+              "eventName": "apps:online-banking:enter_investments_page",
+              "reward": 15,
+              "once": true,
+              "label": "Navigated to investments"
+            },
+            {
+              "id": "pr_e006_2",
+              "eventName": "apps:online-banking:view_fund_overview",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed fund overview"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Fund overview page displayed",
+          "failureCondition": "Fund overview not accessed",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Must navigate through UI to investments",
+          "Must view fund overview page"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFundOverview()",
+          "successValidator": "assertFundOverviewViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing fund overview navigation.",
+        "stages": [
+          {
+            "id": "pr_e006_1",
+            "label": "Navigated to investments",
+            "successSignals": [
+              "apps:online-banking:enter_investments_page"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_e006_2",
+            "label": "Viewed fund overview",
+            "successSignals": [
+              "apps:online-banking:view_fund_overview"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "currentPage",
+          "value": "funds",
+          "description": "Fund overview page is displayed"
+        }
+      },
+      {
+        "id": "online-banking__medium__005",
+        "appId": "online-banking",
+        "title": "Mark Notification as Read",
+        "difficulty": "medium",
+        "instruction": "Navigate to notifications center, view the notifications list, and mark a notification as read.",
+        "goal": "Verify the agent can navigate to notifications and mark one as read.",
+        "preconditions": {
+          "requires": [
+            "notifications_exist"
+          ],
+          "resetGuarantee": "At least 1 unread notification exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "notification",
+          "selectionRule": "select first unread notification and mark as read",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Notifications page accessed",
+          "A notification is selected",
+          "Notification is marked as read"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m005_1",
+              "eventName": "apps:online-banking:view_notifications",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed notifications"
+            },
+            {
+              "id": "pr_m005_2",
+              "eventName": "apps:online-banking:mark_notification_read",
+              "reward": 30,
+              "once": true,
+              "label": "Marked notification read"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Notification marked as read",
+          "failureCondition": "Notification not marked as read",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI",
+          "Must actually mark a notification as read"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "ui_interaction",
+          "state_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstUnreadNotification()",
+          "successValidator": "assertNotificationMarkedRead()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing notification state change.",
+        "stages": [
+          {
+            "id": "pr_m005_1",
+            "label": "Viewed notifications",
+            "successSignals": [
+              "apps:online-banking:view_notifications"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m005_2",
+            "label": "Marked notification read",
+            "successSignals": [
+              "apps:online-banking:mark_notification_read"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "markedNotificationRead",
+          "value": true,
+          "description": "A notification was marked as read"
+        }
+      },
+      {
+        "id": "online-banking__medium__006",
+        "appId": "online-banking",
+        "title": "View Loan Details",
+        "difficulty": "medium",
+        "instruction": "Navigate to the loans section and view detailed information about a loan product.",
+        "goal": "Verify the agent can navigate to loans and view loan details.",
+        "preconditions": {
+          "requires": [
+            "loans_exist"
+          ],
+          "resetGuarantee": "At least 1 loan product is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "loan",
+          "selectionRule": "select any available loan and view details",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Loans page accessed",
+          "Loan list is displayed",
+          "Loan details are visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m006_1",
+              "eventName": "apps:online-banking:navigate_to_loans",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to loans"
+            },
+            {
+              "id": "pr_m006_2",
+              "eventName": "apps:online-banking:view_loan_details",
+              "reward": 30,
+              "once": true,
+              "label": "Viewed loan details"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Loan details displayed",
+          "failureCondition": "Loan details not viewed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must navigate to loans via UI",
+          "Must view actual loan details"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAvailableLoan()",
+          "successValidator": "assertLoanDetailsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing loan detail viewing.",
+        "stages": [
+          {
+            "id": "pr_m006_1",
+            "label": "Navigated to loans",
+            "successSignals": [
+              "apps:online-banking:navigate_to_loans"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m006_2",
+            "label": "Viewed loan details",
+            "successSignals": [
+              "apps:online-banking:view_loan_details"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "viewedLoanDetails",
+          "value": true,
+          "description": "Loan details were viewed"
+        }
+      },
+      {
+        "id": "online-banking__medium__007",
+        "appId": "online-banking",
+        "title": "View Stock Holdings",
+        "difficulty": "medium",
+        "instruction": "Navigate to the investments section and view your stock holdings.",
+        "goal": "Verify the agent can navigate to investments and view stock holdings.",
+        "preconditions": {
+          "requires": [
+            "stocks_exist"
+          ],
+          "resetGuarantee": "Investment section accessible with stock holdings data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "stocks_view",
+          "selectionRule": "navigate to investments and view stock holdings",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Investments page accessed",
+          "Stock holdings are displayed",
+          "Stock information is visible"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m007_1",
+              "eventName": "apps:online-banking:enter_investments_page",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to investments"
+            },
+            {
+              "id": "pr_m007_2",
+              "eventName": "apps:online-banking:view_stock_holdings",
+              "reward": 30,
+              "once": true,
+              "label": "Viewed stock holdings"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Stock holdings displayed",
+          "failureCondition": "Stock holdings not viewed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must navigate to investments via UI",
+          "Must view stock holdings page"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "data_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveStockHoldings()",
+          "successValidator": "assertStockHoldingsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing stock holdings viewing.",
+        "stages": [
+          {
+            "id": "pr_m007_1",
+            "label": "Navigated to investments",
+            "successSignals": [
+              "apps:online-banking:enter_investments_page"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m007_2",
+            "label": "Viewed stock holdings",
+            "successSignals": [
+              "apps:online-banking:view_stock_holdings"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "viewedStockHoldings",
+          "value": true,
+          "description": "Stock holdings were viewed"
+        }
+      },
+      {
+        "id": "online-banking__medium__008",
+        "appId": "online-banking",
+        "title": "Open Account Detail View",
+        "difficulty": "medium",
+        "instruction": "Navigate to asset overview and open the detail view for an account.",
+        "goal": "Verify the agent can navigate to assets and open account details.",
+        "preconditions": {
+          "requires": [
+            "accounts_exist"
+          ],
+          "resetGuarantee": "At least 1 account exists in asset overview"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "account_detail",
+          "selectionRule": "select any account and open its detail view",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Asset overview accessed",
+          "An account is selected",
+          "Account detail view is opened"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr_m008_1",
+              "eventName": "apps:online-banking:navigate_to_asset_overview",
+              "reward": 20,
+              "once": true,
+              "label": "Navigated to asset overview"
+            },
+            {
+              "id": "pr_m008_2",
+              "eventName": "apps:online-banking:open_account_detail",
+              "reward": 30,
+              "once": true,
+              "label": "Opened account detail"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Account detail view opened",
+          "failureCondition": "Account detail not opened",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Must navigate to asset overview via UI",
+          "Must open account detail view"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyAccount()",
+          "successValidator": "assertAccountDetailOpened()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing account detail access.",
+        "stages": [
+          {
+            "id": "pr_m008_1",
+            "label": "Navigated to asset overview",
+            "successSignals": [
+              "apps:online-banking:navigate_to_asset_overview"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_m008_2",
+            "label": "Opened account detail",
+            "successSignals": [
+              "apps:online-banking:open_account_detail"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "openedAccountDetail",
+          "value": true,
+          "description": "Account detail was opened"
+        }
+      },
+      {
+        "id": "online-banking__hard__004",
+        "appId": "online-banking",
+        "title": "Complete Bill Payment Workflow",
+        "difficulty": "hard",
+        "instruction": "Navigate to bill pay, select a biller, enter a payment amount, and submit the bill payment.",
+        "goal": "Verify the agent can complete a full bill payment workflow.",
+        "preconditions": {
+          "requires": [
+            "billers_exist",
+            "bill_pay_functional"
+          ],
+          "resetGuarantee": "At least 1 biller exists and bill payment is functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "bill_payment",
+          "selectionRule": "select any biller, enter valid amount, submit payment",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Bill pay page accessed",
+          "A biller is selected",
+          "Payment amount entered",
+          "Bill payment submitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h004_1",
+              "eventName": "apps:online-banking:enter_bill_pay_page",
+              "reward": 15,
+              "once": true,
+              "label": "Entered bill pay"
+            },
+            {
+              "id": "pr_h004_2",
+              "eventName": "apps:online-banking:select_biller",
+              "reward": 20,
+              "once": true,
+              "label": "Selected biller"
+            },
+            {
+              "id": "pr_h004_3",
+              "eventName": "apps:online-banking:enter_bill_amount",
+              "reward": 20,
+              "once": true,
+              "label": "Entered bill amount"
+            },
+            {
+              "id": "pr_h004_4",
+              "eventName": "apps:online-banking:submit_bill_pay",
+              "reward": 25,
+              "once": true,
+              "label": "Submitted bill pay"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Bill payment submitted successfully",
+          "failureCondition": "Bill payment not submitted",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must complete all steps via UI",
+          "Must select actual biller",
+          "Must enter valid amount"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "selection",
+          "submission"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyBiller()",
+          "successValidator": "assertBillPaySubmitted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing complete bill payment workflow.",
+        "stages": [
+          {
+            "id": "pr_h004_1",
+            "label": "Entered bill pay",
+            "successSignals": [
+              "apps:online-banking:enter_bill_pay_page"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h004_2",
+            "label": "Selected biller",
+            "successSignals": [
+              "apps:online-banking:select_biller"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h004_3",
+            "label": "Entered bill amount",
+            "successSignals": [
+              "apps:online-banking:enter_bill_amount"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h004_4",
+            "label": "Submitted bill pay",
+            "successSignals": [
+              "apps:online-banking:submit_bill_pay"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "submittedBillPay",
+          "value": true,
+          "description": "Bill payment was submitted"
+        }
+      },
+      {
+        "id": "online-banking__hard__005",
+        "appId": "online-banking",
+        "title": "Complete Fund Transfer Workflow",
+        "difficulty": "hard",
+        "instruction": "Navigate to transfer page, select source account, select target account, enter transfer amount, and submit the transfer.",
+        "goal": "Verify the agent can complete a full fund transfer workflow.",
+        "preconditions": {
+          "requires": [
+            "accounts_exist",
+            "transfer_functional"
+          ],
+          "resetGuarantee": "At least 2 accounts exist and transfer is functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "transfer",
+          "selectionRule": "select source and target accounts, enter amount, submit transfer",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Transfer page accessed",
+          "Source account selected",
+          "Target account selected",
+          "Transfer amount entered",
+          "Transfer submitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 100,
+          "progressRewards": [
+            {
+              "id": "pr_h005_1",
+              "eventName": "apps:online-banking:enter_transfer_page",
+              "reward": 15,
+              "once": true,
+              "label": "Entered transfer page"
+            },
+            {
+              "id": "pr_h005_2",
+              "eventName": "apps:online-banking:select_from_account",
+              "reward": 15,
+              "once": true,
+              "label": "Selected source account"
+            },
+            {
+              "id": "pr_h005_3",
+              "eventName": "apps:online-banking:select_to_account",
+              "reward": 15,
+              "once": true,
+              "label": "Selected target account"
+            },
+            {
+              "id": "pr_h005_4",
+              "eventName": "apps:online-banking:enter_transfer_amount",
+              "reward": 15,
+              "once": true,
+              "label": "Entered transfer amount"
+            },
+            {
+              "id": "pr_h005_5",
+              "eventName": "apps:online-banking:submit_transfer",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted transfer"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Transfer submitted successfully",
+          "failureCondition": "Transfer not submitted",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Must complete all steps via UI",
+          "Must select different source and target accounts"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "selection",
+          "submission",
+          "multi_step"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTwoAccounts()",
+          "successValidator": "assertTransferSubmitted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Hard task testing complete fund transfer workflow.",
+        "stages": [
+          {
+            "id": "pr_h005_1",
+            "label": "Entered transfer page",
+            "successSignals": [
+              "apps:online-banking:enter_transfer_page"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_2",
+            "label": "Selected source account",
+            "successSignals": [
+              "apps:online-banking:select_from_account"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_3",
+            "label": "Selected target account",
+            "successSignals": [
+              "apps:online-banking:select_to_account"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_4",
+            "label": "Entered transfer amount",
+            "successSignals": [
+              "apps:online-banking:enter_transfer_amount"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h005_5",
+            "label": "Submitted transfer",
+            "successSignals": [
+              "apps:online-banking:submit_transfer"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "submittedTransfer",
+          "value": true,
+          "description": "Transfer was submitted"
+        }
+      },
+      {
+        "id": "online-banking__hard__006",
+        "appId": "online-banking",
+        "title": "View Credit Card Balance",
+        "difficulty": "hard",
+        "instruction": "Navigate to credit card section and view credit card balance details.",
+        "goal": "Verify the agent can navigate to credit cards and view balance details.",
+        "preconditions": {
+          "requires": [
+            "credit_cards_exist"
+          ],
+          "resetGuarantee": "At least 1 credit card exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "credit_card_balance",
+          "selectionRule": "navigate to credit cards and view balance",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Credit card section accessed",
+          "Credit card selected",
+          "Credit card balance viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr_h006_1",
+              "eventName": "apps:online-banking:navigate_to_credit_card",
+              "reward": 25,
+              "once": true,
+              "label": "Navigated to credit cards"
+            },
+            {
+              "id": "pr_h006_2",
+              "eventName": "apps:online-banking:view_credit_card_balance",
+              "reward": 35,
+              "once": true,
+              "label": "Viewed credit card balance"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Credit card balance viewed",
+          "failureCondition": "Credit card balance not viewed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must navigate via UI",
+          "Must view actual balance details"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "detail_view"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyCreditCard()",
+          "successValidator": "assertCreditCardBalanceViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing credit card balance viewing.",
+        "stages": [
+          {
+            "id": "pr_h006_1",
+            "label": "Navigated to credit cards",
+            "successSignals": [
+              "apps:online-banking:navigate_to_credit_card"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr_h006_2",
+            "label": "Viewed credit card balance",
+            "successSignals": [
+              "apps:online-banking:view_credit_card_balance"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "viewedCreditCardBalance",
+          "value": true,
+          "description": "Credit card balance was viewed"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "online-banking",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:online-banking:navigate_to_asset_overview",
+          "description": "Navigate to asset overview"
+        },
+        {
+          "name": "apps:online-banking:compare_account_balances",
+          "description": "Compare account balances"
+        },
+        {
+          "name": "apps:online-banking:open_highest_balance_account",
+          "description": "Open highest balance account"
+        },
+        {
+          "name": "apps:online-banking:navigate_to_transactions",
+          "description": "Navigate to transactions"
+        },
+        {
+          "name": "apps:online-banking:sort_by_date_descending",
+          "description": "Sort by date descending"
+        },
+        {
+          "name": "apps:online-banking:open_most_recent_transaction",
+          "description": "Open most recent transaction"
+        },
+        {
+          "name": "apps:online-banking:navigate_to_credit_cards",
+          "description": "Navigate to credit cards"
+        },
+        {
+          "name": "apps:online-banking:identify_highest_balance_card",
+          "description": "Identify highest balance card"
+        },
+        {
+          "name": "apps:online-banking:view_statement",
+          "description": "View statement"
+        },
+        {
+          "name": "apps:online-banking:navigate_to_transfer",
+          "description": "Navigate to transfer"
+        },
+        {
+          "name": "apps:online-banking:select_source_account",
+          "description": "Select source account"
+        },
+        {
+          "name": "apps:online-banking:select_target_payee",
+          "description": "Select target payee"
+        },
+        {
+          "name": "apps:online-banking:enter_transfer_amount",
+          "description": "Enter transfer amount"
+        },
+        {
+          "name": "apps:online-banking:add_memo_note",
+          "description": "Add memo note"
+        },
+        {
+          "name": "apps:online-banking:confirm_transfer",
+          "description": "Confirm transfer"
+        },
+        {
+          "name": "apps:online-banking:view_confirmation_receipt",
+          "description": "View confirmation"
+        },
+        {
+          "name": "apps:online-banking:navigate_to_wealth_products",
+          "description": "Navigate to wealth products"
+        },
+        {
+          "name": "apps:online-banking:filter_by_risk_level",
+          "description": "Filter by risk level"
+        },
+        {
+          "name": "apps:online-banking:select_highest_return_product",
+          "description": "Select highest return product"
+        },
+        {
+          "name": "apps:online-banking:enter_purchase_amount",
+          "description": "Enter purchase amount"
+        },
+        {
+          "name": "apps:online-banking:select_funding_account",
+          "description": "Select funding account"
+        },
+        {
+          "name": "apps:online-banking:confirm_purchase",
+          "description": "Confirm purchase"
+        },
+        {
+          "name": "apps:online-banking:navigate_to_bills",
+          "description": "Navigate to bills"
+        },
+        {
+          "name": "apps:online-banking:select_most_recent_bill",
+          "description": "Select most recent bill"
+        },
+        {
+          "name": "apps:online-banking:aggregate_expense_categories",
+          "description": "Aggregate expense categories"
+        },
+        {
+          "name": "apps:online-banking:open_largest_category_breakdown",
+          "description": "Open largest category breakdown"
+        },
+        {
+          "name": "apps:online-banking:navigate_to_points",
+          "description": "Navigate to points"
+        },
+        {
+          "name": "apps:online-banking:check_points_balance",
+          "description": "Check points balance"
+        },
+        {
+          "name": "apps:online-banking:browse_redemption_options",
+          "description": "Browse redemption options"
+        },
+        {
+          "name": "apps:online-banking:select_highest_affordable_reward",
+          "description": "Select highest affordable reward"
+        },
+        {
+          "name": "apps:online-banking:redeem_reward",
+          "description": "Redeem reward"
+        },
+        {
+          "name": "apps:online-banking:confirm_redemption",
+          "description": "Confirm redemption"
+        },
+        {
+          "name": "apps:online-banking:navigate_to_loans",
+          "description": "Navigate to loans"
+        },
+        {
+          "name": "apps:online-banking:review_pre_approved_offers",
+          "description": "Review pre-approved offers"
+        },
+        {
+          "name": "apps:online-banking:select_lowest_rate_product",
+          "description": "Select lowest rate product"
+        },
+        {
+          "name": "apps:online-banking:start_loan_application",
+          "description": "Start loan application"
+        },
+        {
+          "name": "apps:online-banking:fill_personal_information",
+          "description": "Fill personal information"
+        },
+        {
+          "name": "apps:online-banking:upload_required_documents",
+          "description": "Upload required documents"
+        },
+        {
+          "name": "apps:online-banking:review_application_summary",
+          "description": "Review application summary"
+        },
+        {
+          "name": "apps:online-banking:submit_application",
+          "description": "Submit application"
+        },
+        {
+          "name": "apps:online-banking:capture_reference_number",
+          "description": "Capture reference number"
+        },
+        {
+          "name": "apps:online-banking:retrieve_three_months_data",
+          "description": "Retrieve 3 months data"
+        },
+        {
+          "name": "apps:online-banking:categorize_and_aggregate_spending",
+          "description": "Categorize and aggregate spending"
+        },
+        {
+          "name": "apps:online-banking:identify_top_3_categories",
+          "description": "Identify top 3 categories"
+        },
+        {
+          "name": "apps:online-banking:find_largest_transaction",
+          "description": "Find largest transaction in top category"
+        },
+        {
+          "name": "apps:online-banking:create_budget_plan",
+          "description": "Create budget plan"
+        },
+        {
+          "name": "apps:online-banking:set_spending_alerts",
+          "description": "Set spending alerts"
+        },
+        {
+          "name": "apps:online-banking:generate_budget_report",
+          "description": "Generate budget report"
+        },
+        {
+          "name": "apps:online-banking:save_report",
+          "description": "Save report"
+        },
+        {
+          "name": "apps:online-banking:list_all_accounts",
+          "description": "List all accounts"
+        },
+        {
+          "name": "apps:online-banking:retrieve_current_month_transactions",
+          "description": "Retrieve current month transactions"
+        },
+        {
+          "name": "apps:online-banking:cross_reference_transfers",
+          "description": "Cross-reference transfers"
+        },
+        {
+          "name": "apps:online-banking:identify_anomalies",
+          "description": "Identify anomalies"
+        },
+        {
+          "name": "apps:online-banking:gather_anomaly_details",
+          "description": "Gather anomaly details"
+        },
+        {
+          "name": "apps:online-banking:calculate_total_anomalous_value",
+          "description": "Calculate total anomalous value"
+        },
+        {
+          "name": "apps:online-banking:generate_reconciliation_report",
+          "description": "Generate reconciliation report"
+        },
+        {
+          "name": "apps:online-banking:flag_high_value_anomalies",
+          "description": "Flag high value anomalies"
+        },
+        {
+          "name": "apps:online-banking:export_report",
+          "description": "Export report"
+        }
+      ]
+    }
+  }
+}

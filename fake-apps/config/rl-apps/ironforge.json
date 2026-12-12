@@ -1,0 +1,3057 @@
+{
+  "appId": "ironforge",
+  "appName": "铁锻记录",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "ironforge__easy__001",
+        "appId": "ironforge",
+        "title": "View the Training Dashboard",
+        "difficulty": "easy",
+        "instruction": "Navigate to the training dashboard and read the total number of sets completed today across all workouts.",
+        "goal": "Verify the agent can navigate to the dashboard and read today's training statistics.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Training session is active with workouts loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "dashboard_stats",
+          "selectionRule": "read the totalTodaySets getter value directly from store state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "dashboardViewCount increased by at least 1",
+          "The reported totalTodaySets matches the store's totalTodaySets getter",
+          "The view_dashboard event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:ironforge:view_dashboard",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed training dashboard"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Dashboard viewed and total sets correctly reported",
+          "failureCondition": "Dashboard not viewed or incorrect stats reported",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify dashboardViewCount actually increased",
+          "The totalTodaySets value varies per reset based on seed data"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDashboardTotalSets()",
+          "successValidator": "assertDashboardViewedAndStatsRead()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing dashboard navigation and stat reading.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Viewed training dashboard",
+            "successSignals": [
+              "apps:ironforge:view_dashboard"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "dashboardViewCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Dashboard was viewed at least once"
+        }
+      },
+      {
+        "id": "ironforge__easy__002",
+        "appId": "ironforge",
+        "title": "Adjust Training Weight",
+        "difficulty": "easy",
+        "instruction": "Increase the training weight by adding a positive amount to the current session weight.",
+        "goal": "Verify the agent can adjust the training weight setting.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Training session is active with a current weight value"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "weight_adjustment",
+          "selectionRule": "apply a positive weight delta that increases the current session.weight value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "session.weight increased from its initial value",
+          "The new weight is within the valid range (0-500)",
+          "The adjust_weight event was emitted with the delta value"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:ironforge:adjust_weight",
+              "reward": 20,
+              "once": true,
+              "label": "Adjusted training weight"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "weight_not_increased",
+              "penalty": -15,
+              "condition": "Weight did not increase from initial value"
+            }
+          ],
+          "doneCondition": "Training weight successfully increased",
+          "failureCondition": "Weight unchanged or decreased",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify session.weight strictly increased from its initial value",
+          "Check the adjust_weight event carries a positive delta"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePositiveWeightDelta()",
+          "successValidator": "assertWeightIncreased()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing weight adjustment.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Adjusted training weight",
+            "successSignals": [
+              "apps:ironforge:adjust_weight"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "store": "ironforge-app",
+          "field": "session.weight",
+          "operator": ">=",
+          "value": 5
+        }
+      },
+      {
+        "id": "ironforge__easy__003",
+        "appId": "ironforge",
+        "title": "Change Rest Duration",
+        "difficulty": "easy",
+        "instruction": "Change the default rest duration to a value different from the current rest duration setting.",
+        "goal": "Verify the agent can modify the rest duration configuration.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Training session active with a current restDurationSec value"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "rest_duration",
+          "selectionRule": "set a rest duration value between 30 and 240 seconds that differs from the current session.restDurationSec",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "session.restDurationSec changed from its initial value",
+          "The new value is within the valid range (30-240 seconds)",
+          "The set_rest_duration event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:ironforge:set_rest_duration",
+              "reward": 15,
+              "once": true,
+              "label": "Changed rest duration"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "duration_unchanged",
+              "penalty": -15,
+              "condition": "Rest duration did not change from initial value"
+            }
+          ],
+          "doneCondition": "Rest duration successfully changed to a different valid value",
+          "failureCondition": "Duration unchanged or out of valid range",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify restDurationSec differs from initial value",
+          "Check the new value is between 30 and 240 seconds"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDifferentRestDuration()",
+          "successValidator": "assertRestDurationChanged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing rest duration configuration.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Changed rest duration",
+            "successSignals": [
+              "apps:ironforge:set_rest_duration"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "session.restDurationSec",
+              "operator": ">=",
+              "value": 30,
+              "description": "Rest duration is set to a valid value (at least 30 seconds)"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:ironforge:set_rest_duration"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "ironforge__medium__001",
+        "appId": "ironforge",
+        "title": "Complete a Workout Set and Verify It Was Logged",
+        "difficulty": "medium",
+        "instruction": "Open the logger for the workout that has the highest personal best weight. Complete one set with the current session configuration. Verify the set appears in the session logs.",
+        "goal": "Complete workout selection by personal best, set completion, and log verification.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "At least 2 workouts loaded with varying personal best values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "workout",
+          "selectionRule": "select the workout with the maximum personalBest value, open its logger, complete one set, verify in sessionLogs",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected workout has the highest personalBest among all workouts",
+          "session.workoutId is set to the selected workout's id",
+          "session.completedSets increased by at least 1",
+          "workout.todaySets increased for the selected workout",
+          "A new entry exists in sessionLogs for the completed set",
+          "The complete_set event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 25,
+              "once": true,
+              "label": "Opened the target workout logger"
+            },
+            {
+              "id": "pr002",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 35,
+              "once": true,
+              "label": "Completed the workout set"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_workout",
+              "penalty": -20,
+              "condition": "Selected workout does not have the highest personalBest"
+            },
+            {
+              "name": "set_not_logged",
+              "penalty": -15,
+              "condition": "Completed set does not appear in sessionLogs"
+            }
+          ],
+          "doneCondition": "The selected workout has the highest personalBest among all workouts session.workoutId is set to the selected workout's id session.completedSets increased by at least 1 workout.todaySets increased for the selected workout A new entry exists in sessionLogs for the completed set The complete_set event was emitted",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the selected workout truly has the highest personalBest",
+          "Check sessionLogs has a new entry matching the completed set",
+          "Confirm workout.todaySets increased"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "logger_management",
+          "set_completion",
+          "log_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestPBWorkout()",
+          "successValidator": "assertWorkoutSetCompletedAndLogged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing PR-based workout selection and set logging. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Opened the target workout logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002",
+            "label": "Completed the workout set",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "store": "ironforge-app",
+              "field": "session.completedSets",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "ironforge__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "ironforge__medium__002",
+        "appId": "ironforge",
+        "title": "Complete Multiple Sets with Rest Timer Between Them",
+        "difficulty": "medium",
+        "instruction": "Open the logger for any workout. Complete 3 sets in a row. Between each set, start and skip the rest timer. Verify all 3 sets appear in the session logs.",
+        "goal": "Complete multi-set completion with rest timer management and skip functionality.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "At least one workout available for training"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_set_sequence",
+          "selectionRule": "open any workout logger, complete 3 sets with rest timer started and skipped between each set",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "session.completedSets increased by at least 3",
+          "sessionLogs contains at least 3 new entries for the completed sets",
+          "start_rest was called at least 3 times (after each set)",
+          "skip_rest was called at least 2 times (between sets)",
+          "The logger_view event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the workout logger"
+            },
+            {
+              "id": "pr004a",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed set 1"
+            },
+            {
+              "id": "pr005",
+              "eventName": "apps:ironforge:skip_rest",
+              "reward": 10,
+              "once": false,
+              "label": "Skipped a rest timer"
+            },
+            {
+              "id": "pr004b",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed set 2"
+            },
+            {
+              "id": "pr004c",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed set 3"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "insufficient_sets",
+              "penalty": -20,
+              "condition": "Fewer than 3 sets were completed"
+            },
+            {
+              "name": "rest_not_skipped",
+              "penalty": -10,
+              "condition": "Rest timer was not skipped between sets"
+            }
+          ],
+          "doneCondition": "session.completedSets increased by at least 3 sessionLogs contains at least 3 new entries for the completed sets start_rest was called at least 3 times (after each set) skip_rest was called at least 2 times (between sets) The logger_view event was emitted",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify at least 3 distinct set entries exist in sessionLogs",
+          "Check skip_rest was called between sets (not just start_rest)",
+          "Confirm session.completedSets increased by 3"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "set_completion",
+          "rest_management",
+          "log_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyWorkoutLogger()",
+          "successValidator": "assertThreeSetsWithRestSkip()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing multi-set workflow with rest management. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Opened the workout logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr004a",
+            "label": "Completed set 1",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr005",
+            "label": "Skipped a rest timer",
+            "successSignals": [
+              "apps:ironforge:skip_rest"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr004b",
+            "label": "Completed set 2",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr004c",
+            "label": "Completed set 3",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 3,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "store": "ironforge-app",
+          "field": "session.completedSets",
+          "operator": ">",
+          "value": 0
+        }
+      },
+      {
+        "id": "ironforge__medium__003",
+        "appId": "ironforge",
+        "title": "Restore the First Workout to Its Pre-Set State",
+        "difficulty": "medium",
+        "instruction": "For the first workout, record one set, review the training history, and restore the newest record so the workspace returns to its state immediately before that set.",
+        "goal": "Verify an exact pre-action snapshot can be inspected and restored.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Training session active with at least one workout available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "history_restoration",
+          "selectionRule": "bind complete, history, and restore events to the first reset workout and its newest pre-set snapshot",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "One set is recorded for the first reset workout before history is viewed",
+          "The newest complete-set snapshot is restored after the history view",
+          "Workout set counts and session logs return to their reset values",
+          "The restore counter increases exactly once"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr012",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 15,
+              "once": true,
+              "label": "Created the pre-set history record"
+            },
+            {
+              "id": "pr013",
+              "eventName": "apps:ironforge:view_history",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed training history"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:ironforge:restore_action",
+              "reward": 20,
+              "once": true,
+              "label": "Restored the newest pre-set record"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "no_history",
+              "penalty": -15,
+              "condition": "No history entry was created before attempting restoration"
+            },
+            {
+              "name": "restore_failed",
+              "penalty": -15,
+              "condition": "restoredCount did not increase after restore attempt"
+            }
+          ],
+          "doneCondition": "The newest pre-set snapshot is restored after one set and a history review",
+          "failureCondition": "Wrong workout, missing snapshot, wrong order, extra restore, or final set/log state differs from reset",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify actionHistory has at least one entry before restoration",
+          "Check restoredCount actually increased",
+          "Confirm historyViewCount incremented"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "set_completion",
+          "history_management",
+          "state_restoration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHistoryAndRestore()",
+          "successValidator": "assertHistoryViewedAndStateRestored()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing history and state restoration.",
+        "stages": [
+          {
+            "id": "pr012",
+            "label": "Created the pre-set history record",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013",
+            "label": "Reviewed training history",
+            "successSignals": [
+              "apps:ironforge:view_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Restored the newest pre-set record",
+            "successSignals": [
+              "apps:ironforge:restore_action"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "restoredCount",
+              "operator": ">",
+              "value": 0,
+              "description": "A training snapshot has been restored."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "ironforge__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "ironforge__medium__004",
+        "appId": "ironforge",
+        "title": "Log Body Weight Data and View Stats Page",
+        "difficulty": "medium",
+        "instruction": "Navigate to the body data page and view the current body weight entries. Then navigate to the stats page to view training statistics.",
+        "goal": "Complete body data viewing and stats page navigation.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Body data and stats pages are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "body_data_and_stats",
+          "selectionRule": "navigate to body data page to view entries, then navigate to stats page to view training statistics",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Body data page was navigated to and viewed",
+          "Stats page was navigated to and viewed",
+          "statsViewCount increased by at least 1",
+          "The view_stats event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr015",
+              "eventName": "apps:ironforge:view_body_data",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed body data"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:ironforge:view_stats",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed training statistics"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Body data and stats pages both viewed",
+          "failureCondition": "Either page not viewed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify both pages were actually navigated to",
+          "Check statsViewCount increased"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading",
+          "page_traversal"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveBodyDataAndStatsPages()",
+          "successValidator": "assertBodyDataAndStatsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing multi-page navigation for body data and stats.",
+        "stages": [
+          {
+            "id": "pr015",
+            "label": "Viewed body data",
+            "successSignals": [
+              "apps:ironforge:view_body_data"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Viewed training statistics",
+            "successSignals": [
+              "apps:ironforge:view_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "statsViewCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Stats page was viewed at least once"
+        }
+      },
+      {
+        "id": "ironforge__hard__001",
+        "appId": "ironforge",
+        "title": "Complete a Full Workout Session: Multiple Exercises with Weight Progression",
+        "difficulty": "hard",
+        "instruction": "Build a two-workout session: add five sets to the workout that began with the lowest personal best, increasing its weight by 2.5 kg for each successive set, then add three sets at default weight to the workout that began with the highest personal best.",
+        "goal": "Produce an exact eight-set, two-workout progression while preserving workout identity and order.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "At least 3 workouts with varying personal best values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "multi_workout_progression",
+          "selectionRule": "resolve minimum and maximum personalBest from reset state, then bind two logger contexts and all eight ordered completion payloads to those IDs",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The first five new logs belong to the reset-lowest-personal-best workout",
+          "Their weights increase by exactly 2.5 kg from one set to the next",
+          "The final three new logs belong to the reset-highest-personal-best workout",
+          "All three final logs use that workout's reset default weight",
+          "The two workouts gain exactly five and three today sets respectively and no other workout changes",
+          "The two logger openings and eight completions occur in the required order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 140,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the first target workout logger"
+            },
+            {
+              "id": "pr007_1",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 6,
+              "once": true,
+              "label": "Completed first-workout set 1"
+            },
+            {
+              "id": "pr007_2",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 6,
+              "once": true,
+              "label": "Completed first-workout set 2"
+            },
+            {
+              "id": "pr007_3",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 6,
+              "once": true,
+              "label": "Completed first-workout set 3"
+            },
+            {
+              "id": "pr007_4",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 6,
+              "once": true,
+              "label": "Completed first-workout set 4"
+            },
+            {
+              "id": "pr007_5",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 6,
+              "once": true,
+              "label": "Completed first-workout set 5"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the second target workout logger"
+            },
+            {
+              "id": "pr009_1",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed second-workout set 1"
+            },
+            {
+              "id": "pr009_2",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed second-workout set 2"
+            },
+            {
+              "id": "pr009_3",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed second-workout set 3"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_first_workout",
+              "penalty": -20,
+              "condition": "First workout does not have the lowest personalBest"
+            },
+            {
+              "name": "wrong_second_workout",
+              "penalty": -20,
+              "condition": "Second workout does not have the highest personalBest"
+            },
+            {
+              "name": "no_progression",
+              "penalty": -20,
+              "condition": "Weight did not increase between sets in first workout"
+            },
+            {
+              "name": "insufficient_sets",
+              "penalty": -15,
+              "condition": "Fewer than 8 total sets completed"
+            }
+          ],
+          "doneCondition": "The first five new logs belong to the reset-lowest-personal-best workout Their weights increase by exactly 2.5 kg from one set to the next The final three new logs belong to the reset-highest-personal-best workout All three final logs use that workout's reset default weight The two workouts gain exactly five and three today sets respectively and no other workout changes The two logger openings and eight completions occur in the required order",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify first workout has the minimum personalBest",
+          "Verify second workout has the maximum personalBest",
+          "Check session.weight increased at least once during first workout's 5 sets",
+          "Confirm sessionLogs has at least 8 entries"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "weight_management",
+          "set_completion",
+          "logger_switching",
+          "log_verification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMultiWorkoutWithProgression()",
+          "successValidator": "assertFullMultiWorkoutSessionComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing multi-workout progression and switching. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Opened the first target logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Completed all five progressive sets",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 5,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Opened the second target logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Completed all eight session sets",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 8,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "sessionLogs.length",
+              "operator": ">=",
+              "value": 8,
+              "description": "The session contains at least eight logs."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "ironforge__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "ironforge__hard__002",
+        "appId": "ironforge",
+        "title": "Create a New Workout, Configure It, Complete Sets, and Verify in History",
+        "difficulty": "hard",
+        "instruction": "Create a new custom workout with a name, default weight, target reps, and target sets. After creation, open its logger and complete at least 3 sets. Then update the workout's configuration to change its personal best value. Navigate to the history page and verify the workout's sets appear in the session logs.",
+        "goal": "Complete custom workout creation, configuration, set completion, config update, and history verification.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Custom workout creation is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "custom_workout_lifecycle",
+          "selectionRule": "create a new workout with valid config, complete 3+ sets, update its personalBest, verify in history",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new workout was added to the workouts array",
+          "The new workout has a non-empty name",
+          "The new workout has valid defaultWeight, targetReps, and targetSets values",
+          "At least 3 sets were completed for the new workout",
+          "The workout's personalBest was updated via updateWorkout",
+          "sessionLogs contains entries for the new workout's sets",
+          "The add_workout, complete_set, and update_workout events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "pr022",
+              "eventName": "apps:ironforge:add_workout",
+              "reward": 20,
+              "once": true,
+              "label": "Created custom workout"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened custom workout logger"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 25,
+              "once": true,
+              "label": "Completed 3+ sets"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:ironforge:update_workout",
+              "reward": 20,
+              "once": true,
+              "label": "Updated workout configuration"
+            },
+            {
+              "id": "pr026",
+              "eventName": "apps:ironforge:view_history",
+              "reward": 10,
+              "once": true,
+              "label": "Verified sets in history"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "workout_not_created",
+              "penalty": -20,
+              "condition": "New workout does not appear in workouts array"
+            },
+            {
+              "name": "insufficient_sets",
+              "penalty": -20,
+              "condition": "Fewer than 3 sets completed for new workout"
+            },
+            {
+              "name": "config_not_updated",
+              "penalty": -15,
+              "condition": "Workout personalBest was not updated"
+            }
+          ],
+          "doneCondition": "Custom workout created, 3+ sets completed, config updated, verified in history",
+          "failureCondition": "Any step in the workout lifecycle fails",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the new workout appears in the workouts array",
+          "Check the workout has valid config values (name, weight, reps, sets)",
+          "Confirm personalBest was actually changed via updateWorkout",
+          "Verify sessionLogs has entries for the new workout"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "workout_creation",
+          "set_completion",
+          "configuration_update",
+          "history_verification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCustomWorkoutLifecycle()",
+          "successValidator": "assertCustomWorkoutCreatedAndUsed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing full custom workout lifecycle.",
+        "stages": [
+          {
+            "id": "pr022",
+            "label": "Created custom workout",
+            "successSignals": [
+              "apps:ironforge:add_workout"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Opened custom workout logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Completed 3+ sets",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Updated workout configuration",
+            "successSignals": [
+              "apps:ironforge:update_workout"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr026",
+            "label": "Verified sets in history",
+            "successSignals": [
+              "apps:ironforge:view_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "session.completedSets",
+              "operator": ">=",
+              "value": 1
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "sessionLogs.length",
+              "operator": ">=",
+              "value": 2
+            }
+          ],
+          "description": "At least 1 set completed and at least 2 session logs recorded"
+        }
+      },
+      {
+        "id": "ironforge__hard__003",
+        "appId": "ironforge",
+        "title": "Analyze Training Volume, Reset Today's Progress, and Rebuild from Scratch",
+        "difficulty": "hard",
+        "instruction": "Review the training statistics, add two sets to a workout tied for the greatest reset training volume, clear today's progress, and then record exactly one set for the first workout in the dashboard.",
+        "goal": "Verify a volume-targeted pre-reset action and a clean, identity-bound post-reset rebuild.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "At least 3 workouts with varying todaySets, weights, and reps values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "volume_analysis_and_reset",
+          "selectionRule": "accept maximum reset-volume ties, bind two pre-reset completions, then require a reset boundary and one first-workout completion",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The pre-reset workout is tied for maximum reset last-weight × target-reps × today-sets volume",
+          "Exactly two completion events for that workout occur before the reset",
+          "The reset occurs after the statistics review and those two sets",
+          "Exactly one completion for the first reset workout occurs after reset",
+          "Final session logs contain only that post-reset set",
+          "Final today-set counts are one for the first workout and zero for every other workout"
+        ],
+        "rewardSpec": {
+          "terminalReward": 145,
+          "progressRewards": [
+            {
+              "id": "pr011",
+              "eventName": "apps:ironforge:view_stats",
+              "reward": 15,
+              "once": true,
+              "label": "Reviewed workout statistics"
+            },
+            {
+              "id": "pr012a",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed pre-reset set 1"
+            },
+            {
+              "id": "pr012b",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed pre-reset set 2",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr013",
+              "eventName": "apps:ironforge:reset_today",
+              "reward": 20,
+              "once": true,
+              "label": "Reset today training progress"
+            },
+            {
+              "id": "pr013b",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Reopened the first workout after reset",
+              "eventMinCount": 2
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 35,
+              "once": true,
+              "label": "Completed the post-reset set",
+              "eventMinCount": 3
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_workout",
+              "penalty": -20,
+              "condition": "Selected workout does not have the highest training volume"
+            },
+            {
+              "name": "reset_not_verified",
+              "penalty": -20,
+              "condition": "Reset did not clear all todaySets to 0"
+            },
+            {
+              "name": "logs_not_cleared",
+              "penalty": -15,
+              "condition": "sessionLogs was not cleared after reset"
+            },
+            {
+              "name": "no_post_reset_set",
+              "penalty": -15,
+              "condition": "No set was completed after reset"
+            }
+          ],
+          "doneCondition": "The pre-reset workout is tied for maximum reset last-weight × target-reps × today-sets volume Exactly two completion events for that workout occur before the reset The reset occurs after the statistics review and those two sets Exactly one completion for the first reset workout occurs after reset Final session logs contain only that post-reset set Final today-set counts are one for the first workout and zero for every other workout",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the highest-volume workout calculation uses lastLoggedWeight * targetReps * todaySets",
+          "Confirm all workouts have todaySets = 0 after reset",
+          "Check sessionLogs was cleared (was non-empty, then empty, then has 1 entry)",
+          "Verify exactly 1 log entry exists after post-reset set"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "calculation",
+          "comparison",
+          "set_completion",
+          "progress_reset",
+          "log_verification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveVolumeAnalysisAndReset()",
+          "successValidator": "assertVolumeAnalysisAndResetWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing volume analysis, reset, and post-reset verification. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr011",
+            "label": "Reviewed reset training volume",
+            "successSignals": [
+              "apps:ironforge:view_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr012",
+            "label": "Added both target-volume sets",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 2,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013",
+            "label": "Cleared today's progress",
+            "successSignals": [
+              "apps:ironforge:reset_today"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr013b",
+            "label": "Reopened the first workout after reset",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 2,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "sessionLogs.length",
+              "operator": "==",
+              "value": 1,
+              "description": "Only the post-reset set remains in the session log."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "ironforge__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "ironforge__easy__004",
+        "appId": "ironforge",
+        "title": "Open Workout Project Details",
+        "difficulty": "easy",
+        "instruction": "Leave the logger open for the first workout listed on the training dashboard, with its target sets, suggested weight, and personal best visible.",
+        "goal": "Open the exact first reset workout in its detailed training context.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Training session is active with at least one workout loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "workout",
+          "selectionRule": "bind the open logger state and event to the first reset workout ID",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected workout is the first workout in the reset dashboard order",
+          "Its logger is open and the corresponding open event identifies the same workout"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr033",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 35,
+              "once": true,
+              "label": "Opened the first workout logger"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The first reset workout is the active logger and was explicitly opened in this rollout",
+          "failureCondition": "No logger event or a non-first workout is active",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify dashboardViewCount increased",
+          "Verify session.workoutId is non-empty after opening project detail"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "page_traversal"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstWorkoutProject()",
+          "successValidator": "assertDashboardAndProjectViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing dashboard to project detail navigation.",
+        "stages": [
+          {
+            "id": "pr033",
+            "label": "Opened the first workout logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "session.workoutId",
+              "description": "A workout logger is active."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "ironforge__easy__004",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "ironforge__easy__005",
+        "appId": "ironforge",
+        "title": "Complete One Set and View Stats",
+        "difficulty": "easy",
+        "instruction": "For the first workout listed on the dashboard, record exactly one new training set and leave the training statistics view open afterward.",
+        "goal": "Complete one identity-bound set and review the resulting statistics.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Training session is active with at least one workout loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "workout",
+          "selectionRule": "bind one exact set delta, log, and later statistics event to the first reset workout",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The first reset workout is explicitly opened",
+          "Exactly one new session log belongs to that workout",
+          "Only that workout gains one today set",
+          "The statistics view is opened after the set is recorded"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr035",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the first workout logger"
+            },
+            {
+              "id": "pr036",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 20,
+              "once": true,
+              "label": "Recorded its one new set"
+            },
+            {
+              "id": "pr037",
+              "eventName": "apps:ironforge:view_stats",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed statistics after the set"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Exactly one set is added to the first reset workout before statistics are viewed",
+          "failureCondition": "Wrong workout, wrong set/log delta, another workout changes, or statistics are not viewed afterward",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify session.completedSets increased",
+          "Verify statsViewCount increased"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "set_completion",
+          "page_traversal"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstWorkoutLogger()",
+          "successValidator": "assertSetCompletedAndStatsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing set completion followed by stats page navigation.",
+        "stages": [
+          {
+            "id": "pr035",
+            "label": "Opened the first workout logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr036",
+            "label": "Recorded its one new set",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr037",
+            "label": "Reviewed statistics after the set",
+            "successSignals": [
+              "apps:ironforge:view_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "statsViewCount",
+              "operator": ">",
+              "value": 0,
+              "description": "Training statistics have been viewed."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "ironforge__easy__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "ironforge__easy__006",
+        "appId": "ironforge",
+        "title": "Skip Rest Timer",
+        "difficulty": "easy",
+        "instruction": "For the first workout listed on the dashboard, record exactly one new set and end the resulting rest period early.",
+        "goal": "Complete one set and return the first workout to a ready state without waiting for the countdown.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Training session is active with at least one workout loaded"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "workout",
+          "selectionRule": "bind the open, set, rest-start, and rest-end sequence to the first reset workout",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The first reset workout is explicitly opened",
+          "Exactly one new session log belongs to that workout",
+          "The set starts a rest period and that same rest period is ended early",
+          "The final rest state is inactive with zero seconds remaining"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr038",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the first workout logger"
+            },
+            {
+              "id": "pr039",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 20,
+              "once": true,
+              "label": "Recorded its one new set"
+            },
+            {
+              "id": "pr040",
+              "eventName": "apps:ironforge:skip_rest",
+              "reward": 15,
+              "once": true,
+              "label": "Ended the resulting rest period"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "One set is added to the first reset workout and its resulting rest period is ended",
+          "failureCondition": "Wrong workout, wrong set count, no matching rest sequence, or rest remains active",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify session.completedSets > 0",
+          "Verify session.restActive is false after skip"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "set_completion",
+          "rest_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstWorkoutLogger()",
+          "successValidator": "assertSetCompletedAndRestSkipped()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing set completion and rest timer skip.",
+        "stages": [
+          {
+            "id": "pr038",
+            "label": "Opened the first workout logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr039",
+            "label": "Recorded its one new set",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr040",
+            "label": "Ended the resulting rest period",
+            "successSignals": [
+              "apps:ironforge:skip_rest"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_equals",
+              "field": "session.restActive",
+              "value": false,
+              "description": "The rest period is no longer active."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "ironforge__easy__006",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "ironforge__medium__005",
+        "appId": "ironforge",
+        "title": "Complete 2 Sets for Lowest PB Workout",
+        "difficulty": "medium",
+        "instruction": "Identify the workout with the lowest personal best weight. Open its logger and complete 2 sets, skipping the rest timer between sets.",
+        "goal": "Complete lowest-PB workout selection, multi-set completion, and rest management.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "At least 2 workouts loaded with varying personal best values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "workout",
+          "selectionRule": "select the workout with the minimum personalBest value, open its logger, complete 2 sets with rest skipped between sets",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected workout has the lowest personalBest among all workouts",
+          "session.workoutId is set to the selected workout's id",
+          "At least 2 sets were completed",
+          "The identify_lowest_pb_workout, open_logger, complete_set, and complete_2_sets events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr018",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 25,
+              "once": true,
+              "label": "Opened the target workout logger"
+            },
+            {
+              "id": "pr019a",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed set 1"
+            },
+            {
+              "id": "pr019b",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 25,
+              "once": true,
+              "label": "Completed set 2"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_workout",
+              "penalty": -20,
+              "condition": "Selected workout does not have the lowest personalBest"
+            }
+          ],
+          "doneCondition": "The selected workout has the lowest personalBest among all workouts session.workoutId is set to the selected workout's id At least 2 sets were completed The identify_lowest_pb_workout, open_logger, complete_set, and complete_2_sets events were emitted",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the selected workout truly has the lowest personalBest",
+          "Verify session.completedSets >= 2"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "set_completion",
+          "rest_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestPBWorkout()",
+          "successValidator": "assertLowestPBWorkoutTwoSetsComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing lowest-PB workout selection and 2-set completion. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr018",
+            "label": "Opened the target workout logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019a",
+            "label": "Completed set 1",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019b",
+            "label": "Completed set 2",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 2,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "session.completedSets",
+              "operator": ">=",
+              "value": 2,
+              "description": "At least 2 sets completed for the lowest-PB workout"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "ironforge__medium__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "ironforge__medium__006",
+        "appId": "ironforge",
+        "title": "Create Custom Workout and Complete a Set",
+        "difficulty": "medium",
+        "instruction": "Navigate to the add project page and create a new custom workout with a name, target sets, target reps, default weight, and personal best. After creation, open its logger and complete one training set.",
+        "goal": "Complete custom workout creation via the form and immediate set completion.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Custom workout creation is available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "custom_workout",
+          "selectionRule": "create a new workout with valid config via the add-project form, open its logger, complete one set",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new workout was added to the workouts array",
+          "The new workout has a non-empty name and valid config values",
+          "The logger was opened for the new workout",
+          "At least one set was completed for the new workout",
+          "The add_workout, open_logger, and complete_set events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr045",
+              "eventName": "apps:ironforge:add_workout",
+              "reward": 25,
+              "once": true,
+              "label": "Created custom workout"
+            },
+            {
+              "id": "pr046",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened custom workout logger"
+            },
+            {
+              "id": "pr047",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 25,
+              "once": true,
+              "label": "Completed a set for the new workout"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "workout_not_created",
+              "penalty": -20,
+              "condition": "New workout does not appear in workouts array"
+            }
+          ],
+          "doneCondition": "Custom workout created and one set completed",
+          "failureCondition": "Workout not created or set not completed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the new workout appears in the workouts array",
+          "Verify session.completedSets > 0 after completing a set"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "workout_creation",
+          "set_completion"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCustomWorkoutCreateAndSet()",
+          "successValidator": "assertCustomWorkoutCreatedAndSetCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing custom workout creation and set completion.",
+        "stages": [
+          {
+            "id": "pr045",
+            "label": "Created custom workout",
+            "successSignals": [
+              "apps:ironforge:add_workout"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr046",
+            "label": "Opened custom workout logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr047",
+            "label": "Completed a set for the new workout",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "workouts.length",
+              "operator": ">=",
+              "value": 4
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "session.completedSets",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Custom workout created (>=4 workouts) and at least 1 set completed"
+        }
+      },
+      {
+        "id": "ironforge__medium__007",
+        "appId": "ironforge",
+        "title": "Update Workout Config and View Stats",
+        "difficulty": "medium",
+        "instruction": "Open the edit page for any workout, change its default weight to a new value, save the config, then navigate to the stats page to view training statistics.",
+        "goal": "Verify the agent can update an existing workout configuration and view aggregated stats.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "At least 2 workouts loaded so an edit target exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "workout_edit",
+          "selectionRule": "pick the first workout, change its defaultWeight to a distinct valid value, save, then view stats",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "An existing workout's defaultWeight was updated",
+          "The update_workout event was emitted",
+          "The stats page was viewed (statsViewCount > 0)",
+          "The view_stats event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr048",
+              "eventName": "apps:ironforge:update_workout",
+              "reward": 25,
+              "once": true,
+              "label": "Updated workout configuration"
+            },
+            {
+              "id": "pr049",
+              "eventName": "apps:ironforge:view_stats",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed training stats"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Workout config updated and stats viewed",
+          "failureCondition": "Config not updated or stats not viewed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify statsViewCount increased",
+          "Verify update_workout event emitted"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyWorkoutForEdit()",
+          "successValidator": "assertWorkoutUpdatedAndStatsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 2
+        },
+        "notes": "Medium task testing workout config update and stats navigation.",
+        "stages": [
+          {
+            "id": "pr048",
+            "label": "Updated workout configuration",
+            "successSignals": [
+              "apps:ironforge:update_workout"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr049",
+            "label": "Viewed training stats",
+            "successSignals": [
+              "apps:ironforge:view_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "statsViewCount",
+          "operator": ">",
+          "value": 0,
+          "description": "Stats page was viewed after updating a workout config"
+        }
+      },
+      {
+        "id": "ironforge__medium__008",
+        "appId": "ironforge",
+        "title": "Reset Today's Progress via Profile",
+        "difficulty": "medium",
+        "instruction": "Open the logger for any workout and complete one set. Then navigate to the profile page, find the reset action, confirm it, and verify today's progress was cleared.",
+        "goal": "Verify the agent can complete a set and then reset today's progress via the profile page.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Workouts loaded with at least one set goal available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "reset_flow",
+          "selectionRule": "open the first workout logger, complete one set, then go to profile and trigger reset_today",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The complete_set event was emitted",
+          "The reset_today event was emitted",
+          "sessionLogs is empty after reset",
+          "completedSets is 0 after reset"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr050",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened logger"
+            },
+            {
+              "id": "pr051",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 25,
+              "once": true,
+              "label": "Completed a set"
+            },
+            {
+              "id": "pr052",
+              "eventName": "apps:ironforge:reset_today",
+              "reward": 30,
+              "once": true,
+              "label": "Reset today's progress"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Set completed then today's progress reset",
+          "failureCondition": "Reset not triggered or session logs not cleared",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify sessionLogs is empty and completedSets is 0 after reset"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "set_completion",
+          "configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveResetFlow()",
+          "successValidator": "assertResetClearedToday()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing set completion and profile-driven reset.",
+        "stages": [
+          {
+            "id": "pr050",
+            "label": "Opened logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051",
+            "label": "Completed a set",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr052",
+            "label": "Reset today's progress",
+            "successSignals": [
+              "apps:ironforge:reset_today"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "sessionLogs.length",
+                  "operator": "==",
+                  "value": 0
+                },
+                {
+                  "type": "field_comparison",
+                  "target": "store",
+                  "field": "session.completedSets",
+                  "operator": "==",
+                  "value": 0
+                }
+              ],
+              "description": "Today's progress reset: sessionLogs empty and completedSets 0"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:ironforge:reset_today"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "ironforge__hard__004",
+        "appId": "ironforge",
+        "title": "Multi-Page Tour",
+        "difficulty": "hard",
+        "instruction": "Take a full tour of the app: view the dashboard, open a workout logger and complete one set, then visit the stats page, the history page, and the profile page. Each page must be viewed.",
+        "goal": "Verify the agent can navigate across all main pages and complete a set during the tour.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Workouts loaded with at least one set goal available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "tour",
+          "selectionRule": "visit dashboard, open logger, complete a set, visit stats, visit history, visit profile",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "dashboardViewCount > 0",
+          "loggerViewCount > 0",
+          "statsViewCount > 0",
+          "historyViewCount > 0",
+          "session.completedSets > 0",
+          "All tour events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 90,
+          "progressRewards": [
+            {
+              "id": "pr053",
+              "eventName": "apps:ironforge:view_dashboard",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed dashboard"
+            },
+            {
+              "id": "pr054",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened logger"
+            },
+            {
+              "id": "pr055",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 20,
+              "once": true,
+              "label": "Completed a set"
+            },
+            {
+              "id": "pr056",
+              "eventName": "apps:ironforge:view_stats",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed stats"
+            },
+            {
+              "id": "pr057",
+              "eventName": "apps:ironforge:view_history",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed history"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "All pages visited and a set completed",
+          "failureCondition": "A page was not visited or no set completed",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify each view count > 0 and completedSets > 0"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "set_completion",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTourFlow()",
+          "successValidator": "assertTourCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing multi-page navigation with a set completion.",
+        "stages": [
+          {
+            "id": "pr053",
+            "label": "Viewed dashboard",
+            "successSignals": [
+              "apps:ironforge:view_dashboard"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr054",
+            "label": "Opened logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr055",
+            "label": "Completed a set",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr056",
+            "label": "Viewed stats",
+            "successSignals": [
+              "apps:ironforge:view_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr057",
+            "label": "Viewed history",
+            "successSignals": [
+              "apps:ironforge:view_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "dashboardViewCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "loggerViewCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "statsViewCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "historyViewCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "session.completedSets",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "All main pages visited (dashboard, logger, stats, history) and a set completed"
+        }
+      },
+      {
+        "id": "ironforge__hard__005",
+        "appId": "ironforge",
+        "title": "Create Workout, Complete 3 Progressive Sets, Update Config",
+        "difficulty": "hard",
+        "instruction": "Create a new custom workout (Project Name, Target Sets=3, Target Reps=5, Default Weight=40, Personal Best=60, Rest=60). Open its logger and complete 3 sets, adjusting the weight up between sets. Then open the edit page and update the default weight. Finally verify the 3 sets appear in sessionLogs.",
+        "goal": "Verify the agent can create a workout, complete multiple progressive sets, and update its config.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Workouts loaded so the new workout joins existing ones"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "progressive_workflow",
+          "selectionRule": "create a workout, complete 3 sets with weight increases, update config, verify 3 logs",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The add_workout event was emitted",
+          "The complete_set event was emitted 3 times",
+          "The update_workout event was emitted",
+          "session.completedSets >= 3",
+          "sessionLogs.length >= 3"
+        ],
+        "rewardSpec": {
+          "terminalReward": 110,
+          "progressRewards": [
+            {
+              "id": "pr021",
+              "eventName": "apps:ironforge:add_workout",
+              "reward": 15,
+              "once": true,
+              "label": "Created the custom workout"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened its logger"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:ironforge:adjust_weight",
+              "reward": 10,
+              "once": false,
+              "label": "Adjusted the set weight"
+            },
+            {
+              "id": "pr024a",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed set 1"
+            },
+            {
+              "id": "pr024b",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed set 2"
+            },
+            {
+              "id": "pr024c",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 10,
+              "once": true,
+              "label": "Completed set 3"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:ironforge:update_workout",
+              "reward": 20,
+              "once": true,
+              "label": "Updated the workout configuration"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "The add_workout event was emitted The complete_set event was emitted 3 times The update_workout event was emitted session.completedSets >= 3 sessionLogs.length >= 3",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify completedSets >= 3 and sessionLogs.length >= 3"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration",
+          "set_completion",
+          "log_verification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveProgressiveFlow()",
+          "successValidator": "assertProgressiveFlowDone()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 6
+        },
+        "notes": "Hard task testing workout creation, progressive sets, and config update. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "pr021",
+            "label": "Created the custom workout",
+            "successSignals": [
+              "apps:ironforge:add_workout"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Opened its logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Adjusted the set weight",
+            "successSignals": [
+              "apps:ironforge:adjust_weight"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024a",
+            "label": "Completed set 1",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024b",
+            "label": "Completed set 2",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 2,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024c",
+            "label": "Completed set 3",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 3,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Updated the workout configuration",
+            "successSignals": [
+              "apps:ironforge:update_workout"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "session.completedSets",
+              "operator": ">=",
+              "value": 3
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "sessionLogs.length",
+              "operator": ">=",
+              "value": 3
+            }
+          ],
+          "description": "At least 3 sets completed and 3 session logs recorded"
+        }
+      },
+      {
+        "id": "ironforge__hard__006",
+        "appId": "ironforge",
+        "title": "Complete, Restore, Reset, Complete Again",
+        "difficulty": "hard",
+        "instruction": "Open the logger for any workout and complete one set. Navigate to history, restore a previous action, then go to the profile page and reset today's progress. Finally return to the logger and complete one more set. Verify exactly one session log exists after the reset and a set was completed again.",
+        "goal": "Verify the agent can complete a set, restore a past action, reset today, and complete another set.",
+        "preconditions": {
+          "requires": [
+            "ironforge_initialized"
+          ],
+          "resetGuarantee": "Workouts loaded and at least one history entry available to restore"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "restore_reset_flow",
+          "selectionRule": "complete a set, view history, restore an action, reset today, complete another set",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The complete_set event was emitted",
+          "The view_history event was emitted",
+          "The restore_action event was emitted",
+          "The reset_today event was emitted",
+          "restoredCount >= 1",
+          "session.completedSets >= 1 after reset and re-completion",
+          "sessionLogs.length == 1 after re-completion"
+        ],
+        "rewardSpec": {
+          "terminalReward": 110,
+          "progressRewards": [
+            {
+              "id": "pr064",
+              "eventName": "apps:ironforge:open_logger",
+              "reward": 10,
+              "once": true,
+              "label": "Opened logger"
+            },
+            {
+              "id": "pr065",
+              "eventName": "apps:ironforge:complete_set",
+              "reward": 20,
+              "once": false,
+              "label": "Completed a set"
+            },
+            {
+              "id": "pr066",
+              "eventName": "apps:ironforge:view_history",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed history"
+            },
+            {
+              "id": "pr067",
+              "eventName": "apps:ironforge:restore_action",
+              "reward": 20,
+              "once": true,
+              "label": "Restored an action"
+            },
+            {
+              "id": "pr068",
+              "eventName": "apps:ironforge:reset_today",
+              "reward": 25,
+              "once": true,
+              "label": "Reset today's progress"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Set completed, restored, reset, and another set completed",
+          "failureCondition": "Restore or reset not performed, or no set after reset",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify restoredCount >= 1, completedSets >= 1, and sessionLogs.length == 1"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "navigation",
+          "set_completion",
+          "history_management",
+          "configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRestoreResetFlow()",
+          "successValidator": "assertRestoreResetFlowDone()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing set completion, history restore, reset, and re-completion.",
+        "stages": [
+          {
+            "id": "pr064",
+            "label": "Opened logger",
+            "successSignals": [
+              "apps:ironforge:open_logger"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr065",
+            "label": "Completed a set",
+            "successSignals": [
+              "apps:ironforge:complete_set"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr066",
+            "label": "Viewed history",
+            "successSignals": [
+              "apps:ironforge:view_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr067",
+            "label": "Restored an action",
+            "successSignals": [
+              "apps:ironforge:restore_action"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr068",
+            "label": "Reset today's progress",
+            "successSignals": [
+              "apps:ironforge:reset_today"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "session.completedSets",
+              "operator": ">=",
+              "value": 1
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "restoredCount",
+              "operator": ">=",
+              "value": 1
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "sessionLogs.length",
+              "operator": "==",
+              "value": 1
+            }
+          ],
+          "description": "After restore+reset+recomplete: completedSets>=1, restoredCount>=1, sessionLogs.length==1"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "ironforge-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:ironforge:view_dashboard",
+          "description": "Viewed training dashboard"
+        },
+        {
+          "name": "apps:ironforge:adjust_weight",
+          "description": "Adjusted training weight"
+        },
+        {
+          "name": "apps:ironforge:set_rest_duration",
+          "description": "Changed rest duration"
+        },
+        {
+          "name": "apps:ironforge:identify_highest_pb_workout",
+          "description": "Identified workout with highest PR"
+        },
+        {
+          "name": "apps:ironforge:open_logger",
+          "description": "Opened custom workout logger"
+        },
+        {
+          "name": "apps:ironforge:complete_set",
+          "description": "Completed set (created history)"
+        },
+        {
+          "name": "apps:ironforge:verify_log",
+          "description": "Verified set in session logs"
+        },
+        {
+          "name": "apps:ironforge:complete_3_sets",
+          "description": "Completed 3 sets"
+        },
+        {
+          "name": "apps:ironforge:skip_rest",
+          "description": "Skipped rest timers between sets"
+        },
+        {
+          "name": "apps:ironforge:verify_logs",
+          "description": "Verified all sets in logs"
+        },
+        {
+          "name": "apps:ironforge:view_history",
+          "description": "Viewed workout history"
+        },
+        {
+          "name": "apps:ironforge:restore_action",
+          "description": "Restored from history"
+        },
+        {
+          "name": "apps:ironforge:view_body_data",
+          "description": "Viewed body data"
+        },
+        {
+          "name": "apps:ironforge:view_stats",
+          "description": "Viewed training statistics"
+        },
+        {
+          "name": "apps:ironforge:identify_lowest_pb_workout",
+          "description": "Identified workout with lowest PR"
+        },
+        {
+          "name": "apps:ironforge:complete_5_progressive_sets",
+          "description": "Completed 5 sets with weight progression"
+        },
+        {
+          "name": "apps:ironforge:complete_3_standard_sets",
+          "description": "Completed 3 sets at default weight"
+        },
+        {
+          "name": "apps:ironforge:verify_all_logs",
+          "description": "Verified all 8 sets in logs"
+        },
+        {
+          "name": "apps:ironforge:add_workout",
+          "description": "Created custom workout"
+        },
+        {
+          "name": "apps:ironforge:complete_sets",
+          "description": "Completed 3+ sets"
+        },
+        {
+          "name": "apps:ironforge:update_workout",
+          "description": "Updated workout configuration"
+        },
+        {
+          "name": "apps:ironforge:verify_in_history",
+          "description": "Verified sets in history"
+        },
+        {
+          "name": "apps:ironforge:analyze_volume",
+          "description": "Analyzed training volume per workout"
+        },
+        {
+          "name": "apps:ironforge:complete_2_sets",
+          "description": "Completed 2 sets for highest-volume workout"
+        },
+        {
+          "name": "apps:ironforge:reset_today",
+          "description": "Reset today's training progress"
+        },
+        {
+          "name": "apps:ironforge:complete_post_reset_set",
+          "description": "Completed set after reset"
+        },
+        {
+          "name": "apps:ironforge:verify_reset_and_new_set",
+          "description": "Verified reset cleared progress and new set logged"
+        }
+      ]
+    }
+  }
+}

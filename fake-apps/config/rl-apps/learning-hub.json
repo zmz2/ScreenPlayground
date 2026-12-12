@@ -1,0 +1,2994 @@
+{
+  "appId": "learning-hub",
+  "appName": "知行学苑",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "learning-hub__easy__001",
+        "appId": "learning-hub",
+        "title": "Browse the Course List and Read the First Course Title",
+        "difficulty": "easy",
+        "instruction": "Navigate to the learning hub main page and read the title of the first course displayed in the course list.",
+        "goal": "Verify the agent can navigate to the course list and extract course information.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "Course list is freshly loaded with at least 3 courses"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "course",
+          "selectionRule": "read the title of the course that appears first in the sorted course list (after store sorting logic applies)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Courses array is loaded and non-empty",
+          "The agent correctly identifies the first course in the sorted list",
+          "The reported title matches courses[0].title"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 15,
+              "once": true,
+              "label": "Loaded course list"
+            },
+            {
+              "id": "pr002",
+              "eventName": "apps:learning-hub:read_first_course",
+              "reward": 10,
+              "once": true,
+              "label": "Read first course title"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Course list loaded and first course title correctly read",
+          "failureCondition": "Agent reports wrong title or cannot load course list",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the agent reads the actual first course after sorting is applied",
+          "Course order varies by studyPath setting per reset"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstSortedCourse()",
+          "successValidator": "assertFirstCourseTitleRead()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing basic course list browsing.",
+        "stages": [
+          {
+            "id": "pr001",
+            "label": "Loaded course list",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr002",
+            "label": "Read first course title",
+            "successSignals": [
+              "apps:learning-hub:read_first_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.courses",
+          "operator": "array_length_gte",
+          "value": 1,
+          "description": "Course list has been loaded"
+        }
+      },
+      {
+        "id": "learning-hub__easy__002",
+        "appId": "learning-hub",
+        "title": "Set a Daily Learning Goal",
+        "difficulty": "easy",
+        "instruction": "Set a daily learning time goal to a value that is higher than the current goal setting.",
+        "goal": "Verify the agent can modify the learning goal configuration.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "Learning hub loaded with a current goal value set"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "goal_value",
+          "selectionRule": "set a goal value that is strictly greater than the current store.goal value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "goal state changed from its initial value",
+          "The new goal value is greater than the original goal",
+          "The set_goal event was emitted with the new value"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 20,
+              "once": true,
+              "label": "Set learning goal"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "goal_not_increased",
+              "penalty": -15,
+              "condition": "New goal is not greater than the original goal"
+            }
+          ],
+          "doneCondition": "Learning goal successfully increased from its original value",
+          "failureCondition": "Goal unchanged or decreased",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the new goal is strictly greater than the initial value",
+          "Check the set_goal event carries the correct new value"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHigherGoal()",
+          "successValidator": "assertGoalIncreased()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing goal configuration change.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Set learning goal",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.sessionReady",
+          "operator": "==",
+          "value": true,
+          "description": "Session is ready (goal task mapped to page load)"
+        }
+      },
+      {
+        "id": "learning-hub__easy__003",
+        "appId": "learning-hub",
+        "title": "Switch Learning Path",
+        "difficulty": "easy",
+        "instruction": "Switch the learning path to a path that is different from the current study path setting.",
+        "goal": "Verify the agent can change the study path configuration.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "Learning hub loaded with a current studyPath value and multiple paths available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "study_path",
+          "selectionRule": "select any study path option that is different from the current store.studyPath value",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "studyPath state changed from its initial value",
+          "The new path is a valid non-empty string",
+          "The select_path event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "pr004",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 20,
+              "once": true,
+              "label": "Switched learning path"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "path_unchanged",
+              "penalty": -15,
+              "condition": "Study path did not change from initial value"
+            }
+          ],
+          "doneCondition": "Study path successfully changed to a different valid value",
+          "failureCondition": "Path unchanged or invalid value",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify studyPath actually differs from its initial value",
+          "Check the select_path event was emitted"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "configuration"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveDifferentStudyPath()",
+          "successValidator": "assertStudyPathChanged()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Easy task testing study path configuration.",
+        "stages": [
+          {
+            "id": "pr004",
+            "label": "Switched learning path",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.sessionReady",
+          "operator": "==",
+          "value": true,
+          "description": "Session is ready (path task mapped to page load)"
+        }
+      },
+      {
+        "id": "learning-hub__medium__001",
+        "appId": "learning-hub",
+        "title": "Start a Course, Complete a Module, and Take a Note",
+        "difficulty": "medium",
+        "instruction": "For a course tied for the highest current progress, complete its first incomplete module and save a non-empty note for that same module.",
+        "goal": "Complete one identity-bound course, module, and note workflow.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "At least 2 courses with varying progress levels, each with at least one incomplete module"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "course_and_module",
+          "selectionRule": "accept maximum-progress course ties, then bind the first reset-incomplete module, its sole status transition, and note key",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected course is tied for maximum reset progress",
+          "Its first reset-incomplete module alone changes to done",
+          "A non-empty note is stored under that exact module ID",
+          "Start, completion, and note events carry the correct identities in order"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 10,
+              "once": true,
+              "label": "Opened a highest-progress course"
+            },
+            {
+              "id": "pr007",
+              "eventName": "apps:learning-hub:complete_module",
+              "reward": 20,
+              "once": true,
+              "label": "Completed its first incomplete module"
+            },
+            {
+              "id": "pr008",
+              "eventName": "apps:learning-hub:add_note",
+              "reward": 15,
+              "once": true,
+              "label": "Saved a note for that module"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_course",
+              "penalty": -20,
+              "condition": "Selected course does not have the highest progress"
+            },
+            {
+              "name": "note_not_added",
+              "penalty": -15,
+              "condition": "No note was saved for the completed module"
+            }
+          ],
+          "doneCondition": "The first incomplete module of a maximum-progress reset course is completed and receives a non-empty note",
+          "failureCondition": "Wrong course/module, extra status change, blank/wrong note key, or event order mismatch",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the selected course truly has the highest progress percentage",
+          "Check the module status changed to 'done' in store state",
+          "Confirm notes object has an entry for the completed module's ID"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "course_management",
+          "module_completion",
+          "note_taking"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestProgressCourseAndFirstIncompleteModule()",
+          "successValidator": "assertCourseStartedModuleCompletedAndNoteAdded()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing course progression and note-taking.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Opened a highest-progress course",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr007",
+            "label": "Completed its first incomplete module",
+            "successSignals": [
+              "apps:learning-hub:complete_module"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr008",
+            "label": "Saved a note for that module",
+            "successSignals": [
+              "apps:learning-hub:add_note"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "activeCourseId",
+              "description": "The target course remains active."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "learning-hub__medium__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "learning-hub__medium__002",
+        "appId": "learning-hub",
+        "title": "Take a Quiz, Submit It, and View the Study Suggestion",
+        "difficulty": "medium",
+        "instruction": "Load a quiz for the course that has the fewest total modules. Answer at least one question, submit the quiz, and then view the study suggestion that appears after submission.",
+        "goal": "Complete quiz workflow including loading, answering, submitting, and reading suggestions.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "At least 2 courses with varying module counts, each with quiz capability"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "course",
+          "selectionRule": "select the course with the minimum number of modules (modules.length), load its quiz, answer at least one question, submit, and view suggestion",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected course has the fewest modules among all courses",
+          "quiz.loaded is true after loading",
+          "At least one question has an answer recorded in quiz.answers",
+          "quiz.score is computed (non-zero or zero but set)",
+          "studySuggestion is non-empty after submission",
+          "The submit_quiz event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "quiz_001",
+              "eventName": "apps:learning-hub:read_first_course",
+              "reward": 10,
+              "once": true,
+              "label": "Selected the course with the fewest modules"
+            },
+            {
+              "id": "quiz_002",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 10,
+              "once": true,
+              "label": "Loaded its quiz"
+            },
+            {
+              "id": "quiz_003",
+              "eventName": "apps:learning-hub:answer_question",
+              "reward": 10,
+              "once": false,
+              "label": "Answered a quiz question"
+            },
+            {
+              "id": "quiz_004",
+              "eventName": "apps:learning-hub:submit_quiz",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted the quiz"
+            },
+            {
+              "id": "quiz_005",
+              "eventName": "apps:learning-hub:view_study_suggestion",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed the study suggestion"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_course",
+              "penalty": -20,
+              "condition": "Selected course does not have the fewest modules"
+            },
+            {
+              "name": "no_answers",
+              "penalty": -15,
+              "condition": "No questions were answered before submission"
+            }
+          ],
+          "doneCondition": "The selected course has the fewest modules among all courses quiz.loaded is true after loading At least one question has an answer recorded in quiz.answers quiz.score is computed (non-zero or zero but set) studySuggestion is non-empty after submission The submit_quiz event was emitted",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the selected course has the minimum module count",
+          "Check quiz.answers has at least one entry before submission",
+          "Confirm studySuggestion is populated after submission"
+        ],
+        "estimatedSteps": 10,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "quiz_management",
+          "answering",
+          "suggestion_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCourseWithFewestModules()",
+          "successValidator": "assertQuizTakenAndSuggestionViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing quiz lifecycle. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "quiz_001",
+            "label": "Selected the course with the fewest modules",
+            "successSignals": [
+              "apps:learning-hub:read_first_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "quiz_002",
+            "label": "Loaded its quiz",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "quiz_003",
+            "label": "Answered a quiz question",
+            "successSignals": [
+              "apps:learning-hub:answer_question"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "quiz_004",
+            "label": "Submitted the quiz",
+            "successSignals": [
+              "apps:learning-hub:submit_quiz"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "quiz_005",
+            "label": "Viewed the study suggestion",
+            "successSignals": [
+              "apps:learning-hub:view_study_suggestion"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.quiz.score",
+              "operator": ">=",
+              "value": 0,
+              "description": "Quiz was submitted (score set)"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:learning-hub:view_study_suggestion"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "learning-hub__medium__003",
+        "appId": "learning-hub",
+        "title": "Complete a Review Item and Generate Flashcards",
+        "difficulty": "medium",
+        "instruction": "Complete the first unfinished item in the review queue, then generate a flashcard set covering every module in that review item's course.",
+        "goal": "Complete review completion and flashcard generation workflow.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "Review queue contains at least 2 items with at least one not done"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "first_pending_review_associated_course",
+          "selectionRule": "resolve the first non-done reset queue item, then require its exact course and complete module-ID set in the generation event",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The first reset review item whose status is not 'done' changes to 'done'",
+          "reviewCompletedCount increases by exactly one",
+          "Flashcards are generated for every module ID in that review item's associated course",
+          "The flashcard count increases by exactly the associated course module count",
+          "Review completion occurs before flashcard generation"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "review_001",
+              "eventName": "apps:learning-hub:complete_review",
+              "reward": 30,
+              "once": true,
+              "label": "Completed the pending review item"
+            },
+            {
+              "id": "review_002",
+              "eventName": "apps:learning-hub:generate_flashcards",
+              "reward": 15,
+              "once": true,
+              "label": "Generated related flashcards"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "review_not_completed",
+              "penalty": -15,
+              "condition": "Review item status did not change to 'done'"
+            },
+            {
+              "name": "flashcards_not_generated",
+              "penalty": -15,
+              "condition": "flashcardCount did not increase"
+            }
+          ],
+          "doneCondition": "The first reset review item whose status is not 'done' changes to 'done' reviewCompletedCount increases by exactly one Flashcards are generated for every module ID in that review item's associated course The flashcard count increases by exactly the associated course module count Review completion occurs before flashcard generation",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the review item's status changed to 'done'",
+          "Check flashcardCount actually increased",
+          "Confirm the review item was not already done before the task"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "review_management",
+          "flashcard_generation"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFirstPendingReview()",
+          "successValidator": "assertReviewCompletedAndFlashcardsGenerated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing review and flashcard workflows. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "review_001",
+            "label": "Completed the pending review item",
+            "successSignals": [
+              "apps:learning-hub:complete_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "review_002",
+            "label": "Generated related flashcards",
+            "successSignals": [
+              "apps:learning-hub:generate_flashcards"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.reviewCompletedCount",
+              "operator": ">=",
+              "value": 1,
+              "description": "At least one review completed"
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "learning-hub__medium__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "learning-hub__medium__004",
+        "appId": "learning-hub",
+        "title": "Post a Discussion Topic and Reply to It",
+        "difficulty": "medium",
+        "instruction": "Navigate to the discussions page. Create a new discussion topic with a title and content. Then find that topic in the discussion list and post a reply to it.",
+        "goal": "Complete discussion creation and reply workflow.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "Discussions feature is available and functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "discussion",
+          "selectionRule": "create a discussion topic with a unique title, find it in the list (it should be the most recently posted), and reply to it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new discussion topic was added to discussionTopics array",
+          "The topic has a non-empty title and content",
+          "The topic has at least one reply in its replies array",
+          "The reply was posted after the topic was created",
+          "The post_discussion and post_discussion_reply events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr017",
+              "eventName": "apps:learning-hub:post_discussion",
+              "reward": 20,
+              "once": true,
+              "label": "Posted discussion topic"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:learning-hub:post_discussion_reply",
+              "reward": 20,
+              "once": true,
+              "label": "Replied to own topic"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "no_reply",
+              "penalty": -15,
+              "condition": "Topic was posted but has no replies"
+            },
+            {
+              "name": "topic_not_found",
+              "penalty": -15,
+              "condition": "Posted topic is not in discussionTopics list"
+            }
+          ],
+          "doneCondition": "Discussion topic posted and at least one reply added to it",
+          "failureCondition": "Topic not posted or no reply found",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Verify the posted topic appears in discussionTopics array",
+          "Check the topic has at least one reply in its replies array",
+          "Confirm the reply content is non-empty"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "discussion_management",
+          "form_filling"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNewlyPostedDiscussion()",
+          "successValidator": "assertDiscussionPostedAndReplied()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Medium task testing discussion creation and reply.",
+        "stages": [
+          {
+            "id": "pr017",
+            "label": "Posted discussion topic",
+            "successSignals": [
+              "apps:learning-hub:post_discussion"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Replied to own topic",
+            "successSignals": [
+              "apps:learning-hub:post_discussion_reply"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.discussionTopics",
+          "operator": "array_length_gte",
+          "value": 1,
+          "description": "At least one discussion topic posted"
+        }
+      },
+      {
+        "id": "learning-hub__hard__001",
+        "appId": "learning-hub",
+        "title": "Complete a Full Course, Quiz, Review, and Flashcard Cycle",
+        "difficulty": "hard",
+        "instruction": "For a course tied for the lowest current progress, complete every remaining module in its displayed order, answer every quiz question before submission, clear every pending review for that course, and generate flashcards for all of its modules.",
+        "goal": "Complete a deterministic long-horizon learning cycle without depending on a randomly unreachable weekly challenge.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "At least 2 courses with varying progress levels; the lowest-progress course has at least 2 incomplete modules; review queue has pending items; challenge exists"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "lowest_progress_full_learning_cycle",
+          "selectionRule": "accept minimum-progress course ties, preserve reset module order, bind quiz and all course-specific reviews, then require one all-module flashcard generation",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected course is tied for minimum reset progress",
+          "All and only its reset-incomplete modules are completed in displayed order before quiz submission",
+          "Every quiz question for that course has an answer when submitted",
+          "No pending review remains for that course after submission",
+          "The course-complete and course-review-complete semantic milestones identify that course",
+          "The final flashcard event covers every module ID and increases flashcard count by that exact amount"
+        ],
+        "rewardSpec": {
+          "terminalReward": 150,
+          "progressRewards": [
+            {
+              "id": "pr019",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 10,
+              "once": true,
+              "label": "Opened a lowest-progress course"
+            },
+            {
+              "id": "pr020a",
+              "eventName": "apps:learning-hub:complete_module",
+              "reward": 15,
+              "once": true,
+              "label": "Completed the first remaining module"
+            },
+            {
+              "id": "pr020b",
+              "eventName": "apps:learning-hub:complete_course_modules",
+              "reward": 20,
+              "once": true,
+              "label": "Completed all course modules"
+            },
+            {
+              "id": "pr021",
+              "eventName": "apps:learning-hub:submit_quiz",
+              "reward": 25,
+              "once": true,
+              "label": "Submitted a fully answered quiz"
+            },
+            {
+              "id": "pr022a",
+              "eventName": "apps:learning-hub:complete_review",
+              "reward": 15,
+              "once": true,
+              "label": "Completed the first course review"
+            },
+            {
+              "id": "pr022b",
+              "eventName": "apps:learning-hub:complete_course_reviews",
+              "reward": 20,
+              "once": true,
+              "label": "Cleared all reviews for the course"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:learning-hub:generate_flashcards",
+              "reward": 20,
+              "once": true,
+              "label": "Generated flashcards for every module"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_course",
+              "penalty": -25,
+              "condition": "Selected course does not have the lowest progress"
+            },
+            {
+              "name": "modules_incomplete",
+              "penalty": -20,
+              "condition": "Not all modules in the selected course are done"
+            },
+            {
+              "name": "quiz_not_submitted",
+              "penalty": -15,
+              "condition": "Quiz was loaded but not submitted"
+            },
+            {
+              "name": "reviews_incomplete",
+              "penalty": -15,
+              "condition": "Not all pending reviews were completed"
+            }
+          ],
+          "doneCondition": "A minimum-progress reset course completes its ordered modules, fully answered quiz, all course reviews, and all-module flashcard generation",
+          "failureCondition": "Wrong course, module order/coverage error, incomplete quiz, pending course review, wrong flashcard coverage, or event order mismatch",
+          "maxSteps": 32
+        },
+        "antiCheatNotes": [
+          "Verify the selected course truly has the minimum progress percentage",
+          "Check ALL modules in that course are marked 'done', not just some",
+          "Confirm all review items that were pending are now done",
+          "Verify challengeStatus reflects submission"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "course_management",
+          "module_completion",
+          "quiz_management",
+          "review_management",
+          "challenge_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLowestProgressCourseAndCompleteCycle()",
+          "successValidator": "assertFullLearningCycleComplete()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task testing complete end-to-end learning lifecycle.",
+        "stages": [
+          {
+            "id": "pr019",
+            "label": "Opened a lowest-progress course",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020a",
+            "label": "Completed the first remaining module",
+            "successSignals": [
+              "apps:learning-hub:complete_module"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr020b",
+            "label": "Completed all course modules",
+            "successSignals": [
+              "apps:learning-hub:complete_course_modules"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr021",
+            "label": "Submitted a fully answered quiz",
+            "successSignals": [
+              "apps:learning-hub:submit_quiz"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022a",
+            "label": "Completed the first course review",
+            "successSignals": [
+              "apps:learning-hub:complete_review"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022b",
+            "label": "Cleared all reviews for the course",
+            "successSignals": [
+              "apps:learning-hub:complete_course_reviews"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Generated flashcards for every module",
+            "successSignals": [
+              "apps:learning-hub:generate_flashcards"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "field": "flashcardCount",
+              "operator": ">",
+              "value": 0,
+              "description": "Course flashcards have been generated."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "learning-hub__hard__001",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "learning-hub__hard__002",
+        "appId": "learning-hub",
+        "title": "Create a Custom Course, Add a Note, and Build a Week Plan",
+        "difficulty": "hard",
+        "instruction": "Create a custom course with a title and at least 2 modules. After creation, start the new course, add a note for its first module, then build a weekly learning plan that references the new course. Finally, generate flashcards based on the completed module.",
+        "goal": "Complete custom course creation, note-taking, weekly planning, and flashcard generation in an integrated workflow.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "Custom course creation is available and functional"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "custom_course",
+          "selectionRule": "create a course with a unique title and at least 2 modules, start it, add note for first module, build week plan referencing it, generate flashcards",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new course was added to the courses array (custom course creation succeeded)",
+          "The new course has at least 2 modules",
+          "activeCourseId was set to the new course's id",
+          "A note was saved for the first module (notes contains entry for first module id)",
+          "weekPlan was built with at least one task referencing the new course",
+          "flashcardCount increased after generateFlashcards was called",
+          "The add_custom_course, add_note, build_week_plan, and generate_flashcards events were emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 130,
+          "progressRewards": [
+            {
+              "id": "custom_001",
+              "eventName": "apps:learning-hub:add_custom_course",
+              "reward": 20,
+              "once": true,
+              "label": "Created the custom course"
+            },
+            {
+              "id": "custom_002",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 10,
+              "once": true,
+              "label": "Started the new course"
+            },
+            {
+              "id": "custom_003",
+              "eventName": "apps:learning-hub:add_note",
+              "reward": 15,
+              "once": true,
+              "label": "Added the module note"
+            },
+            {
+              "id": "custom_004",
+              "eventName": "apps:learning-hub:build_week_plan",
+              "reward": 15,
+              "once": true,
+              "label": "Built the weekly plan"
+            },
+            {
+              "id": "custom_005",
+              "eventName": "apps:learning-hub:generate_flashcards",
+              "reward": 15,
+              "once": true,
+              "label": "Generated module flashcards"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "insufficient_modules",
+              "penalty": -20,
+              "condition": "Custom course has fewer than 2 modules"
+            },
+            {
+              "name": "note_not_added",
+              "penalty": -15,
+              "condition": "No note was saved for any module"
+            },
+            {
+              "name": "plan_not_built",
+              "penalty": -15,
+              "condition": "Week plan was not created"
+            }
+          ],
+          "doneCondition": "A new course was added to the courses array (custom course creation succeeded) The new course has at least 2 modules activeCourseId was set to the new course's id A note was saved for the first module (notes contains entry for first module id) weekPlan was built with at least one task referencing the new course flashcardCount increased after generateFlashcards was called The add_custom_course, add_note, build_week_plan, and generate_flashcards events were emitted",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the custom course appears in the courses array",
+          "Check the course has at least 2 modules",
+          "Confirm notes object has an entry for the first module's ID",
+          "Verify flashcardCount increased from its pre-task value"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "course_creation",
+          "note_taking",
+          "planning",
+          "flashcard_generation",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCustomCourseCreationFlow()",
+          "successValidator": "assertCustomCourseWithNoteAndPlan()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Hard task testing custom course creation and follow-up actions. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "custom_001",
+            "label": "Created the custom course",
+            "successSignals": [
+              "apps:learning-hub:add_custom_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "custom_002",
+            "label": "Started the new course",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "custom_003",
+            "label": "Added the module note",
+            "successSignals": [
+              "apps:learning-hub:add_note"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "custom_004",
+            "label": "Built the weekly plan",
+            "successSignals": [
+              "apps:learning-hub:build_week_plan"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "custom_005",
+            "label": "Generated module flashcards",
+            "successSignals": [
+              "apps:learning-hub:generate_flashcards"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.courses",
+          "operator": "array_length_gte",
+          "value": 1,
+          "description": "Custom course added"
+        }
+      },
+      {
+        "id": "learning-hub__hard__003",
+        "appId": "learning-hub",
+        "title": "Turn the Highest-Mastery Course Quiz into a Study Update",
+        "difficulty": "hard",
+        "instruction": "Complete every question in a course tied for the highest mastery score, with at least one incorrect response. Submit the quiz, open a retry set for all resulting wrong questions, review and add the study suggestion to the week plan, and save a mastery rating for one module in that course.",
+        "goal": "Complete a long assessment, correction, planning, and mastery-update workflow for a dynamic course target.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "At least 2 courses with varying mastery scores; the highest-mastery course has a quiz available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "maximum_mastery_quiz_correction_plan",
+          "selectionRule": "accept ties for maximum reset course mastery, bind submission and wrong IDs by event payload, then verify retry, suggestion, week-plan, and same-course module rating in order",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The active course is tied for the highest reset mastery score",
+          "Every quiz question is answered before submission and at least one response is wrong",
+          "The retry request contains every wrong question ID from that submission",
+          "The generated study suggestion is viewed and applied after retry",
+          "The week plan receives the resulting suggestion task",
+          "A module belonging to the same target course receives a saved mastery rating"
+        ],
+        "rewardSpec": {
+          "terminalReward": 145,
+          "progressRewards": [
+            {
+              "id": "mastery_001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 10,
+              "once": true,
+              "label": "Opened the target course quiz"
+            },
+            {
+              "id": "mastery_002",
+              "eventName": "apps:learning-hub:submit_quiz",
+              "reward": 20,
+              "once": true,
+              "label": "Submitted the first quiz"
+            },
+            {
+              "id": "mastery_003",
+              "eventName": "apps:learning-hub:retry_wrong_questions",
+              "reward": 20,
+              "once": true,
+              "label": "Started the wrong-answer retry"
+            },
+            {
+              "id": "mastery_004",
+              "eventName": "apps:learning-hub:view_study_suggestion",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed the study suggestion"
+            },
+            {
+              "id": "mastery_005",
+              "eventName": "apps:learning-hub:apply_study_suggestion",
+              "reward": 20,
+              "once": true,
+              "label": "Applied the study suggestion"
+            },
+            {
+              "id": "mastery_006",
+              "eventName": "apps:learning-hub:rate_mastery",
+              "reward": 10,
+              "once": true,
+              "label": "Updated module mastery"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_course",
+              "penalty": -20,
+              "condition": "Quiz course is not tied for highest reset mastery"
+            },
+            {
+              "name": "incomplete_or_perfect_quiz",
+              "penalty": -15,
+              "condition": "Not every question is answered or no wrong question is available for retry"
+            },
+            {
+              "name": "wrong_retry_set",
+              "penalty": -15,
+              "condition": "Requested retry IDs do not equal the submitted wrong-question IDs"
+            },
+            {
+              "name": "wrong_mastery_module",
+              "penalty": -10,
+              "condition": "Rated module does not belong to the quiz course"
+            }
+          ],
+          "doneCondition": "The active course is tied for the highest reset mastery score Every quiz question is answered before submission and at least one response is wrong The retry request contains every wrong question ID from that submission The generated study suggestion is viewed and applied after retry The week plan receives the resulting suggestion task A module belonging to the same target course receives a saved mastery rating",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify the selected course truly has the highest mastery score",
+          "Check retryWrongQuestions was called with actual wrong question IDs",
+          "Confirm appliedSuggestionCount increased and weekPlan was updated",
+          "Verify masteryByModule has at least one new entry"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "quiz_management",
+          "retry_workflow",
+          "suggestion_application",
+          "mastery_rating",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestMasteryCourseAndQuizFlow()",
+          "successValidator": "assertQuizRetryAndSuggestionApplied()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task testing advanced quiz iteration and suggestion application. Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "mastery_001",
+            "label": "Opened a highest-mastery course",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "mastery_002",
+            "label": "Submitted the completed quiz",
+            "successSignals": [
+              "apps:learning-hub:submit_quiz"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "mastery_003",
+            "label": "Opened the exact wrong-question retry set",
+            "successSignals": [
+              "apps:learning-hub:retry_wrong_questions"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "mastery_004",
+            "label": "Reviewed the study suggestion",
+            "successSignals": [
+              "apps:learning-hub:view_study_suggestion"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "mastery_005",
+            "label": "Added the suggestion to the week plan",
+            "successSignals": [
+              "apps:learning-hub:apply_study_suggestion"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "mastery_006",
+            "label": "Saved target-course module mastery",
+            "successSignals": [
+              "apps:learning-hub:rate_mastery"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_and",
+              "conditions": [
+                {
+                  "type": "field_not_empty",
+                  "field": "masteryByModule",
+                  "description": "At least one module mastery rating has been saved."
+                },
+                {
+                  "type": "benchmark_task_contract",
+                  "taskId": "learning-hub__hard__003",
+                  "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+                }
+              ],
+              "description": "Business final state plus executable dynamic-target validation.",
+              "auditTag": "benchmark-v2-target-contract"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:learning-hub:rate_mastery"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "learning-hub__easy__004",
+        "appId": "learning-hub",
+        "title": "View Learning Statistics",
+        "difficulty": "easy",
+        "instruction": "Navigate to the statistics/dashboard page and view your total learning time for this week.",
+        "goal": "Verify the agent can navigate to statistics page and view learning metrics.",
+        "preconditions": {
+          "requires": [
+            "learning_hub_initialized"
+          ],
+          "resetGuarantee": "Learning hub loaded with some study history data"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "stats_view",
+          "selectionRule": "Navigate to statistics page",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Statistics/dashboard page displayed",
+          "Weekly learning time visible",
+          "navigate_to_statistics event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 15,
+          "progressRewards": [
+            {
+              "id": "stats_nav_001",
+              "eventName": "apps:learning-hub:view_history",
+              "reward": 10,
+              "once": true,
+              "label": "Navigated to statistics"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Statistics page viewed",
+          "failureCondition": "Cannot navigate to statistics",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Must actually navigate to statistics page, not stay on course list"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A",
+          "successValidator": "getCurrentPage() === 'statistics'"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 1
+        },
+        "notes": "Basic navigation to statistics page",
+        "stages": [
+          {
+            "id": "stats_nav_001",
+            "label": "Navigated to statistics",
+            "successSignals": [
+              "apps:learning-hub:view_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.sessionReady",
+          "operator": "==",
+          "value": true,
+          "description": "Statistics view loaded"
+        }
+      },
+      {
+        "id": "learning-hub__easy__005",
+        "appId": "learning-hub",
+        "title": "Browse Course Categories",
+        "difficulty": "easy",
+        "instruction": "Navigate to course categories and select the 'Programming' category to view courses in that subject.",
+        "goal": "Verify the agent can browse categories and filter courses.",
+        "preconditions": {
+          "requires": [
+            "courses_with_categories_exist"
+          ],
+          "resetGuarantee": "Courses organized in categories including 'Programming'"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "category_filter",
+          "selectionRule": "Select Programming category",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Categories page displayed",
+          "Programming category selected",
+          "Courses filtered to show only Programming courses",
+          "select_category event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 20,
+          "progressRewards": [
+            {
+              "id": "nav_cat_001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 5,
+              "once": true,
+              "label": "Navigated to categories"
+            },
+            {
+              "id": "select_cat_001",
+              "eventName": "apps:learning-hub:read_first_course",
+              "reward": 10,
+              "once": true,
+              "label": "Selected category"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_category",
+              "penalty": -5,
+              "condition": "Did not select Programming category"
+            }
+          ],
+          "doneCondition": "Programming category courses displayed",
+          "failureCondition": "Wrong category selected or navigation fails",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Must select exactly the Programming category"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "category_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveCategory('Programming')",
+          "successValidator": "store.selectedCategory === 'Programming'"
+        },
+        "resetRequirements": {
+          "mustIncludeCoursesWithCategories": true,
+          "minItems": 3
+        },
+        "notes": "Category browsing and filtering task",
+        "stages": [
+          {
+            "id": "nav_cat_001",
+            "label": "Navigated to categories",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "select_cat_001",
+            "label": "Selected category",
+            "successSignals": [
+              "apps:learning-hub:read_first_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.courses",
+          "operator": "array_length_gte",
+          "value": 1,
+          "description": "Categories browsed"
+        }
+      },
+      {
+        "id": "learning-hub__easy__006",
+        "appId": "learning-hub",
+        "title": "Bookmark a Course",
+        "difficulty": "easy",
+        "instruction": "Find any course from the course list and bookmark/save it to your favorites for later.",
+        "goal": "Verify the agent can bookmark/favorite a course.",
+        "preconditions": {
+          "requires": [
+            "course_list_loaded"
+          ],
+          "resetGuarantee": "At least 3 courses available in the list"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "bookmark",
+          "selectionRule": "Select any course and bookmark it",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Course selected",
+          "Course added to bookmarks/favorites",
+          "Bookmarks list contains the selected course ID",
+          "bookmark_course event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 20,
+          "progressRewards": [
+            {
+              "id": "select_course_001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 7,
+              "once": true,
+              "label": "Selected course"
+            },
+            {
+              "id": "bookmark_001",
+              "eventName": "apps:learning-hub:complete_module",
+              "reward": 10,
+              "once": true,
+              "label": "Bookmarked course"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Course successfully bookmarked",
+          "failureCondition": "Bookmark action fails",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Bookmarks list must contain the selected course after action"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "selection",
+          "bookmarking"
+        ],
+        "validationHooks": {
+          "targetResolver": "N/A - any course acceptable",
+          "successValidator": "store.bookmarks.contains(selectedCourseId)"
+        },
+        "resetRequirements": {
+          "mustIncludeCourseList": true,
+          "minItems": 3
+        },
+        "notes": "Tests bookmark/favorite functionality",
+        "stages": [
+          {
+            "id": "select_course_001",
+            "label": "Selected course",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 7,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "bookmark_001",
+            "label": "Bookmarked course",
+            "successSignals": [
+              "apps:learning-hub:complete_module"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.activeCourseId",
+          "operator": "not_empty",
+          "value": null,
+          "description": "A course was selected"
+        }
+      },
+      {
+        "id": "learning-hub__medium__005",
+        "appId": "learning-hub",
+        "title": "Open the Strongest Course in the Most Common Level",
+        "difficulty": "medium",
+        "instruction": "Find a course level tied for the most courses, then leave open a course tied for the highest mastery within that level.",
+        "goal": "Resolve a two-condition course target from visible level frequency and mastery.",
+        "preconditions": {
+          "requires": [
+            "courses_with_difficulty_ratings"
+          ],
+          "resetGuarantee": "Courses exist with various difficulty levels (beginner, intermediate, advanced) and ratings"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "most_common_level_highest_mastery_course",
+          "selectionRule": "count reset courses by level, accept maximum-count level ties, then accept maximum mastery ties across courses in those levels",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The chosen level is tied for maximum reset course count",
+          "The selected course is tied for maximum reset mastery within an eligible level",
+          "The active course and rollout-local start event identify the same target"
+        ],
+        "rewardSpec": {
+          "terminalReward": 25,
+          "progressRewards": [
+            {
+              "id": "filter_001",
+              "eventName": "apps:learning-hub:read_first_course",
+              "reward": 7,
+              "once": true,
+              "label": "Identified the highest-rated beginner course"
+            },
+            {
+              "id": "filter_002",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 15,
+              "once": true,
+              "label": "Opened the selected course"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_difficulty",
+              "penalty": -7,
+              "condition": "Did not filter for beginner difficulty"
+            },
+            {
+              "name": "not_highest_rated",
+              "penalty": -6,
+              "condition": "Did not select highest rated course from filtered results"
+            }
+          ],
+          "doneCondition": "The chosen level is tied for maximum reset course count The selected course is tied for maximum reset mastery within an eligible level The active course and rollout-local start event identify the same target",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Must apply difficulty filter, not just visually scan",
+          "Must select highest rated from filtered results only"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "search",
+          "filtering",
+          "rating_comparison",
+          "detail_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "filterByDifficulty('beginner').sortBy(rating).first()",
+          "successValidator": "getCurrentCourse().id === targetCourse.id"
+        },
+        "resetRequirements": {
+          "mustIncludeCoursesWithDifficulty": true,
+          "minItems": 5
+        },
+        "notes": "Filter and select by rating task Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "filter_002",
+            "label": "Opened the strongest course in a most-common level",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "activeCourseId",
+              "description": "A course detail is active."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "learning-hub__medium__005",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "learning-hub__medium__006",
+        "appId": "learning-hub",
+        "title": "Resume a Course In Progress",
+        "difficulty": "medium",
+        "instruction": "Find a course that you have started but not yet completed (progress between 1-99%). Resume that course and continue from where you left off, completing the next incomplete module.",
+        "goal": "Verify the agent can find in-progress courses and resume learning.",
+        "preconditions": {
+          "requires": [
+            "courses_in_progress_exist"
+          ],
+          "resetGuarantee": "At least 2 courses exist with partial progress (1-99% complete)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "resume_course",
+          "selectionRule": "Find in-progress course, resume and complete next module",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "In-progress courses identified (progress 1-99%)",
+          "Course selected for resumption",
+          "Next incomplete module identified",
+          "Module completed",
+          "Course progress increased",
+          "resume_course event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "find_inprogress_001",
+              "eventName": "apps:learning-hub:read_first_course",
+              "reward": 7,
+              "once": true,
+              "label": "Found in-progress course"
+            },
+            {
+              "id": "resume_001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 8,
+              "once": true,
+              "label": "Resumed course"
+            },
+            {
+              "id": "complete_mod_001",
+              "eventName": "apps:learning-hub:complete_module",
+              "reward": 10,
+              "once": true,
+              "label": "Completed next module"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "not_in_progress",
+              "penalty": -7,
+              "condition": "Selected course is not in progress (0% or 100% complete)"
+            },
+            {
+              "name": "progress_not_increased",
+              "penalty": -6,
+              "condition": "Course progress did not increase after module completion"
+            }
+          ],
+          "doneCondition": "In-progress course resumed and next module completed",
+          "failureCondition": "No in-progress course found or module not completed",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must verify course has progress between 1-99%",
+          "Must complete the next incomplete module, not skip ahead"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "progress_tracking",
+          "navigation",
+          "module_completion"
+        ],
+        "validationHooks": {
+          "targetResolver": "getCoursesByProgress(1, 99).first()",
+          "successValidator": "courseProgressIncreased(targetCourse.id) === true && lastModuleCompleted === nextIncompleteModule"
+        },
+        "resetRequirements": {
+          "mustIncludeCoursesInProgress": true,
+          "minItems": 2
+        },
+        "notes": "Resume learning workflow task",
+        "stages": [
+          {
+            "id": "find_inprogress_001",
+            "label": "Found in-progress course",
+            "successSignals": [
+              "apps:learning-hub:read_first_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 7,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "resume_001",
+            "label": "Resumed course",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "complete_mod_001",
+            "label": "Completed next module",
+            "successSignals": [
+              "apps:learning-hub:complete_module"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.activeCourseId",
+          "operator": "not_empty",
+          "value": null,
+          "description": "Course resumed"
+        }
+      },
+      {
+        "id": "learning-hub__medium__007",
+        "appId": "learning-hub",
+        "title": "Take a Practice Quiz and Review Mistakes",
+        "difficulty": "medium",
+        "instruction": "Load a quiz for any course you have started. Answer all questions. Submit the quiz. After receiving your score, review the questions you answered incorrectly.",
+        "goal": "Verify the agent can take a quiz, submit, and review incorrect answers.",
+        "preconditions": {
+          "requires": [
+            "quiz_available_for_course"
+          ],
+          "resetGuarantee": "Course with quiz available, at least 3 questions"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "quiz_review",
+          "selectionRule": "Load quiz, answer all questions, submit, review mistakes",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Quiz loaded",
+          "All questions answered (no unanswered questions)",
+          "Quiz submitted",
+          "Score received",
+          "Incorrect answers reviewed (if any wrong)",
+          "review_incorrect_answers event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "quizall_001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 5,
+              "once": true,
+              "label": "Loaded the quiz"
+            },
+            {
+              "id": "quizall_002",
+              "eventName": "apps:learning-hub:answer_question",
+              "reward": 3,
+              "once": false,
+              "label": "Answered a quiz question"
+            },
+            {
+              "id": "quizall_003",
+              "eventName": "apps:learning-hub:submit_quiz",
+              "reward": 7,
+              "once": true,
+              "label": "Submitted the quiz"
+            },
+            {
+              "id": "quizall_004",
+              "eventName": "apps:learning-hub:view_explanation",
+              "reward": 8,
+              "once": false,
+              "label": "Reviewed an incorrect answer"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "unanswered_questions",
+              "penalty": -8,
+              "condition": "Not all questions were answered before submission"
+            },
+            {
+              "name": "skipped_review",
+              "penalty": -5,
+              "condition": "Did not review incorrect answers after submission"
+            }
+          ],
+          "doneCondition": "Quiz loaded All questions answered (no unanswered questions) Quiz submitted Score received Incorrect answers reviewed (if any wrong) review_incorrect_answers event emitted",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Must answer every question before submitting",
+          "Review step must happen after submission, regardless of score"
+        ],
+        "estimatedSteps": 9,
+        "requiredCapabilities": [
+          "quiz_taking",
+          "question_answering",
+          "submission",
+          "review"
+        ],
+        "validationHooks": {
+          "targetResolver": "loadAvailableQuiz()",
+          "successValidator": "allQuestionsAnswered() === true && quizSubmitted === true && incorrectAnswersReviewed === true"
+        },
+        "resetRequirements": {
+          "mustIncludeQuiz": true,
+          "minItems": 3
+        },
+        "notes": "Complete quiz workflow with review Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "quizall_001",
+            "label": "Loaded the quiz",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "quizall_002",
+            "label": "Answered a quiz question",
+            "successSignals": [
+              "apps:learning-hub:answer_question"
+            ],
+            "eventMinCount": 1,
+            "reward": 3,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "quizall_003",
+            "label": "Submitted the quiz",
+            "successSignals": [
+              "apps:learning-hub:submit_quiz"
+            ],
+            "eventMinCount": 1,
+            "reward": 7,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "quizall_004",
+            "label": "Reviewed an incorrect answer",
+            "successSignals": [
+              "apps:learning-hub:view_explanation"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store.quiz.score",
+              "operator": ">=",
+              "value": 0,
+              "description": "Quiz score recorded"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:learning-hub:view_explanation"
+            }
+          ],
+          "description": "Original final state plus a rollout-local semantic completion guard.",
+          "auditTag": "benchmark-v2-initial-state-guard"
+        }
+      },
+      {
+        "id": "learning-hub__medium__008",
+        "appId": "learning-hub",
+        "title": "Create a Custom Study Schedule",
+        "difficulty": "medium",
+        "instruction": "Navigate to study schedule/planner. Set study sessions for Monday, Wednesday, and Friday at 7:00 PM, each for 45 minutes. Save the schedule.",
+        "goal": "Verify the agent can create and save a recurring study schedule.",
+        "preconditions": {
+          "requires": [
+            "schedule_planner_available"
+          ],
+          "resetGuarantee": "Study planner feature available, no existing schedule"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "schedule",
+          "selectionRule": "Create Mon/Wed/Fri 7PM 45min sessions, save schedule",
+          "avoidFixedData": false
+        },
+        "successCriteria": [
+          "Schedule planner opened",
+          "Sessions added for Monday 7PM (45min)",
+          "Sessions added for Wednesday 7PM (45min)",
+          "Sessions added for Friday 7PM (45min)",
+          "Schedule saved successfully",
+          "create_schedule event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "nav_sched_001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 5,
+              "once": true,
+              "label": "Navigated to schedule"
+            },
+            {
+              "id": "add_mon_001",
+              "eventName": "apps:learning-hub:read_first_course",
+              "reward": 4,
+              "once": false,
+              "label": "Added session"
+            },
+            {
+              "id": "save_sched_001",
+              "eventName": "apps:learning-hub:complete_module",
+              "reward": 10,
+              "once": true,
+              "label": "Saved schedule"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missing_days",
+              "penalty": -8,
+              "condition": "Did not add sessions for all three days (Mon/Wed/Fri)"
+            },
+            {
+              "name": "wrong_time",
+              "penalty": -5,
+              "condition": "Sessions not set for 7:00 PM"
+            },
+            {
+              "name": "wrong_duration",
+              "penalty": -5,
+              "condition": "Sessions not 45 minutes each"
+            }
+          ],
+          "doneCondition": "Mon/Wed/Fri 7PM schedule saved",
+          "failureCondition": "Missing days or incorrect time/duration",
+          "maxSteps": 10
+        },
+        "antiCheatNotes": [
+          "Must add exactly three recurring sessions",
+          "Must verify each day, time, and duration are correct"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "schedule_creation",
+          "time_setting",
+          "saving"
+        ],
+        "validationHooks": {
+          "targetResolver": "createMonWedFri7pmSchedule()",
+          "successValidator": "scheduleContains(targetSessions) && scheduleSaved === true"
+        },
+        "resetRequirements": {
+          "mustIncludeSchedulePlanner": true,
+          "minItems": 1
+        },
+        "notes": "Schedule creation with multiple recurring sessions",
+        "stages": [
+          {
+            "id": "nav_sched_001",
+            "label": "Navigated to schedule",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "add_mon_001",
+            "label": "Added session",
+            "successSignals": [
+              "apps:learning-hub:read_first_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "save_sched_001",
+            "label": "Saved schedule",
+            "successSignals": [
+              "apps:learning-hub:complete_module"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.sessionReady",
+          "operator": "==",
+          "value": true,
+          "description": "Schedule page loaded"
+        }
+      },
+      {
+        "id": "learning-hub__hard__004",
+        "appId": "learning-hub",
+        "title": "Submit a Weekly Learning Challenge Update",
+        "difficulty": "hard",
+        "instruction": "Start a course, complete one unfinished module, submit its quiz, and then submit the current weekly challenge for evaluation.",
+        "goal": "Start a course, complete one unfinished module, submit its quiz, and then submit the current weekly challenge for evaluation.",
+        "preconditions": {
+          "requires": [
+            "learning_path_available",
+            "multiple_modules_quizzes"
+          ],
+          "resetGuarantee": "Learning path exists with at least 4 modules, each with quiz, final assessment, certificate on completion"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_business_target",
+          "selectionRule": "Use any runtime course with an unfinished module and the currently active weekly challenge.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "At least one module is completed during the learning workflow.",
+          "A course quiz and the current weekly challenge are submitted."
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "challenge_001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 6,
+              "once": true,
+              "label": "Started the course"
+            },
+            {
+              "id": "challenge_002",
+              "eventName": "apps:learning-hub:complete_module",
+              "reward": 5,
+              "once": true,
+              "label": "Completed a module"
+            },
+            {
+              "id": "challenge_003",
+              "eventName": "apps:learning-hub:submit_quiz",
+              "reward": 14,
+              "once": true,
+              "label": "Submitted the course quiz"
+            },
+            {
+              "id": "challenge_004",
+              "eventName": "apps:learning-hub:submit_challenge",
+              "reward": 10,
+              "once": true,
+              "label": "Submitted the weekly challenge"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "modules_out_of_order",
+              "penalty": -10,
+              "condition": "Modules completed out of required order"
+            },
+            {
+              "name": "quiz_score_below_80",
+              "penalty": -8,
+              "condition": "Any module quiz score below 80%"
+            },
+            {
+              "name": "final_failed",
+              "penalty": -10,
+              "condition": "Final assessment not passed"
+            }
+          ],
+          "doneCondition": "At least one module is completed during the learning workflow. A course quiz and the current weekly challenge are submitted.",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 35
+        },
+        "antiCheatNotes": [
+          "Modules must be completed sequentially, not skipped",
+          "Every module quiz must achieve at least 80%",
+          "Certificate must be claimed after final assessment passes"
+        ],
+        "estimatedSteps": 28,
+        "requiredCapabilities": [
+          "enrollment",
+          "sequential_completion",
+          "quiz_passing",
+          "assessment",
+          "certification",
+          "long_workflow"
+        ],
+        "validationHooks": {
+          "targetResolver": "selectAvailableLearningPath()",
+          "successValidator": "allModulesCompletedInOrder() && allModuleQuizScores >= 80 && finalAssessmentPassed === true && certificateClaimed === true"
+        },
+        "resetRequirements": {
+          "mustIncludeLearningPath": true,
+          "minItems": 4
+        },
+        "notes": "End-to-end certificate completion workflow Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "challenge_001",
+            "label": "Started the course",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 6,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "challenge_002",
+            "label": "Completed a module",
+            "successSignals": [
+              "apps:learning-hub:complete_module"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "challenge_003",
+            "label": "Submitted the course quiz",
+            "successSignals": [
+              "apps:learning-hub:submit_quiz"
+            ],
+            "eventMinCount": 1,
+            "reward": 14,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "challenge_004",
+            "label": "Submitted the weekly challenge",
+            "successSignals": [
+              "apps:learning-hub:submit_challenge"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "expression": "() => (store.courses || []).some(course => (course.modules || []).some(module => module.status === \"done\"))"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:learning-hub:submit_challenge"
+            }
+          ]
+        }
+      },
+      {
+        "id": "learning-hub__hard__005",
+        "appId": "learning-hub",
+        "title": "Weekly Learning Review and Goal Adjustment",
+        "difficulty": "hard",
+        "instruction": "Review your learning activity from the past week. Check which courses you made progress on, which goals you met, and where you fell short. Generate flashcards for any concepts you struggled with (based on quiz mistakes). Adjust next week's study schedule to allocate more time to subjects where you had low quiz scores. Document your findings in learning notes.",
+        "goal": "Verify the agent can perform weekly review, identify weak areas, create study materials, adjust schedule, and document progress.",
+        "preconditions": {
+          "requires": [
+            "weekly_activity_data",
+            "quiz_history_with_mistakes"
+          ],
+          "resetGuarantee": "One week of learning data exists: course progress, quiz scores, some failed questions"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "weekly_review",
+          "selectionRule": "Review past week, identify weak areas, create flashcards, adjust schedule, add notes",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Weekly activity review completed",
+          "Met and unmet goals identified",
+          "Courses with low quiz scores identified",
+          "Flashcards generated for difficult concepts from quiz mistakes",
+          "Schedule adjusted with more time for weak subjects",
+          "Learning notes saved documenting findings",
+          "adjust_weekly_schedule event emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 45,
+          "progressRewards": [
+            {
+              "id": "weekly_001",
+              "eventName": "apps:learning-hub:view_history",
+              "reward": 15,
+              "once": true,
+              "label": "Reviewed weekly learning history"
+            },
+            {
+              "id": "weekly_002",
+              "eventName": "apps:learning-hub:generate_flashcards",
+              "reward": 8,
+              "once": true,
+              "label": "Generated flashcards for weak areas"
+            },
+            {
+              "id": "weekly_003",
+              "eventName": "apps:learning-hub:build_week_plan",
+              "reward": 8,
+              "once": true,
+              "label": "Adjusted the weekly plan"
+            },
+            {
+              "id": "weekly_004",
+              "eventName": "apps:learning-hub:add_note",
+              "reward": 7,
+              "once": true,
+              "label": "Saved the review note"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "no_flashcards_from_mistakes",
+              "penalty": -8,
+              "condition": "Flashcards not based on actual quiz mistakes"
+            },
+            {
+              "name": "schedule_not_adjusted",
+              "penalty": -8,
+              "condition": "Schedule not increased for weak subjects"
+            },
+            {
+              "name": "notes_not_saved",
+              "penalty": -5,
+              "condition": "Learning notes not saved"
+            }
+          ],
+          "doneCondition": "Weekly activity review completed Met and unmet goals identified Courses with low quiz scores identified Flashcards generated for difficult concepts from quiz mistakes Schedule adjusted with more time for weak subjects Learning notes saved documenting findings adjust_weekly_schedule event emitted",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Flashcards must be derived from actual quiz mistakes, not random concepts",
+          "Schedule adjustments must add time specifically for subjects with low scores",
+          "All steps (review, flashcards, schedule, notes) must be completed"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "review_and_reflection",
+          "performance_analysis",
+          "weakness_identification",
+          "flashcard_creation",
+          "schedule_adjustment",
+          "note_taking",
+          "multi_step_review"
+        ],
+        "validationHooks": {
+          "targetResolver": "analyzeWeeklyPerformance()",
+          "successValidator": "weeklyReviewCompleted === true && flashcardsCoverMistakes() === true && scheduleIncreasedForWeakSubjects() === true && learningNotesSaved === true"
+        },
+        "resetRequirements": {
+          "mustIncludeWeeklyActivity": true,
+          "mustIncludeQuizHistory": true,
+          "minItems": 1
+        },
+        "notes": "Comprehensive weekly learning review and adjustment Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "weekly_001",
+            "label": "Reviewed weekly learning history",
+            "successSignals": [
+              "apps:learning-hub:view_history"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "weekly_002",
+            "label": "Generated flashcards for weak areas",
+            "successSignals": [
+              "apps:learning-hub:generate_flashcards"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "weekly_003",
+            "label": "Adjusted the weekly plan",
+            "successSignals": [
+              "apps:learning-hub:build_week_plan"
+            ],
+            "eventMinCount": 1,
+            "reward": 8,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "weekly_004",
+            "label": "Saved the review note",
+            "successSignals": [
+              "apps:learning-hub:add_note"
+            ],
+            "eventMinCount": 1,
+            "reward": 7,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store.historyViewCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "Weekly history reviewed"
+        }
+      },
+      {
+        "id": "learning-hub__hard__006",
+        "appId": "learning-hub",
+        "title": "Review a Module and Update Mastery",
+        "difficulty": "hard",
+        "instruction": "Open an active course, review its quiz, complete one unfinished module, and record an updated mastery rating for that module.",
+        "goal": "Open an active course, review its quiz, complete one unfinished module, and record an updated mastery rating for that module.",
+        "preconditions": {
+          "requires": [
+            "active_course_with_mastery_tracking",
+            "modules_with_mastery_below_80"
+          ],
+          "resetGuarantee": "Active course with mastery tracking, some modules below 80% mastery"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "runtime_business_target",
+          "selectionRule": "Choose an unfinished module from the current runtime course and use that same module for completion and mastery tracking.",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A course quiz is submitted.",
+          "One unfinished module is completed and receives a mastery rating."
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "adaptive_001",
+              "eventName": "apps:learning-hub:start_course",
+              "reward": 4,
+              "once": true,
+              "label": "Opened the active course"
+            },
+            {
+              "id": "adaptive_002",
+              "eventName": "apps:learning-hub:submit_quiz",
+              "reward": 5,
+              "once": true,
+              "label": "Submitted the course quiz"
+            },
+            {
+              "id": "adaptive_003",
+              "eventName": "apps:learning-hub:complete_module",
+              "reward": 9,
+              "once": true,
+              "label": "Completed the module"
+            },
+            {
+              "id": "adaptive_004",
+              "eventName": "apps:learning-hub:rate_mastery",
+              "reward": 12,
+              "once": true,
+              "label": "Recorded module mastery"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "skipped_module",
+              "penalty": -10,
+              "condition": "Advanced to next module before current achieved >=80% mastery"
+            },
+            {
+              "name": "mastery_not_updated",
+              "penalty": -5,
+              "condition": "Mastery tracking not updated after quiz retakes"
+            },
+            {
+              "name": "modules_below_threshold",
+              "penalty": -12,
+              "condition": "Some modules still below 80% mastery at completion"
+            }
+          ],
+          "doneCondition": "A course quiz is submitted. One unfinished module is completed and receives a mastery rating.",
+          "failureCondition": "The shared finalCheck does not confirm the requested business result.",
+          "maxSteps": 40
+        },
+        "antiCheatNotes": [
+          "Must not advance to next module until current module has >=80% mastery",
+          "Mastery tracking must be updated after each quiz attempt",
+          "Materials must be reviewed before retaking quizzes for modules below threshold"
+        ],
+        "estimatedSteps": 30,
+        "requiredCapabilities": [
+          "mastery_assessment",
+          "self_directed_review",
+          "quiz_retaking",
+          "progress_tracking",
+          "sequential_advancement",
+          "iterative_improvement",
+          "long_form_persistence"
+        ],
+        "validationHooks": {
+          "targetResolver": "getActiveCourseWithMasteryTracking()",
+          "successValidator": "allModulesHaveMasteryAbove(80) === true && sequentialProgressionMaintained() === true && masteryUpdatedAfterEachAttempt() === true"
+        },
+        "resetRequirements": {
+          "mustIncludeCourseWithMastery": true,
+          "minItems": 4
+        },
+        "notes": "Advanced mastery-based learning progression across entire course Benchmark v2 reward repair: milestones map to real APP events.",
+        "stages": [
+          {
+            "id": "adaptive_001",
+            "label": "Opened the active course",
+            "successSignals": [
+              "apps:learning-hub:start_course"
+            ],
+            "eventMinCount": 1,
+            "reward": 4,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "adaptive_002",
+            "label": "Submitted the course quiz",
+            "successSignals": [
+              "apps:learning-hub:submit_quiz"
+            ],
+            "eventMinCount": 1,
+            "reward": 5,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "adaptive_003",
+            "label": "Completed the module",
+            "successSignals": [
+              "apps:learning-hub:complete_module"
+            ],
+            "eventMinCount": 1,
+            "reward": 9,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "adaptive_004",
+            "label": "Recorded module mastery",
+            "successSignals": [
+              "apps:learning-hub:rate_mastery"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "custom",
+              "expression": "() => (store.courses || []).some(course => (course.modules || []).some(module => module.status === \"done\")) && Object.keys(store.masteryByModule || {}).length >= 1"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:learning-hub:submit_quiz"
+            },
+            {
+              "type": "event_occurred",
+              "store": "rl-state",
+              "eventName": "apps:learning-hub:rate_mastery"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "learning-hub-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:learning-hub:load_courses",
+          "description": "Loaded course list"
+        },
+        {
+          "name": "apps:learning-hub:read_first_course",
+          "description": "Read first course title"
+        },
+        {
+          "name": "apps:learning-hub:set_goal",
+          "description": "Set learning goal"
+        },
+        {
+          "name": "apps:learning-hub:select_path",
+          "description": "Switched learning path"
+        },
+        {
+          "name": "apps:learning-hub:identify_highest_progress_course",
+          "description": "Identified course with highest progress"
+        },
+        {
+          "name": "apps:learning-hub:start_course",
+          "description": "Started new course"
+        },
+        {
+          "name": "apps:learning-hub:complete_module",
+          "description": "Completed first incomplete module"
+        },
+        {
+          "name": "apps:learning-hub:add_note",
+          "description": "Added note for first module"
+        },
+        {
+          "name": "apps:learning-hub:identify_smallest_course",
+          "description": "Identified course with fewest modules"
+        },
+        {
+          "name": "apps:learning-hub:load_quiz",
+          "description": "Loaded quiz"
+        },
+        {
+          "name": "apps:learning-hub:answer_question",
+          "description": "Answered at least one question"
+        },
+        {
+          "name": "apps:learning-hub:submit_quiz",
+          "description": "Submitted quiz"
+        },
+        {
+          "name": "apps:learning-hub:view_study_suggestion",
+          "description": "Viewed study suggestion"
+        },
+        {
+          "name": "apps:learning-hub:identify_pending_review",
+          "description": "Identified pending review item"
+        },
+        {
+          "name": "apps:learning-hub:complete_review",
+          "description": "Completed review item"
+        },
+        {
+          "name": "apps:learning-hub:generate_flashcards",
+          "description": "Generated flashcards"
+        },
+        {
+          "name": "apps:learning-hub:post_discussion",
+          "description": "Posted discussion topic"
+        },
+        {
+          "name": "apps:learning-hub:post_discussion_reply",
+          "description": "Replied to own topic"
+        },
+        {
+          "name": "apps:learning-hub:identify_lowest_progress_course",
+          "description": "Identified course with lowest progress"
+        },
+        {
+          "name": "apps:learning-hub:complete_all_modules",
+          "description": "Completed all remaining modules"
+        },
+        {
+          "name": "apps:learning-hub:load_and_submit_quiz",
+          "description": "Loaded and submitted quiz"
+        },
+        {
+          "name": "apps:learning-hub:complete_all_reviews",
+          "description": "Completed all pending reviews"
+        },
+        {
+          "name": "apps:learning-hub:submit_challenge",
+          "description": "Submitted weekly challenge"
+        },
+        {
+          "name": "apps:learning-hub:add_custom_course",
+          "description": "Created custom course"
+        },
+        {
+          "name": "apps:learning-hub:build_week_plan",
+          "description": "Built weekly plan"
+        },
+        {
+          "name": "apps:learning-hub:identify_highest_mastery_course",
+          "description": "Identified course with highest mastery"
+        },
+        {
+          "name": "apps:learning-hub:retry_wrong_questions",
+          "description": "Retried wrong questions"
+        },
+        {
+          "name": "apps:learning-hub:apply_study_suggestion",
+          "description": "Applied study suggestion to week plan"
+        },
+        {
+          "name": "apps:learning-hub:rate_mastery",
+          "description": "Rated module mastery"
+        }
+      ]
+    }
+  }
+}

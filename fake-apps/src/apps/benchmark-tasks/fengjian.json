@@ -1,0 +1,979 @@
+{
+  "appId": "fengjian",
+  "appName": "FengJian",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "fengjian__easy__001",
+      "appId": "fengjian",
+      "title": "Search Emails by Subject Keyword",
+      "difficulty": "easy",
+      "instruction": "Use the search bar to find emails whose subject contains the longest single word from the most recently received email's subject.",
+      "goal": "Verify the agent can use search functionality with a dynamically determined keyword from the email data.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized"
+        ],
+        "resetGuarantee": "At least 5 emails exist with varied subject lines"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "search_keyword",
+        "selectionRule": "from the email with the most recent sentAt timestamp, split its subject into words and select the longest word as the search keyword",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "searchQuery is not empty and matches the longest word from the most recent email's subject",
+        "visibleEmails list is not empty after the search",
+        "All visible emails have subjects containing the searched keyword"
+      ],
+      "rewardSpec": {
+        "terminalReward": 50,
+        "progressRewards": [
+          {
+            "id": "pr001",
+            "eventName": "apps:fengjian:filter_emails",
+            "reward": 15,
+            "once": true,
+            "label": "Performed email search"
+          }
+        ],
+        "penaltyRules": [],
+        "doneCondition": "Search results show emails whose subjects contain the longest word from the most recent email",
+        "failureCondition": "Search yields no results or search term does not match the longest word",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Verify the search term is derived from the most recent email's subject at runtime",
+        "Check the longest word selection is correct"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "search",
+        "string_processing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLongestWordFromLatestSubject()",
+        "successValidator": "assertSearchResultsMatchKeyword()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing search with dynamic keyword extraction.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "sendCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 messages were sent"
+      }
+    },
+    {
+      "id": "fengjian__easy__002",
+      "appId": "fengjian",
+      "title": "Toggle Star on an Email",
+      "difficulty": "easy",
+      "instruction": "Find the email with the longest subject line and toggle its starred status.",
+      "goal": "Verify the agent can identify an email by subject length and toggle its star.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized"
+        ],
+        "resetGuarantee": "Emails have varied subject lengths"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "email",
+        "selectionRule": "select the email whose subject has the maximum character length",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The email with the longest subject has its starred status toggled from the initial state",
+        "The toggle event was emitted with the correct email id"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "pr002",
+            "eventName": "apps:fengjian:toggle_star",
+            "reward": 15,
+            "once": true,
+            "label": "Toggled email star"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_email_toggled",
+            "penalty": -10,
+            "condition": "Star was toggled on an email that does not have the longest subject"
+          }
+        ],
+        "doneCondition": "Star toggled on the email with the longest subject",
+        "failureCondition": "No star toggle occurred or the wrong email was selected",
+        "maxSteps": 5
+      },
+      "antiCheatNotes": [
+        "Verify the selected email truly has the longest subject at runtime",
+        "Check the starred state actually changed, not just navigation"
+      ],
+      "estimatedSteps": 4,
+      "requiredCapabilities": [
+        "navigation",
+        "comparison",
+        "star_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveEmailWithLongestSubject()",
+        "successValidator": "assertStarToggledOnCorrectEmail()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing comparison and star toggle.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "viewCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 items were viewed"
+      }
+    },
+    {
+      "id": "fengjian__easy__003",
+      "appId": "fengjian",
+      "title": "Mark an Email as Read",
+      "difficulty": "easy",
+      "instruction": "Navigate to the inbox, find the oldest unread email (by sentAt timestamp), and mark it as read.",
+      "goal": "Verify the agent can identify an unread email by temporal ordering and mark it as read.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized"
+        ],
+        "resetGuarantee": "At least 2 emails are unread (isRead = false)"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "email",
+        "selectionRule": "among all unread emails (isRead = false), select the one with the minimum sentAt timestamp (oldest)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The oldest unread email's isRead state changed from false to true",
+        "The mark read event was emitted with the correct email id"
+      ],
+      "rewardSpec": {
+        "terminalReward": 45,
+        "progressRewards": [
+          {
+            "id": "pr003",
+            "eventName": "apps:fengjian:mark_read",
+            "reward": 15,
+            "once": true,
+            "label": "Marked email as read"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_email_marked",
+            "penalty": -10,
+            "condition": "Mark read was performed on an email that is not the oldest unread one"
+          },
+          {
+            "name": "email_already_read",
+            "penalty": -10,
+            "condition": "Selected email was already read before the action"
+          }
+        ],
+        "doneCondition": "Oldest unread email marked as read",
+        "failureCondition": "Wrong email selected or email was already read",
+        "maxSteps": 4
+      },
+      "antiCheatNotes": [
+        "Verify the selected email was unread before the action",
+        "Check the selected email truly has the oldest sentAt among unread emails",
+        "Confirm isRead changed from false to true"
+      ],
+      "estimatedSteps": 3,
+      "requiredCapabilities": [
+        "navigation",
+        "temporal_reasoning",
+        "read_status_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOldestUnreadEmail()",
+        "successValidator": "assertMarkReadOnCorrectEmail()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Easy task testing unread email identification and read status change.",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "selectedContactId"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "sendCount",
+            "operator": ">=",
+            "value": 1
+          }
+        ],
+        "description": "Contact selected and message sent"
+      }
+    },
+    {
+      "id": "fengjian__medium__001",
+      "appId": "fengjian",
+      "title": "Compose and Save a Draft",
+      "difficulty": "medium",
+      "instruction": "Compose a new email addressed to the contact whose email address is alphabetically last among all recipients of the most recently sent email. Add a subject and body. Save it as a draft without sending.",
+      "goal": "Test the draft composition workflow with dynamic recipient selection.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized",
+          "drafts_available"
+        ],
+        "resetGuarantee": "At least 1 email has been sent with multiple recipients"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "recipient",
+        "selectionRule": "from the most recently sent email (sent = true, sorted by sentAt descending), extract all recipients (to/cc) and select the one whose email address comes last alphabetically",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A new draft was created (new id added to drafts array)",
+        "The draft's recipients include the alphabetically last recipient from the most recent sent email",
+        "The draft has a non-empty subject and body",
+        "The draft was not sent (draft saved, not sent)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 70,
+        "progressRewards": [
+          {
+            "id": "pr004",
+            "eventName": "apps:fengjian:compose_email",
+            "reward": 15,
+            "once": true,
+            "label": "Started composing email"
+          },
+          {
+            "id": "pr005",
+            "eventName": "apps:fengjian:save_draft",
+            "reward": 20,
+            "once": true,
+            "label": "Saved as draft"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_recipient",
+            "penalty": -15,
+            "condition": "Draft does not include the alphabetically last recipient"
+          },
+          {
+            "name": "draft_not_saved",
+            "penalty": -15,
+            "condition": "Draft was not saved or was sent instead"
+          }
+        ],
+        "doneCondition": "Draft saved with correct recipient, subject, and body",
+        "failureCondition": "Wrong recipient or draft not saved",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Verify the recipient selection is from the most recent sent email's recipients",
+        "Check the recipient is alphabetically last by email address",
+        "Confirm the draft was saved (not sent) with subject and body populated"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "recipient_selection",
+        "form_filling",
+        "draft_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveLastAlphabeticRecipient()",
+        "successValidator": "assertDraftSavedWithCorrectRecipient()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing draft composition with dynamic recipient.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "sendCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 messages were sent"
+      }
+    },
+    {
+      "id": "fengjian__medium__002",
+      "appId": "fengjian",
+      "title": "Send a Draft Email",
+      "difficulty": "medium",
+      "instruction": "Find the oldest draft in the drafts list (by createdAt timestamp) and send it without any modifications.",
+      "goal": "Test draft identification and sending workflow.",
+      "preconditions": {
+        "requires": [
+          "drafts_available"
+        ],
+        "resetGuarantee": "At least 2 drafts exist with different createdAt timestamps"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "draft",
+        "selectionRule": "select the draft with the minimum createdAt timestamp (oldest draft)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The oldest draft was sent (isSent event emitted)",
+        "The draft was removed from the drafts array",
+        "A new sent email appears in the email list",
+        "The sent email's content matches the original draft"
+      ],
+      "rewardSpec": {
+        "terminalReward": 60,
+        "progressRewards": [
+          {
+            "id": "pr006",
+            "eventName": "apps:fengjian:open_draft",
+            "reward": 10,
+            "once": true,
+            "label": "Opened draft for sending"
+          },
+          {
+            "id": "pr007",
+            "eventName": "apps:fengjian:send_email",
+            "reward": 25,
+            "once": true,
+            "label": "Sent the draft"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_draft_sent",
+            "penalty": -15,
+            "condition": "A draft other than the oldest one was sent"
+          },
+          {
+            "name": "draft_modified",
+            "penalty": -10,
+            "condition": "Draft content was modified before sending"
+          }
+        ],
+        "doneCondition": "Oldest draft sent without modification",
+        "failureCondition": "Wrong draft sent or draft was modified",
+        "maxSteps": 6
+      },
+      "antiCheatNotes": [
+        "Verify the sent draft truly has the oldest createdAt timestamp",
+        "Check the draft content was not modified before sending",
+        "Confirm the draft was removed from drafts array"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "draft_management",
+        "temporal_reasoning",
+        "sending"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOldestDraft()",
+        "successValidator": "assertDraftSentUnmodified()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Medium task testing draft identification and sending.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "sendCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 messages were sent"
+      }
+    },
+    {
+      "id": "fengjian__medium__003",
+      "appId": "fengjian",
+      "title": "Reply to an Email with Template",
+      "difficulty": "medium",
+      "instruction": "Find the email with the most recipients (total of to + cc combined). Reply to this email using a template. Select the template whose title comes first alphabetically among all available templates.",
+      "goal": "Test email identification by recipient count, reply workflow, and template usage.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized",
+          "templates_available"
+        ],
+        "resetGuarantee": "At least 3 emails with varying recipient counts, at least 2 templates available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "email_and_template",
+        "selectionRule": "select the email with the maximum total recipients (to.length + cc.length), then select the template with the alphabetically first title",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "The email with the most recipients was selected for reply",
+        "A template was applied (reply body includes template content)",
+        "The reply was composed with correct original email quoted",
+        "The reply was sent (isSent event emitted)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 75,
+        "progressRewards": [
+          {
+            "id": "pr008",
+            "eventName": "apps:fengjian:compose_email",
+            "reward": 10,
+            "once": true,
+            "label": "Started reply composition"
+          },
+          {
+            "id": "pr009",
+            "eventName": "apps:fengjian:insert_template",
+            "reward": 15,
+            "once": true,
+            "label": "Applied template to reply"
+          },
+          {
+            "id": "pr010",
+            "eventName": "apps:fengjian:send_email",
+            "reward": 20,
+            "once": true,
+            "label": "Sent the reply"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_email_replied",
+            "penalty": -15,
+            "condition": "Replied to an email that does not have the most recipients"
+          },
+          {
+            "name": "template_not_applied",
+            "penalty": -10,
+            "condition": "No template was applied to the reply body"
+          }
+        ],
+        "doneCondition": "Reply sent to the most-recipients email using the alphabetically first template",
+        "failureCondition": "Wrong email replied to or template not applied",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Verify the replied email truly has the most total recipients",
+        "Check the template used is alphabetically first by title",
+        "Confirm the reply body includes template content"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "recipient_counting",
+        "template_usage",
+        "reply_workflow",
+        "sending"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveMostRecipientsEmailAndFirstTemplate()",
+        "successValidator": "assertReplyWithTemplate()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Medium task testing reply with template and recipient analysis.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "sendCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 messages were sent"
+      }
+    },
+    {
+      "id": "fengjian__medium__004",
+      "appId": "fengjian",
+      "title": "Compose New Email with Dynamic Settings",
+      "difficulty": "medium",
+      "instruction": "Open the settings panel. Find the current account's display name. Compose a new email whose subject is exactly the account's display name, and the body contains a greeting followed by the display name. Save it as a draft.",
+      "goal": "Test settings navigation, account info retrieval, and dynamic email composition.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized",
+          "settings_available"
+        ],
+        "resetGuarantee": "At least one account exists with a display name"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "account_and_composition",
+        "selectionRule": "retrieve the current account's displayName from the account list, compose email with that exact name as subject and in body",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Settings were opened (showSettings changed)",
+        "Current account's displayName was retrieved",
+        "A draft was created with subject matching the display name exactly",
+        "The draft body contains a greeting and the display name"
+      ],
+      "rewardSpec": {
+        "terminalReward": 65,
+        "progressRewards": [
+          {
+            "id": "pr011",
+            "eventName": "apps:fengjian:open_settings",
+            "reward": 10,
+            "once": true,
+            "label": "Opened settings"
+          },
+          {
+            "id": "pr012",
+            "eventName": "apps:fengjian:compose_email",
+            "reward": 15,
+            "once": true,
+            "label": "Composed email with account name"
+          },
+          {
+            "id": "pr013",
+            "eventName": "apps:fengjian:save_draft",
+            "reward": 15,
+            "once": true,
+            "label": "Saved as draft"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "subject_mismatch",
+            "penalty": -15,
+            "condition": "Draft subject does not exactly match the account's display name"
+          },
+          {
+            "name": "name_not_in_body",
+            "penalty": -10,
+            "condition": "Draft body does not contain the display name"
+          }
+        ],
+        "doneCondition": "Draft saved with account display name as subject and in body",
+        "failureCondition": "Subject mismatch or name not in body",
+        "maxSteps": 8
+      },
+      "antiCheatNotes": [
+        "Verify the draft subject exactly matches the account's displayName",
+        "Check the draft body contains a greeting AND the display name",
+        "Confirm settings were actually opened to retrieve account info"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "settings_access",
+        "account_retrieval",
+        "form_filling",
+        "draft_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveCurrentAccountDisplayName()",
+        "successValidator": "assertDraftWithAccountName()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 1
+      },
+      "notes": "Medium task testing settings-based dynamic composition.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "sendCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 messages were sent"
+      }
+    },
+    {
+      "id": "fengjian__hard__001",
+      "appId": "fengjian",
+      "title": "Full Draft Lifecycle: Create, Edit, Send with Template",
+      "difficulty": "hard",
+      "instruction": "Compose a new email with recipients, subject, and body. Save it as a draft. Open the saved draft, edit the subject to add '[UPDATED]' prefix. Apply a template to the body. Send the edited draft. After sending, navigate to the Sent folder and verify the sent email's subject contains '[UPDATED]' and its body includes template content.",
+      "goal": "Test complete draft lifecycle: creation, saving, editing, template application, sending, and post-send verification.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized",
+          "templates_available"
+        ],
+        "resetGuarantee": "At least 2 templates available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "draft_lifecycle",
+        "selectionRule": "create a draft, edit its subject, apply the template with the shortest title, send it, then verify in Sent folder",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "A draft was created with recipients, subject, and body",
+        "The draft's subject was edited to include '[UPDATED]' prefix",
+        "A template was applied to the draft body",
+        "The draft was sent (appears in sent emails)",
+        "The sent email's subject contains '[UPDATED]'",
+        "The sent email's body includes template content"
+      ],
+      "rewardSpec": {
+        "terminalReward": 120,
+        "progressRewards": [
+          {
+            "id": "pr014",
+            "eventName": "apps:fengjian:compose_email",
+            "reward": 10,
+            "once": true,
+            "label": "Composed initial email"
+          },
+          {
+            "id": "pr015",
+            "eventName": "apps:fengjian:save_draft",
+            "reward": 10,
+            "once": true,
+            "label": "Saved as draft"
+          },
+          {
+            "id": "pr016",
+            "eventName": "apps:fengjian:open_draft",
+            "reward": 10,
+            "once": true,
+            "label": "Opened draft for editing"
+          },
+          {
+            "id": "pr017",
+            "eventName": "apps:fengjian:insert_template",
+            "reward": 15,
+            "once": true,
+            "label": "Applied template to draft"
+          },
+          {
+            "id": "pr018",
+            "eventName": "apps:fengjian:send_email",
+            "reward": 20,
+            "once": true,
+            "label": "Sent the edited draft"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "subject_not_updated",
+            "penalty": -15,
+            "condition": "Sent email's subject does not contain '[UPDATED]'"
+          },
+          {
+            "name": "template_not_applied",
+            "penalty": -10,
+            "condition": "Draft body does not include template content after editing"
+          },
+          {
+            "name": "draft_not_sent",
+            "penalty": -15,
+            "condition": "Draft was saved but never sent"
+          }
+        ],
+        "doneCondition": "Draft created, edited with '[UPDATED]' prefix, template applied, sent, and verified in Sent folder",
+        "failureCondition": "Subject not updated, template not applied, or draft not sent",
+        "maxSteps": 18
+      },
+      "antiCheatNotes": [
+        "Verify the draft was fully created before editing",
+        "Check '[UPDATED]' prefix was added to the original subject",
+        "Confirm template content is present in the sent email body",
+        "Validate the email appears in the Sent folder after sending"
+      ],
+      "estimatedSteps": 15,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "draft_management",
+        "template_usage",
+        "editing",
+        "sending",
+        "folder_navigation",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveDraftForLifecycle()",
+        "successValidator": "assertCompleteDraftLifecycle()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 3
+      },
+      "notes": "Hard task covering complete draft lifecycle with editing and template application.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "sendCount",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 messages were sent"
+      }
+    },
+    {
+      "id": "fengjian__hard__002",
+      "appId": "fengjian",
+      "title": "Multi-Account Email Workflow with Folder Navigation",
+      "difficulty": "hard",
+      "instruction": "Switch to the account whose display name is alphabetically first. In this account, find the email with the most total recipients (to + cc combined). Reply to this email. Then switch to the account whose display name is alphabetically last. In this account, compose a new email to the same recipients as the replied email. Save it as a draft. Navigate to the Drafts folder to verify the draft exists. Finally, switch back to the first account.",
+      "goal": "Test complex multi-account workflow involving account switching, recipient analysis, reply, cross-account composition, and folder verification.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized",
+          "multiple_accounts_available"
+        ],
+        "resetGuarantee": "At least 2 accounts exist with different display names, emails with varying recipient counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "account_pair",
+        "selectionRule": "select the account with alphabetically first displayName as account A, and the account with alphabetically last displayName as account B. In A, find email with most recipients, reply to it. In B, compose to same recipients.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Switched to account with alphabetically first displayName (account A)",
+        "In account A, replied to the email with the most total recipients",
+        "Switched to account with alphabetically last displayName (account B)",
+        "In account B, composed a new email to the same recipients as the replied email",
+        "The new email was saved as a draft in account B",
+        "Navigated to Drafts folder and draft is visible",
+        "Switched back to account A (final account matches the first one)"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr019",
+            "eventName": "apps:fengjian:switch_account",
+            "reward": 10,
+            "once": true,
+            "label": "Switched accounts multiple times"
+          },
+          {
+            "id": "pr020",
+            "eventName": "apps:fengjian:compose_email",
+            "reward": 10,
+            "once": true,
+            "label": "Composed reply and new email"
+          },
+          {
+            "id": "pr021",
+            "eventName": "apps:fengjian:send_email",
+            "reward": 15,
+            "once": true,
+            "label": "Sent reply"
+          },
+          {
+            "id": "pr022",
+            "eventName": "apps:fengjian:save_draft",
+            "reward": 15,
+            "once": true,
+            "label": "Saved draft in second account"
+          },
+          {
+            "id": "pr023",
+            "eventName": "apps:fengjian:filter_emails",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to Drafts folder"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_account_switch",
+            "penalty": -15,
+            "condition": "Account switching did not follow the alphabetical first/last rule"
+          },
+          {
+            "name": "wrong_email_replied",
+            "penalty": -15,
+            "condition": "Replied to an email that does not have the most recipients"
+          },
+          {
+            "name": "recipient_mismatch",
+            "penalty": -10,
+            "condition": "New email in account B does not have the same recipients as the replied email"
+          }
+        ],
+        "doneCondition": "Replied in account A, drafted in account B with same recipients, navigated to Drafts, switched back to A",
+        "failureCondition": "Wrong account switching, wrong email replied, or recipient mismatch",
+        "maxSteps": 22
+      },
+      "antiCheatNotes": [
+        "Verify account switching followed the alphabetical first/last rule",
+        "Check the replied email truly has the most recipients",
+        "Confirm the drafted email in account B has the same recipients",
+        "Validate the final active account matches the first one (account A)"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "navigation",
+        "account_switching",
+        "recipient_counting",
+        "reply_workflow",
+        "form_filling",
+        "draft_management",
+        "folder_navigation",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveAlphabeticAccountPairAndMostRecipientsEmail()",
+        "successValidator": "assertMultiAccountWorkflow()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 5
+      },
+      "notes": "Hard task covering multi-account switching with reply and cross-account composition.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "sendCount",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 messages were sent"
+      }
+    },
+    {
+      "id": "fengjian__hard__003",
+      "appId": "fengjian",
+      "title": "Bulk Email Operations with Star, Read, and Forward Chain",
+      "difficulty": "hard",
+      "instruction": "Identify all emails from the inbox that are unread AND have at least 2 recipients. For each of these emails: mark it as read, star it, then forward it to a new recipient whose email address is the concatenation of 'forwarded-' + the original email's first recipient's email. After processing all matching emails, navigate to the Sent folder and count how many forwarded emails were sent. Then star the forwarded email whose original subject was the longest.",
+      "goal": "Test complex bulk email operations involving filtering by multiple criteria, sequential processing per email, forwarding chain, and post-operation verification.",
+      "preconditions": {
+        "requires": [
+          "email_list_initialized"
+        ],
+        "resetGuarantee": "At least 2 emails are unread AND have 2+ recipients"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "bulk_email_chain",
+        "selectionRule": "filter unread emails (isRead=false) with recipients.length >= 2, process each: mark read -> star -> forward. After all processed, find the forwarded email with the longest original subject and star it.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All unread emails with 2+ recipients were identified",
+        "Each matching email was marked as read (isRead = true)",
+        "Each matching email was starred (starred = true)",
+        "Each matching email was forwarded (isSent event for each)",
+        "Forwarded recipients follow the 'forwarded-' + original pattern",
+        "Navigated to Sent folder after forwarding",
+        "The forwarded email with the longest original subject was starred"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr024",
+            "eventName": "apps:fengjian:mark_read",
+            "reward": 10,
+            "once": true,
+            "label": "Marked matching emails as read"
+          },
+          {
+            "id": "pr025",
+            "eventName": "apps:fengjian:toggle_star",
+            "reward": 10,
+            "once": true,
+            "label": "Starred matching emails"
+          },
+          {
+            "id": "pr026",
+            "eventName": "apps:fengjian:send_email",
+            "reward": 20,
+            "once": true,
+            "label": "Forwarded all matching emails"
+          },
+          {
+            "id": "pr027",
+            "eventName": "apps:fengjian:filter_emails",
+            "reward": 10,
+            "once": true,
+            "label": "Navigated to Sent folder"
+          },
+          {
+            "id": "pr028",
+            "eventName": "apps:fengjian:toggle_star",
+            "reward": 15,
+            "once": true,
+            "label": "Starred forwarded email with longest subject"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_processing",
+            "penalty": -20,
+            "condition": "Not all matching emails were processed"
+          },
+          {
+            "name": "wrong_forward_recipient",
+            "penalty": -15,
+            "condition": "Forwarded recipient does not follow the 'forwarded-' + original pattern"
+          },
+          {
+            "name": "star_missing",
+            "penalty": -10,
+            "condition": "Matching emails were not all starred"
+          },
+          {
+            "name": "wrong_forwarded_starred",
+            "penalty": -10,
+            "condition": "Forwarded email with longest original subject was not starred"
+          }
+        ],
+        "doneCondition": "All matching emails read, starred, forwarded; Sent folder visited; longest-subject forwarded starred",
+        "failureCondition": "Incomplete processing, wrong forward recipients, or missing stars",
+        "maxSteps": 25
+      },
+      "antiCheatNotes": [
+        "Verify all unread emails with 2+ recipients were identified and processed",
+        "Check each email was marked read, starred, AND forwarded (not just some operations)",
+        "Confirm forwarded recipients follow the exact 'forwarded-' + original pattern",
+        "Validate the final star was on the forwarded email whose ORIGINAL subject was longest"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "navigation",
+        "multi_criteria_filtering",
+        "batch_operations",
+        "read_status_management",
+        "star_management",
+        "forward_workflow",
+        "sending",
+        "folder_navigation",
+        "comparison",
+        "multi_step_reasoning"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveUnreadMultiRecipientEmails()",
+        "successValidator": "assertBulkOperationsAndForwardChain()"
+      },
+      "resetRequirements": {
+        "mustInclude...": true,
+        "minItems": 8
+      },
+      "notes": "Hard task covering bulk filtering, sequential per-email operations, and forward chain.",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "viewCount",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 items were viewed"
+      }
+    }
+  ]
+}

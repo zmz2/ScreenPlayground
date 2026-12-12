@@ -1,0 +1,3041 @@
+{
+  "appId": "habit",
+  "appName": "Habit Tracker",
+  "version": "1.0.0",
+  "task": {
+    "templates": [
+      {
+        "id": "habit__easy__001",
+        "appId": "habit",
+        "title": "Create a New Habit",
+        "difficulty": "easy",
+        "instruction": "Create a new habit with a name, a weekly target, and assign it to a group. Use any group that is not the default group.",
+        "goal": "Verify the agent can create a habit with all required fields and a non-default group.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Habits list is freshly loaded with groups available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "group_assignment",
+          "selectionRule": "select any group that is not the most common group among existing habits (avoid the default)",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new habit exists in the habits list that was not present before",
+          "The new habit has a non-empty name",
+          "The new habit has a target value greater than 0",
+          "The new habit's group is not the most common existing group"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr001a",
+              "eventName": "apps:habit:create_habit",
+              "reward": 20,
+              "once": true,
+              "label": "Created new habit"
+            },
+            {
+              "id": "pr001b",
+              "eventName": "apps:habit:set_group",
+              "reward": 15,
+              "once": true,
+              "label": "Assigned habit to a group"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "default_group_used",
+              "penalty": -10,
+              "condition": "Habit was assigned to the most common/default group"
+            }
+          ],
+          "doneCondition": "New habit created with name, target, and non-default group",
+          "failureCondition": "Habit creation fails or any required field is missing",
+          "maxSteps": 5
+        },
+        "antiCheatNotes": [
+          "Verify the habit was actually created and persists in the list",
+          "Check the group is not the most common existing group"
+        ],
+        "estimatedSteps": 4,
+        "requiredCapabilities": [
+          "navigation",
+          "form_filling",
+          "group_selection"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveNonDefaultGroup()",
+          "successValidator": "assertNewHabitCreated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Easy task testing basic habit creation with group assignment.",
+        "stages": [
+          {
+            "id": "pr001a",
+            "label": "Created new habit",
+            "successSignals": [
+              "apps:habit:create_habit"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr001b",
+            "label": "Assigned habit to a group",
+            "successSignals": [
+              "apps:habit:set_group"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "habitsCreated",
+          "operator": ">",
+          "value": 0,
+          "description": "A new habit was created by the agent"
+        }
+      },
+      {
+        "id": "habit__easy__002",
+        "appId": "habit",
+        "title": "Complete a Habit Check-in",
+        "difficulty": "easy",
+        "instruction": "Find a habit that has not been completed today and mark it as done for today.",
+        "goal": "Verify the agent can identify an incomplete habit and perform a check-in.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least one habit exists that has doneToday set to false"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit",
+          "selectionRule": "select any habit where doneToday is false, preferring the one with the lowest current streak",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected habit's doneToday state changed from false to true",
+          "The habit's streak increased by at least 1",
+          "The check-in was recorded in the actionHistory"
+        ],
+        "rewardSpec": {
+          "terminalReward": 40,
+          "progressRewards": [
+            {
+              "id": "pr002",
+              "eventName": "apps:habit:complete_checkin",
+              "reward": 35,
+              "once": true,
+              "label": "Completed habit check-in"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "already_completed",
+              "penalty": -10,
+              "condition": "Attempted to check in a habit that was already done today"
+            }
+          ],
+          "doneCondition": "An incomplete habit has been checked in for today",
+          "failureCondition": "No check-in occurred or wrong habit was selected",
+          "maxSteps": 4
+        },
+        "antiCheatNotes": [
+          "Verify the habit was not already done today before the check-in",
+          "Check the streak actually increased"
+        ],
+        "estimatedSteps": 3,
+        "requiredCapabilities": [
+          "navigation",
+          "state_reading",
+          "check_in"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveIncompleteHabitWithLowestStreak()",
+          "successValidator": "assertHabitCheckedIn()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing basic check-in capability.",
+        "stages": [
+          {
+            "id": "pr002",
+            "label": "Completed habit check-in",
+            "successSignals": [
+              "apps:habit:complete_checkin"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "completedCheckins",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 check-in completed"
+        }
+      },
+      {
+        "id": "habit__easy__003",
+        "appId": "habit",
+        "title": "View Today's Progress Overview",
+        "difficulty": "easy",
+        "instruction": "Navigate to the habit dashboard and read the count of habits completed today versus the total number of habits. Then complete a check-in for one habit that has not been done today to improve today's progress.",
+        "goal": "Verify the agent can navigate to the dashboard and read today's progress statistics.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Habits list is loaded with some potentially done today"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "progress_stats",
+          "selectionRule": "read doneToday count and total habits count directly from store state",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "Current page is the habit dashboard/index",
+          "The agent correctly reports the doneToday count matching the store getter",
+          "The agent correctly reports the total habits count matching habits.length"
+        ],
+        "rewardSpec": {
+          "terminalReward": 30,
+          "progressRewards": [
+            {
+              "id": "pr003",
+              "eventName": "apps:habit:complete_checkin",
+              "reward": 30,
+              "once": true,
+              "label": "Completed a check-in to improve progress"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Agent correctly reports today's done count and total habits count",
+          "failureCondition": "Agent navigates to wrong page or reports incorrect counts",
+          "maxSteps": 3
+        },
+        "antiCheatNotes": [
+          "Verify the agent reads the actual stats, not hardcoded values",
+          "The counts vary per reset"
+        ],
+        "estimatedSteps": 2,
+        "requiredCapabilities": [
+          "navigation",
+          "data_reading"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTodayProgressStats()",
+          "successValidator": "assertReportedStatsMatchStore()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Simple navigation and data reading task.",
+        "stages": [
+          {
+            "id": "pr003",
+            "label": "Completed a check-in to improve progress",
+            "successSignals": [
+              "apps:habit:complete_checkin"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "completedCheckins",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 check-in completed after viewing dashboard"
+        }
+      },
+      {
+        "id": "habit__medium__001",
+        "appId": "habit",
+        "title": "Check In All Incomplete Habits by Streak Priority",
+        "difficulty": "medium",
+        "instruction": "Identify all habits that have not been completed today. Complete them in order from the lowest streak to the highest streak, so that habits at risk of breaking their streak are prioritized.",
+        "goal": "Complete batch check-in capability with dynamic priority ordering based on streak data.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least 3 habits exist that have doneToday set to false with varying streaks"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit_set",
+          "selectionRule": "filter habits where doneToday is false, sort by streak ascending, check them in in that order",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All previously incomplete habits now have doneToday set to true",
+          "The check-ins were performed in ascending streak order",
+          "Each habit's streak was correctly updated after check-in",
+          "The actionHistory contains check-in entries for all previously incomplete habits"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr006",
+              "eventName": "apps:habit:complete_checkin",
+              "reward": 25,
+              "once": false,
+              "label": "Completed a check-in"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_batch",
+              "penalty": -15,
+              "condition": "Not all incomplete habits were checked in"
+            },
+            {
+              "name": "wrong_order",
+              "penalty": -10,
+              "condition": "Check-ins were not performed in ascending streak order"
+            }
+          ],
+          "doneCondition": "All previously incomplete habits are now checked in, in streak-priority order",
+          "failureCondition": "Any incomplete habit was missed or check-in order was wrong",
+          "maxSteps": 12
+        },
+        "antiCheatNotes": [
+          "Verify the check-in order matches ascending streak order",
+          "Check all previously incomplete habits are now done"
+        ],
+        "estimatedSteps": 8,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "sorting",
+          "batch_operations",
+          "check_in"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveIncompleteHabitsSortedByStreak()",
+          "successValidator": "assertAllIncompleteHabitsCheckedInOrder()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing batch check-in with streak-based prioritization.",
+        "stages": [
+          {
+            "id": "pr006",
+            "label": "Completed a check-in",
+            "successSignals": [
+              "apps:habit:complete_checkin"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "completedCheckins",
+          "operator": ">=",
+          "value": 2,
+          "description": "At least 2 check-ins completed"
+        }
+      },
+      {
+        "id": "habit__medium__002",
+        "appId": "habit",
+        "title": "Set a Habit as Today's Focus and Update Its Target",
+        "difficulty": "medium",
+        "instruction": "Find the habit with the longest current streak, set it as today's focus, and then increase its weekly target by 1.",
+        "goal": "Complete focus management and target modification based on streak analysis.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least 2 habits exist with different streak values"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit",
+          "selectionRule": "select the habit with the maximum streak value, set as focus and increase its target by 1",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "focus state is set to the id of the habit with the longest streak",
+          "The focused habit's target value is 1 greater than its original target",
+          "The habit's name and other properties remain unchanged"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr008",
+              "eventName": "apps:habit:set_focus",
+              "reward": 25,
+              "once": true,
+              "label": "Set habit as today's focus"
+            },
+            {
+              "id": "pr009",
+              "eventName": "apps:habit:update_target",
+              "reward": 35,
+              "once": true,
+              "label": "Increased weekly target"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_habit_focused",
+              "penalty": -15,
+              "condition": "Focus was set on a habit that does not have the longest streak"
+            },
+            {
+              "name": "target_not_increased",
+              "penalty": -10,
+              "condition": "Target was not increased by exactly 1"
+            }
+          ],
+          "doneCondition": "Habit with longest streak is set as focus and its target increased by 1",
+          "failureCondition": "Wrong habit focused or target not updated correctly",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the focused habit truly has the longest streak",
+          "Check the target increased by exactly 1, not more or less"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "comparison",
+          "focus_management",
+          "target_modification"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLongestStreakHabit()",
+          "successValidator": "assertFocusAndTargetUpdated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing streak-based focus selection and target modification.",
+        "stages": [
+          {
+            "id": "pr008",
+            "label": "Set habit as today's focus",
+            "successSignals": [
+              "apps:habit:set_focus"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr009",
+            "label": "Increased weekly target",
+            "successSignals": [
+              "apps:habit:update_target"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "focus",
+          "description": "Today's focus habit has been set"
+        }
+      },
+      {
+        "id": "habit__medium__003",
+        "appId": "habit",
+        "title": "Apply a Template and Complete One Generated Habit",
+        "difficulty": "medium",
+        "instruction": "Navigate to the rituals or templates page and apply a habit template to generate new habits. After the template is applied, complete the check-in for the first newly generated habit.",
+        "goal": "Complete template application followed by immediate check-in of a generated habit.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Templates are available (health, study, or focus types)"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "template",
+          "selectionRule": "select any available template type, apply it, then complete the first habit that was newly generated by that template",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "templateAppliedCount increased by 1",
+          "New habits were added to the habits list matching the template",
+          "The first newly generated habit has doneToday set to true",
+          "The templateAppliedCount event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 65,
+          "progressRewards": [
+            {
+              "id": "pr010",
+              "eventName": "apps:habit:apply_template",
+              "reward": 30,
+              "once": true,
+              "label": "Applied habit template"
+            },
+            {
+              "id": "pr011",
+              "eventName": "apps:habit:complete_checkin",
+              "reward": 35,
+              "once": true,
+              "label": "Checked in first generated habit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_habit_checked",
+              "penalty": -15,
+              "condition": "Check-in was not performed on a habit generated by the template"
+            }
+          ],
+          "doneCondition": "Template applied and first generated habit checked in",
+          "failureCondition": "Template not applied or wrong habit checked in",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the checked-in habit was generated by the template, not a pre-existing one",
+          "Check templateAppliedCount actually increased"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "template_application",
+          "check_in",
+          "state_tracking"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveTemplateAndGeneratedHabit()",
+          "successValidator": "assertTemplateAppliedAndHabitChecked()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing template application and immediate check-in.",
+        "stages": [
+          {
+            "id": "pr010",
+            "label": "Applied habit template",
+            "successSignals": [
+              "apps:habit:apply_template"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr011",
+            "label": "Checked in first generated habit",
+            "successSignals": [
+              "apps:habit:complete_checkin"
+            ],
+            "eventMinCount": 1,
+            "reward": 35,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "templateAppliedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "completedCheckins",
+              "operator": ">=",
+              "value": 1
+            }
+          ],
+          "description": "Template applied and at least 1 generated habit checked in"
+        }
+      },
+      {
+        "id": "habit__medium__004",
+        "appId": "habit",
+        "title": "Log a Fail Reason for an Incomplete Habit",
+        "difficulty": "medium",
+        "instruction": "Find a habit that has not been completed today, log a reason for why it was not completed, then view the fail reason statistics to see the most common failure reason across all habits.",
+        "goal": "Complete fail reason logging and statistics viewing for habit analysis.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least one habit exists with doneToday set to false"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit_and_reason",
+          "selectionRule": "select the incomplete habit with the highest streak (most at risk), log a descriptive fail reason, then view stats",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected habit is one that has doneToday set to false",
+          "The selected habit has the highest streak among all incomplete habits",
+          "A fail reason was recorded for the selected habit in failReasons",
+          "Fail reason statistics were viewed and topFailReason was computed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr013",
+              "eventName": "apps:habit:mark_fail_reason",
+              "reward": 25,
+              "once": true,
+              "label": "Logged fail reason"
+            },
+            {
+              "id": "pr014",
+              "eventName": "apps:habit:view_fail_reason_stats",
+              "reward": 30,
+              "once": true,
+              "label": "Viewed fail reason statistics"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_habit_selected",
+              "penalty": -10,
+              "condition": "Selected habit does not have the highest streak among incomplete habits"
+            },
+            {
+              "name": "fail_reason_empty",
+              "penalty": -10,
+              "condition": "Fail reason text is empty or not meaningful"
+            }
+          ],
+          "doneCondition": "Fail reason logged for highest-streak incomplete habit and stats viewed",
+          "failureCondition": "Wrong habit selected or fail reason not recorded",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the selected habit is incomplete and has the highest streak among incomplete ones",
+          "Check the fail reason is actually stored in failReasons"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "comparison",
+          "fail_logging",
+          "statistics"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHighestStreakIncompleteHabit()",
+          "successValidator": "assertFailReasonLoggedAndStatsViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Medium task testing fail reason management with streak-based prioritization.",
+        "stages": [
+          {
+            "id": "pr013",
+            "label": "Logged fail reason",
+            "successSignals": [
+              "apps:habit:mark_fail_reason"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr014",
+            "label": "Viewed fail reason statistics",
+            "successSignals": [
+              "apps:habit:view_fail_reason_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 30,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_comparison",
+          "target": "store",
+          "field": "missReasonCount",
+          "operator": ">=",
+          "value": 1,
+          "description": "At least 1 miss reason recorded"
+        }
+      },
+      {
+        "id": "habit__hard__001",
+        "appId": "habit",
+        "title": "Complete Weekly Challenge with All Checklist Items",
+        "difficulty": "hard",
+        "instruction": "Review the weekly challenge checklist. Complete each required checklist item: check in enough habits to meet the weekly target count, log at least one mood entry, and set a reminder window. After all checklist items are checked, submit the challenge.",
+        "goal": "Complete complete weekly challenge flow requiring multiple habit operations and challenge management.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Challenge checklist exists with items: weekly check-ins, mood log, reminder window"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "challenge_completion",
+          "selectionRule": "complete the checklist items in order: first complete enough habits to meet weekTarget, then log mood, then set reminder window, finally submit",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The number of habits completed today meets or exceeds the challenge weekTarget",
+          "A mood entry was logged (moodLogs has at least one new entry)",
+          "The reminderWindow was set to a valid time range",
+          "All challenge checklist items have checked set to true",
+          "challenge.completed is set to true",
+          "The challenge submit event was emitted"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr015",
+              "eventName": "apps:habit:review_challenge_checklist",
+              "reward": 10,
+              "once": true,
+              "label": "Reviewed challenge checklist"
+            },
+            {
+              "id": "pr016",
+              "eventName": "apps:habit:complete_required_checkins",
+              "reward": 15,
+              "once": true,
+              "label": "Completed required number of check-ins"
+            },
+            {
+              "id": "pr017",
+              "eventName": "apps:habit:log_mood_entry",
+              "reward": 10,
+              "once": true,
+              "label": "Logged mood entry"
+            },
+            {
+              "id": "pr018",
+              "eventName": "apps:habit:set_reminder_window",
+              "reward": 10,
+              "once": true,
+              "label": "Set reminder window"
+            },
+            {
+              "id": "pr019",
+              "eventName": "apps:habit:submit_challenge",
+              "reward": 15,
+              "once": true,
+              "label": "Submitted weekly challenge"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "challenge_not_completed",
+              "penalty": -30,
+              "condition": "Challenge was submitted but not all checklist items were checked"
+            },
+            {
+              "name": "insufficient_checkins",
+              "penalty": -15,
+              "condition": "Number of check-ins does not meet the weekTarget"
+            },
+            {
+              "name": "no_mood_logged",
+              "penalty": -10,
+              "condition": "No mood entry was logged as required"
+            }
+          ],
+          "doneCondition": "All challenge checklist items completed and challenge submitted successfully",
+          "failureCondition": "Any checklist item not completed or challenge submission fails",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify all checklist items are actually checked before submission",
+          "Check the challenge.completed flag is set to true",
+          "Confirm enough check-ins were performed to meet the weekTarget"
+        ],
+        "estimatedSteps": 15,
+        "requiredCapabilities": [
+          "navigation",
+          "check_in",
+          "mood_logging",
+          "reminder_management",
+          "challenge_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveChallengeChecklistItems()",
+          "successValidator": "assertCompleteChallengeSubmission()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task testing complete weekly challenge lifecycle.",
+        "stages": [
+          {
+            "id": "pr015",
+            "label": "Reviewed challenge checklist",
+            "successSignals": [
+              "apps:habit:review_challenge_checklist"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr016",
+            "label": "Completed required number of check-ins",
+            "successSignals": [
+              "apps:habit:complete_required_checkins"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr017",
+            "label": "Logged mood entry",
+            "successSignals": [
+              "apps:habit:log_mood_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr018",
+            "label": "Set reminder window",
+            "successSignals": [
+              "apps:habit:set_reminder_window"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr019",
+            "label": "Submitted weekly challenge",
+            "successSignals": [
+              "apps:habit:submit_challenge"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_equals",
+          "target": "store",
+          "field": "challenge.completed",
+          "value": true,
+          "description": "Weekly challenge has been completed"
+        }
+      },
+      {
+        "id": "habit__hard__002",
+        "appId": "habit",
+        "title": "Habit Recovery: Analyze Failed Habits and Apply Recovery Wizard",
+        "difficulty": "hard",
+        "instruction": "Identify all habits that have not been checked in today and have a streak greater than 0 (at risk of breaking). For each at-risk habit, log a fail reason. Then view the fail reason statistics to determine the top failure reason. Run the recovery wizard to get a recovery suggestion. Apply the adaptive reminder adjustment based on the recovery suggestion. Finally, check in the habit that has the absolute highest streak among all at-risk habits.",
+        "goal": "Complete a complex habit recovery workflow involving risk analysis, fail logging, statistics analysis, recovery wizard, and targeted check-in.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least 3 habits exist that are incomplete today with streak > 0"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "at_risk_habits",
+          "selectionRule": "filter habits where doneToday is false AND streak > 0, log fail reasons for all, then check in the one with the maximum streak",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "All at-risk habits (incomplete with streak > 0) have fail reasons logged",
+          "Fail reason statistics were viewed and topFailReason is set",
+          "Recovery wizard was run (recoveryWizardRuns increased)",
+          "Adaptive reminder was applied (reminderWindow changed)",
+          "The habit with the highest streak among at-risk habits was checked in",
+          "That habit's doneToday is now true and streak increased"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr021",
+              "eventName": "apps:habit:mark_fail_reason",
+              "reward": 15,
+              "once": false,
+              "label": "Logged fail reason for an at-risk habit"
+            },
+            {
+              "id": "pr022",
+              "eventName": "apps:habit:view_fail_reason_stats",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed fail reason statistics"
+            },
+            {
+              "id": "pr023",
+              "eventName": "apps:habit:run_recovery_wizard",
+              "reward": 10,
+              "once": true,
+              "label": "Ran recovery wizard"
+            },
+            {
+              "id": "pr024",
+              "eventName": "apps:habit:apply_adaptive_reminder",
+              "reward": 10,
+              "once": true,
+              "label": "Applied adaptive reminder"
+            },
+            {
+              "id": "pr025",
+              "eventName": "apps:habit:complete_checkin",
+              "reward": 15,
+              "once": true,
+              "label": "Checked in highest-streak at-risk habit"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "missed_at_risk_habit",
+              "penalty": -20,
+              "condition": "Not all at-risk habits had fail reasons logged"
+            },
+            {
+              "name": "wrong_habit_checked",
+              "penalty": -20,
+              "condition": "The checked-in habit is not the one with the highest streak among at-risk habits"
+            },
+            {
+              "name": "recovery_not_applied",
+              "penalty": -10,
+              "condition": "Recovery wizard was not run or adaptive reminder not applied"
+            }
+          ],
+          "doneCondition": "All at-risk habits logged, recovery applied, highest-streak habit checked in",
+          "failureCondition": "Any analysis, logging, or check-in step fails",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify all at-risk habits (incomplete with streak > 0) had fail reasons logged",
+          "Check the final checked-in habit truly has the highest streak among at-risk habits",
+          "Confirm adaptive reminder was actually applied and reminderWindow changed"
+        ],
+        "estimatedSteps": 16,
+        "requiredCapabilities": [
+          "navigation",
+          "filtering",
+          "comparison",
+          "fail_logging",
+          "statistics",
+          "recovery_management",
+          "check_in",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAtRiskHabitsAndHighestStreak()",
+          "successValidator": "assertCompleteHabitRecoveryWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task involving risk analysis, recovery workflow, and targeted intervention.",
+        "stages": [
+          {
+            "id": "pr021",
+            "label": "Logged fail reason for an at-risk habit",
+            "successSignals": [
+              "apps:habit:mark_fail_reason"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr022",
+            "label": "Viewed fail reason statistics",
+            "successSignals": [
+              "apps:habit:view_fail_reason_stats"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr023",
+            "label": "Ran recovery wizard",
+            "successSignals": [
+              "apps:habit:run_recovery_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr024",
+            "label": "Applied adaptive reminder",
+            "successSignals": [
+              "apps:habit:apply_adaptive_reminder"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr025",
+            "label": "Checked in highest-streak at-risk habit",
+            "successSignals": [
+              "apps:habit:complete_checkin"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "completedCheckins",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "recoveryWizardRuns",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "adaptiveReminderAdjustments",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Recovery wizard run, adaptive reminder applied, and highest-streak habit checked in"
+        }
+      },
+      {
+        "id": "habit__hard__003",
+        "appId": "habit",
+        "title": "Expand a Largest Habit Group Around Its Strongest Streak",
+        "difficulty": "hard",
+        "instruction": "Choose a group tied for the most habits and make one of its highest-streak habits today's focus. Give that habit a different weekly target and a new non-empty note, then add one new habit to the same group and leave both habits complete for today.",
+        "goal": "Complete an identity-preserving focus, edit, creation, and check-in workflow.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Habits are distributed across multiple groups with clear group sizes"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "largest_group_highest_streak_expansion",
+          "selectionRule": "accept maximum group-count ties and maximum streak ties within the chosen group, then bind focus edits and exactly one same-group created habit",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The focus habit belongs to a reset maximum-count group",
+          "It is tied for maximum reset streak within the chosen group",
+          "Its weekly target differs from reset and its new non-empty note differs from reset",
+          "Exactly one rollout-local habit is created in the same group",
+          "The focus and new habit both finish complete for today",
+          "The new habit receives a matching rollout-local check-in"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr027",
+              "eventName": "apps:habit:set_focus",
+              "reward": 12,
+              "once": true,
+              "label": "Selected the focus habit"
+            },
+            {
+              "id": "pr028",
+              "eventName": "apps:habit:update_target",
+              "reward": 12,
+              "once": true,
+              "label": "Changed its weekly target"
+            },
+            {
+              "id": "pr029",
+              "eventName": "apps:habit:update_note",
+              "reward": 12,
+              "once": true,
+              "label": "Saved its new note"
+            },
+            {
+              "id": "pr030",
+              "eventName": "apps:habit:create_habit",
+              "reward": 18,
+              "once": true,
+              "label": "Created one same-group habit"
+            },
+            {
+              "id": "pr031",
+              "eventName": "apps:habit:complete_checkin",
+              "reward": 20,
+              "once": true,
+              "label": "Completed the new habit today"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "wrong_group_stacked",
+              "penalty": -20,
+              "condition": "Habit stack was not created for the group with the most habits"
+            },
+            {
+              "name": "insights_not_applied",
+              "penalty": -15,
+              "condition": "Not all insight cards had their suggestions applied"
+            },
+            {
+              "name": "ritual_incomplete",
+              "penalty": -15,
+              "condition": "Ritual was created but first step not completed or no reflection submitted"
+            }
+          ],
+          "doneCondition": "A maximum-group highest-streak focus is edited and expanded by one same-group completed habit",
+          "failureCondition": "Wrong focus/group, unchanged edit, extra habit, group mismatch, or either required final completion missing",
+          "maxSteps": 22
+        },
+        "antiCheatNotes": [
+          "Verify the habit stack was created for the group with the actual maximum habit count",
+          "Check all insight cards were both viewed and had their suggestions applied",
+          "Confirm the ritual has at least 3 steps and the first one is marked done"
+        ],
+        "estimatedSteps": 18,
+        "requiredCapabilities": [
+          "navigation",
+          "group_analysis",
+          "comparison",
+          "form_filling",
+          "creation",
+          "state_modification",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveLargestGroupAndInsightFlow()",
+          "successValidator": "assertCompleteStackInsightRitualWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 8
+        },
+        "notes": "Hard task covering stack creation, insight application, and ritual management.",
+        "stages": [
+          {
+            "id": "pr027",
+            "label": "Selected the focus habit",
+            "successSignals": [
+              "apps:habit:set_focus"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr028",
+            "label": "Changed its weekly target",
+            "successSignals": [
+              "apps:habit:update_target"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr029",
+            "label": "Saved its new note",
+            "successSignals": [
+              "apps:habit:update_note"
+            ],
+            "eventMinCount": 1,
+            "reward": 12,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr030",
+            "label": "Created one same-group habit",
+            "successSignals": [
+              "apps:habit:create_habit"
+            ],
+            "eventMinCount": 1,
+            "reward": 18,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr031",
+            "label": "Completed the new habit today",
+            "successSignals": [
+              "apps:habit:complete_checkin"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_not_empty",
+              "field": "focus",
+              "description": "A focus habit is selected."
+            },
+            {
+              "type": "benchmark_task_contract",
+              "taskId": "habit__hard__003",
+              "description": "Resolve the requested target from live benchmark state and verify the resulting business state."
+            }
+          ],
+          "description": "Business final state plus executable dynamic-target validation.",
+          "auditTag": "benchmark-v2-target-contract"
+        }
+      },
+      {
+        "id": "habit__easy__004",
+        "appId": "habit",
+        "title": "Snooze a Habit and Set Its Reminder Time",
+        "difficulty": "easy",
+        "instruction": "Find any habit in the list, snooze it to temporarily hide it from the active view, and then set its reminder time to Evening.",
+        "goal": "Verify the agent can snooze a habit and change its reminder time slot.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least one habit exists that can be snoozed"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit",
+          "selectionRule": "select any habit from the list, snooze it, and set its time to Evening",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected habit's snoozed state was toggled",
+          "The habit's time was set to Evening",
+          "Both actions were recorded in actionHistory"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr033",
+              "eventName": "apps:habit:snooze",
+              "reward": 15,
+              "once": true,
+              "label": "Snoozed a habit"
+            },
+            {
+              "id": "pr034",
+              "eventName": "apps:habit:set_time",
+              "reward": 20,
+              "once": true,
+              "label": "Set reminder time to Evening"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Habit snoozed and reminder time set to Evening",
+          "failureCondition": "Snooze or time set failed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the habit's snoozed flag was toggled",
+          "Check the time was actually changed to Evening"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "state_reading",
+          "snooze_management",
+          "time_setting"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyHabit()",
+          "successValidator": "assertSnoozeAndTimeSet()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing snooze and reminder time management.",
+        "stages": [
+          {
+            "id": "pr033",
+            "label": "Snoozed a habit",
+            "successSignals": [
+              "apps:habit:snooze"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr034",
+            "label": "Set reminder time to Evening",
+            "successSignals": [
+              "apps:habit:set_time"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "actionHistory",
+          "description": "Actions were recorded in history"
+        }
+      },
+      {
+        "id": "habit__easy__005",
+        "appId": "habit",
+        "title": "Pause a Habit and View Check-in Distribution",
+        "difficulty": "easy",
+        "instruction": "Find any habit, pause it to temporarily suspend check-ins, then view the check-in time distribution to see when habits are most commonly completed.",
+        "goal": "Verify the agent can pause a habit and view check-in distribution statistics.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least one habit exists that can be paused"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit",
+          "selectionRule": "select any habit, pause it, then view the check-in distribution",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The selected habit was added to pausedHabitIds",
+          "The check-in distribution was viewed and returned time bucket data",
+          "Both actions were recorded in actionHistory"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr035",
+              "eventName": "apps:habit:pause_habit",
+              "reward": 15,
+              "once": true,
+              "label": "Paused a habit"
+            },
+            {
+              "id": "pr036",
+              "eventName": "apps:habit:view_checkin_distribution",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed check-in distribution"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Habit paused and check-in distribution viewed",
+          "failureCondition": "Pause or distribution view failed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the habit ID is in pausedHabitIds",
+          "Check the distribution data was actually returned"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "state_reading",
+          "pause_management",
+          "statistics_viewing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveAnyHabit()",
+          "successValidator": "assertPauseAndDistributionViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing habit pausing and distribution viewing.",
+        "stages": [
+          {
+            "id": "pr035",
+            "label": "Paused a habit",
+            "successSignals": [
+              "apps:habit:pause_habit"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr036",
+            "label": "Viewed check-in distribution",
+            "successSignals": [
+              "apps:habit:view_checkin_distribution"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "pausedHabitIds",
+          "description": "At least one habit was paused"
+        }
+      },
+      {
+        "id": "habit__easy__006",
+        "appId": "habit",
+        "title": "Log Mood Entry and Set Reminder Window",
+        "difficulty": "easy",
+        "instruction": "Log a mood entry with a note describing how you feel today, then set a reminder window for when you want to receive habit check-in reminders.",
+        "goal": "Verify the agent can log mood data and configure reminder windows.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Mood logging and reminder window features are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "mood_and_reminder",
+          "selectionRule": "log a mood entry with a descriptive note, then set reminder window to a valid time range",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new mood entry was added to moodLogs with a non-empty mood and note",
+          "The reminderWindow was set to a valid time range string",
+          "Both actions were recorded in actionHistory"
+        ],
+        "rewardSpec": {
+          "terminalReward": 35,
+          "progressRewards": [
+            {
+              "id": "pr037",
+              "eventName": "apps:habit:log_mood_entry",
+              "reward": 15,
+              "once": true,
+              "label": "Logged mood entry"
+            },
+            {
+              "id": "pr038",
+              "eventName": "apps:habit:set_reminder_window",
+              "reward": 20,
+              "once": true,
+              "label": "Set reminder window"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Mood logged and reminder window set",
+          "failureCondition": "Mood logging or reminder window setting failed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify the mood entry has a non-empty mood value",
+          "Check the reminderWindow was actually changed"
+        ],
+        "estimatedSteps": 5,
+        "requiredCapabilities": [
+          "navigation",
+          "mood_logging",
+          "reminder_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveMoodAndReminder()",
+          "successValidator": "assertMoodLoggedAndReminderSet()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Easy task testing mood logging and reminder window configuration.",
+        "stages": [
+          {
+            "id": "pr037",
+            "label": "Logged mood entry",
+            "successSignals": [
+              "apps:habit:log_mood_entry"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr038",
+            "label": "Set reminder window",
+            "successSignals": [
+              "apps:habit:set_reminder_window"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_not_empty",
+          "target": "store",
+          "field": "moodLogs",
+          "description": "At least one mood entry was logged"
+        }
+      },
+      {
+        "id": "habit__medium__005",
+        "appId": "habit",
+        "title": "Configure Auto Source and Trigger Auto Check-in",
+        "difficulty": "medium",
+        "instruction": "Select a habit, set its type to positive, connect an auto source (e.g., healthkit with steps metric and threshold 5000), then trigger an auto check-in with a metric value that meets the threshold.",
+        "goal": "Complete auto-source configuration and automated check-in triggering based on metric thresholds.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least one habit exists that is not done today"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit_and_auto_source",
+          "selectionRule": "select any incomplete habit, set its type, connect auto source with threshold 5000, then auto check-in with metric value 6000",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The habit's type was set to positive",
+          "An auto source was connected with provider, metric, and threshold",
+          "The auto check-in was triggered and the metric value met the threshold",
+          "The habit's doneToday was set to true after auto check-in",
+          "autoCheckinCount was incremented"
+        ],
+        "rewardSpec": {
+          "terminalReward": 60,
+          "progressRewards": [
+            {
+              "id": "pr039",
+              "eventName": "apps:habit:set_type",
+              "reward": 15,
+              "once": true,
+              "label": "Set habit type"
+            },
+            {
+              "id": "pr040",
+              "eventName": "apps:habit:connect_auto_source",
+              "reward": 20,
+              "once": true,
+              "label": "Connected auto source"
+            },
+            {
+              "id": "pr041",
+              "eventName": "apps:habit:auto_checkin",
+              "reward": 25,
+              "once": true,
+              "label": "Triggered auto check-in"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "metric_below_threshold",
+              "penalty": -15,
+              "condition": "Auto check-in metric value was below the configured threshold"
+            }
+          ],
+          "doneCondition": "Auto source connected and auto check-in triggered successfully",
+          "failureCondition": "Auto source not connected or auto check-in failed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify the auto source was actually connected with correct parameters",
+          "Check the metric value met the threshold before auto check-in",
+          "Confirm autoCheckinCount was incremented"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "type_management",
+          "auto_source_config",
+          "auto_checkin",
+          "threshold_comparison"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveIncompleteHabitForAutoCheckin()",
+          "successValidator": "assertAutoCheckinTriggered()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing auto-source configuration and threshold-based auto check-in.",
+        "stages": [
+          {
+            "id": "pr039",
+            "label": "Set habit type",
+            "successSignals": [
+              "apps:habit:set_type"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr040",
+            "label": "Connected auto source",
+            "successSignals": [
+              "apps:habit:connect_auto_source"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr041",
+            "label": "Triggered auto check-in",
+            "successSignals": [
+              "apps:habit:auto_checkin"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "autoCheckinCount",
+          "value": 0,
+          "description": "At least 1 auto check-in was triggered"
+        }
+      },
+      {
+        "id": "habit__medium__006",
+        "appId": "habit",
+        "title": "View Heatmap, Check Accountability, and View Recovery Plan",
+        "difficulty": "medium",
+        "instruction": "View the monthly heatmap to see streak patterns across all habits. Then perform an accountability check-in for a habit. Finally, view the recovery plan to see suggestions for habits at risk.",
+        "goal": "Complete data viewing, accountability tracking, and recovery plan access in a combined workflow.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least one habit exists for accountability check-in"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit_and_views",
+          "selectionRule": "view month heatmap, perform accountability check-in on any habit, then view recovery plan",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The monthly heatmap was viewed (heatmapViewedCount incremented)",
+          "An accountability check-in was performed (accountabilityCheckins incremented)",
+          "The recovery plan was viewed (recoveryPlanViewedCount incremented)",
+          "All actions were recorded in actionHistory"
+        ],
+        "rewardSpec": {
+          "terminalReward": 55,
+          "progressRewards": [
+            {
+              "id": "pr042",
+              "eventName": "apps:habit:view_month_heatmap",
+              "reward": 15,
+              "once": true,
+              "label": "Viewed monthly heatmap"
+            },
+            {
+              "id": "pr043",
+              "eventName": "apps:habit:checkin_accountability",
+              "reward": 20,
+              "once": true,
+              "label": "Performed accountability check-in"
+            },
+            {
+              "id": "pr044",
+              "eventName": "apps:habit:view_recovery_plan",
+              "reward": 20,
+              "once": true,
+              "label": "Viewed recovery plan"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Heatmap viewed, accountability checked, and recovery plan viewed",
+          "failureCondition": "Any viewing or accountability check failed",
+          "maxSteps": 8
+        },
+        "antiCheatNotes": [
+          "Verify heatmapViewedCount was incremented",
+          "Check accountabilityCheckins was incremented",
+          "Confirm recoveryPlanViewedCount was incremented"
+        ],
+        "estimatedSteps": 7,
+        "requiredCapabilities": [
+          "navigation",
+          "data_viewing",
+          "accountability_tracking",
+          "recovery_planning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHabitForAccountability()",
+          "successValidator": "assertHeatmapAccountabilityRecoveryViewed()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task combining data viewing, accountability, and recovery planning.",
+        "stages": [
+          {
+            "id": "pr042",
+            "label": "Viewed monthly heatmap",
+            "successSignals": [
+              "apps:habit:view_month_heatmap"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr043",
+            "label": "Performed accountability check-in",
+            "successSignals": [
+              "apps:habit:checkin_accountability"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr044",
+            "label": "Viewed recovery plan",
+            "successSignals": [
+              "apps:habit:view_recovery_plan"
+            ],
+            "eventMinCount": 1,
+            "reward": 20,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "heatmapViewedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "accountabilityCheckins",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "recoveryPlanViewedCount",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Heatmap viewed, accountability checked, and recovery plan viewed"
+        }
+      },
+      {
+        "id": "habit__medium__007",
+        "appId": "habit",
+        "title": "Update Points and Unlock a Badge",
+        "difficulty": "medium",
+        "instruction": "Manually update the points total by adding 50 points for consistent habit tracking. Then unlock a new badge called 'Consistency Hero' to reward the achievement.",
+        "goal": "Complete points management and badge unlocking capabilities.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Points system and badge system are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "points_and_badge",
+          "selectionRule": "update points by +50 with reason 'manual_reward', then unlock badge 'Consistency Hero'",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "pointTotal was increased by 50",
+          "pointsUpdateCount was incremented",
+          "The 'Consistency Hero' badge was added to unlockedBadges",
+          "Both actions were recorded in actionHistory"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr045",
+              "eventName": "apps:habit:update_points",
+              "reward": 25,
+              "once": true,
+              "label": "Updated points total"
+            },
+            {
+              "id": "pr046",
+              "eventName": "apps:habit:unlock_badge",
+              "reward": 25,
+              "once": true,
+              "label": "Unlocked a new badge"
+            }
+          ],
+          "penaltyRules": [],
+          "doneCondition": "Points updated and badge unlocked",
+          "failureCondition": "Points update or badge unlock failed",
+          "maxSteps": 6
+        },
+        "antiCheatNotes": [
+          "Verify pointTotal actually increased by 50",
+          "Check the badge name is in unlockedBadges",
+          "Confirm pointsUpdateCount was incremented"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "points_management",
+          "badge_management"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolvePointsAndBadge()",
+          "successValidator": "assertPointsAndBadgeUpdated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing points and badge management.",
+        "stages": [
+          {
+            "id": "pr045",
+            "label": "Updated points total",
+            "successSignals": [
+              "apps:habit:update_points"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr046",
+            "label": "Unlocked a new badge",
+            "successSignals": [
+              "apps:habit:unlock_badge"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_greater_than",
+          "target": "store",
+          "field": "pointsUpdateCount",
+          "value": 0,
+          "description": "Points were updated at least once"
+        }
+      },
+      {
+        "id": "habit__medium__008",
+        "appId": "habit",
+        "title": "Rename a Habit and Update Its Note",
+        "difficulty": "medium",
+        "instruction": "Find a habit with a generic or default name, rename it to something more specific and meaningful. Then update its note field with a reason why this habit is important to maintain.",
+        "goal": "Complete habit renaming and note updating for better habit documentation.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least one habit exists with a name that can be renamed"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "habit",
+          "selectionRule": "select any habit, rename it to a more specific name, then update its note with a meaningful reason",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "The habit's name was changed to a non-empty new name",
+          "The habit's note was updated with a non-empty reason",
+          "Both actions were recorded in actionHistory"
+        ],
+        "rewardSpec": {
+          "terminalReward": 50,
+          "progressRewards": [
+            {
+              "id": "pr047",
+              "eventName": "apps:habit:rename",
+              "reward": 25,
+              "once": true,
+              "label": "Renamed habit"
+            },
+            {
+              "id": "pr048",
+              "eventName": "apps:habit:update_note",
+              "reward": 25,
+              "once": true,
+              "label": "Updated habit note"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "empty_name",
+              "penalty": -10,
+              "condition": "New habit name was empty or whitespace only"
+            }
+          ],
+          "doneCondition": "Habit renamed and note updated with meaningful content",
+          "failureCondition": "Rename or note update failed",
+          "maxSteps": 7
+        },
+        "antiCheatNotes": [
+          "Verify the habit name was actually changed",
+          "Check the note was updated with non-empty content"
+        ],
+        "estimatedSteps": 6,
+        "requiredCapabilities": [
+          "navigation",
+          "state_reading",
+          "renaming",
+          "note_editing"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveHabitForRename()",
+          "successValidator": "assertRenameAndNoteUpdated()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 3
+        },
+        "notes": "Medium task testing habit renaming and note management.",
+        "stages": [
+          {
+            "id": "pr047",
+            "label": "Renamed habit",
+            "successSignals": [
+              "apps:habit:rename"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr048",
+            "label": "Updated habit note",
+            "successSignals": [
+              "apps:habit:update_note"
+            ],
+            "eventMinCount": 1,
+            "reward": 25,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "custom",
+          "code": "store.habits.some(h => h.note && h.note.includes('consistency'))",
+          "description": "A habit's note was updated with meaningful consistency content"
+        }
+      },
+      {
+        "id": "habit__hard__004",
+        "appId": "habit",
+        "title": "Full Habit Lifecycle: Create, Configure, Auto-Checkin, Reward",
+        "difficulty": "hard",
+        "instruction": "Create a new habit. Set its type to positive. Configure its active days (e.g., Monday through Friday). Connect an auto source (healthkit, steps, threshold 5000). Trigger an auto check-in with a metric value of 6000. Then manually update points by 20 and unlock a badge called 'Auto Check-in Pro'.",
+        "goal": "Complete the complete lifecycle of a habit from creation through auto-source configuration, automated check-in, and reward management.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Habits list is loaded and auto-source features are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "full_lifecycle",
+          "selectionRule": "create habit, set type positive, set task days Mon-Fri, connect auto source, auto check-in with 6000 steps, update points +20, unlock badge",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A new habit was created (habitsCreated incremented)",
+          "The habit's type was set to positive",
+          "Active days were configured (activeDaysMap updated for the habit)",
+          "An auto source was connected",
+          "Auto check-in was triggered successfully (autoCheckinCount incremented)",
+          "Points were manually updated (pointsUpdateCount incremented)",
+          "A badge was unlocked (unlockedBadges has new entry)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 80,
+          "progressRewards": [
+            {
+              "id": "pr049",
+              "eventName": "apps:habit:create_habit",
+              "reward": 10,
+              "once": true,
+              "label": "Created new habit"
+            },
+            {
+              "id": "pr050",
+              "eventName": "apps:habit:set_type",
+              "reward": 10,
+              "once": true,
+              "label": "Set habit type"
+            },
+            {
+              "id": "pr051",
+              "eventName": "apps:habit:set_task_days",
+              "reward": 10,
+              "once": true,
+              "label": "Configured active days"
+            },
+            {
+              "id": "pr052",
+              "eventName": "apps:habit:connect_auto_source",
+              "reward": 10,
+              "once": true,
+              "label": "Connected auto source"
+            },
+            {
+              "id": "pr053",
+              "eventName": "apps:habit:auto_checkin",
+              "reward": 15,
+              "once": true,
+              "label": "Triggered auto check-in"
+            },
+            {
+              "id": "pr054",
+              "eventName": "apps:habit:update_points",
+              "reward": 10,
+              "once": true,
+              "label": "Updated points"
+            },
+            {
+              "id": "pr055",
+              "eventName": "apps:habit:unlock_badge",
+              "reward": 15,
+              "once": true,
+              "label": "Unlocked badge"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "auto_checkin_failed",
+              "penalty": -20,
+              "condition": "Auto check-in was not triggered or metric below threshold"
+            }
+          ],
+          "doneCondition": "Full lifecycle completed: create, configure, auto-checkin, reward",
+          "failureCondition": "Any lifecycle step failed",
+          "maxSteps": 18
+        },
+        "antiCheatNotes": [
+          "Verify the habit was actually created",
+          "Check the auto source was connected with correct parameters",
+          "Confirm autoCheckinCount and pointsUpdateCount were incremented",
+          "Verify the badge was unlocked"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "navigation",
+          "habit_creation",
+          "type_management",
+          "schedule_config",
+          "auto_source_config",
+          "auto_checkin",
+          "points_management",
+          "badge_management",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveFullLifecycle()",
+          "successValidator": "assertFullLifecycleCompleted()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task covering the complete habit lifecycle from creation to reward.",
+        "stages": [
+          {
+            "id": "pr049",
+            "label": "Created new habit",
+            "successSignals": [
+              "apps:habit:create_habit"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr050",
+            "label": "Set habit type",
+            "successSignals": [
+              "apps:habit:set_type"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr051",
+            "label": "Configured active days",
+            "successSignals": [
+              "apps:habit:set_task_days"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr052",
+            "label": "Connected auto source",
+            "successSignals": [
+              "apps:habit:connect_auto_source"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr053",
+            "label": "Triggered auto check-in",
+            "successSignals": [
+              "apps:habit:auto_checkin"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr054",
+            "label": "Updated points",
+            "successSignals": [
+              "apps:habit:update_points"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr055",
+            "label": "Unlocked badge",
+            "successSignals": [
+              "apps:habit:unlock_badge"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "habitsCreated",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "autoCheckinCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "pointsUpdateCount",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Habit created, auto check-in triggered, and points updated"
+        }
+      },
+      {
+        "id": "habit__hard__005",
+        "appId": "habit",
+        "title": "Recovery Workflow: Log Miss, View Plan, Recover, Apply Reminder, View Heatmap",
+        "difficulty": "hard",
+        "instruction": "Find an incomplete habit and log a miss reason for it. View the recovery plan for suggestions. Run the recovery wizard. Recover the missed check-in for yesterday's date. Apply an adaptive reminder adjustment. Finally, view the monthly heatmap to verify the recovery's impact on streak patterns.",
+        "goal": "Complete the complete recovery workflow from miss logging through recovery and verification.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "At least one habit exists that is incomplete today with check-in history"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "recovery_workflow",
+          "selectionRule": "find incomplete habit, log miss reason, view recovery plan, run wizard, recover yesterday's miss, apply adaptive reminder, view heatmap",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A miss reason was logged (missReasonCount incremented)",
+          "The recovery plan was viewed (recoveryPlanViewedCount incremented)",
+          "The recovery wizard was run (recoveryWizardRuns incremented)",
+          "A missed check-in was recovered (recoverCount incremented)",
+          "An adaptive reminder was applied (adaptiveReminderAdjustments incremented)",
+          "The monthly heatmap was viewed (heatmapViewedCount incremented)"
+        ],
+        "rewardSpec": {
+          "terminalReward": 70,
+          "progressRewards": [
+            {
+              "id": "pr056",
+              "eventName": "apps:habit:log_miss_reason",
+              "reward": 10,
+              "once": true,
+              "label": "Logged miss reason"
+            },
+            {
+              "id": "pr057",
+              "eventName": "apps:habit:view_recovery_plan",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed recovery plan"
+            },
+            {
+              "id": "pr058",
+              "eventName": "apps:habit:run_recovery_wizard",
+              "reward": 10,
+              "once": true,
+              "label": "Ran recovery wizard"
+            },
+            {
+              "id": "pr059",
+              "eventName": "apps:habit:recover_miss",
+              "reward": 15,
+              "once": true,
+              "label": "Recovered missed check-in"
+            },
+            {
+              "id": "pr060",
+              "eventName": "apps:habit:apply_adaptive_reminder",
+              "reward": 10,
+              "once": true,
+              "label": "Applied adaptive reminder"
+            },
+            {
+              "id": "pr061",
+              "eventName": "apps:habit:view_month_heatmap",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed monthly heatmap"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "recovery_failed",
+              "penalty": -20,
+              "condition": "Recovery of missed check-in failed"
+            }
+          ],
+          "doneCondition": "Complete recovery workflow executed successfully",
+          "failureCondition": "Any recovery step failed",
+          "maxSteps": 16
+        },
+        "antiCheatNotes": [
+          "Verify missReasonCount was incremented",
+          "Check recoverCount was incremented after recovery",
+          "Confirm heatmapViewedCount was incremented"
+        ],
+        "estimatedSteps": 12,
+        "requiredCapabilities": [
+          "navigation",
+          "miss_logging",
+          "recovery_planning",
+          "recovery_wizard",
+          "miss_recovery",
+          "reminder_management",
+          "data_viewing",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRecoveryWorkflow()",
+          "successValidator": "assertCompleteRecoveryWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task covering the complete recovery workflow from miss logging to verification.",
+        "stages": [
+          {
+            "id": "pr056",
+            "label": "Logged miss reason",
+            "successSignals": [
+              "apps:habit:log_miss_reason"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr057",
+            "label": "Viewed recovery plan",
+            "successSignals": [
+              "apps:habit:view_recovery_plan"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr058",
+            "label": "Ran recovery wizard",
+            "successSignals": [
+              "apps:habit:run_recovery_wizard"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr059",
+            "label": "Recovered missed check-in",
+            "successSignals": [
+              "apps:habit:recover_miss"
+            ],
+            "eventMinCount": 1,
+            "reward": 15,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr060",
+            "label": "Applied adaptive reminder",
+            "successSignals": [
+              "apps:habit:apply_adaptive_reminder"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr061",
+            "label": "Viewed monthly heatmap",
+            "successSignals": [
+              "apps:habit:view_month_heatmap"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "missReasonCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "recoveryPlanViewedCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "recoveryWizardRuns",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "heatmapViewedCount",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Miss logged, recovery plan viewed, wizard run, and heatmap viewed"
+        }
+      },
+      {
+        "id": "habit__hard__006",
+        "appId": "habit",
+        "title": "Ritual and Insight Management: Create, Complete, Reflect, Build, Apply, View",
+        "difficulty": "hard",
+        "instruction": "Create a new ritual with 3 steps (e.g., Morning Routine with Drink water, Stretch, Review goals). Complete all 3 steps of the ritual. Submit a reflection for the ritual. Build insight cards based on current data. View each insight card individually. Apply each insight suggestion. Finally, view the check-in distribution to see the impact.",
+        "goal": "Complete comprehensive ritual management and insight application workflow.",
+        "preconditions": {
+          "requires": [
+            "habits_initialized"
+          ],
+          "resetGuarantee": "Ritual and insight features are available"
+        },
+        "dynamicTargetStrategy": {
+          "targetType": "ritual_insight_workflow",
+          "selectionRule": "create ritual with 3 steps, complete all steps, submit reflection, build insights, view each card, apply each suggestion, view distribution",
+          "avoidFixedData": true
+        },
+        "successCriteria": [
+          "A ritual was created with 3 steps",
+          "All 3 ritual steps were completed",
+          "A reflection was submitted (ritualReflectionCount incremented)",
+          "Insight cards were built (insightCards not empty)",
+          "Each insight card was viewed (insightViewCount incremented)",
+          "Each insight suggestion was applied (insightApplyCount incremented)",
+          "Check-in distribution was viewed"
+        ],
+        "rewardSpec": {
+          "terminalReward": 75,
+          "progressRewards": [
+            {
+              "id": "pr062",
+              "eventName": "apps:habit:create_ritual",
+              "reward": 10,
+              "once": true,
+              "label": "Created ritual with 3 steps"
+            },
+            {
+              "id": "pr063",
+              "eventName": "apps:habit:complete_ritual_step",
+              "reward": 10,
+              "once": false,
+              "label": "Completed a ritual step"
+            },
+            {
+              "id": "pr064",
+              "eventName": "apps:habit:submit_ritual_reflection",
+              "reward": 10,
+              "once": true,
+              "label": "Submitted ritual reflection"
+            },
+            {
+              "id": "pr065",
+              "eventName": "apps:habit:build_insight_cards",
+              "reward": 10,
+              "once": true,
+              "label": "Built insight cards"
+            },
+            {
+              "id": "pr066",
+              "eventName": "apps:habit:view_insight_card",
+              "reward": 10,
+              "once": false,
+              "label": "Viewed an insight card"
+            },
+            {
+              "id": "pr067",
+              "eventName": "apps:habit:apply_insight_suggestion",
+              "reward": 10,
+              "once": false,
+              "label": "Applied an insight suggestion"
+            },
+            {
+              "id": "pr068",
+              "eventName": "apps:habit:view_checkin_distribution",
+              "reward": 10,
+              "once": true,
+              "label": "Viewed check-in distribution"
+            }
+          ],
+          "penaltyRules": [
+            {
+              "name": "incomplete_ritual",
+              "penalty": -15,
+              "condition": "Not all ritual steps were completed"
+            },
+            {
+              "name": "insights_not_applied",
+              "penalty": -15,
+              "condition": "Not all insight suggestions were applied"
+            }
+          ],
+          "doneCondition": "Ritual completed with reflection, insights built and applied, distribution viewed",
+          "failureCondition": "Any ritual or insight step failed",
+          "maxSteps": 20
+        },
+        "antiCheatNotes": [
+          "Verify all 3 ritual steps were completed",
+          "Check insightViewCount matches the number of insight cards",
+          "Confirm insightApplyCount matches the number of insight cards"
+        ],
+        "estimatedSteps": 14,
+        "requiredCapabilities": [
+          "navigation",
+          "ritual_management",
+          "insight_management",
+          "statistics_viewing",
+          "multi_step_reasoning"
+        ],
+        "validationHooks": {
+          "targetResolver": "resolveRitualInsightWorkflow()",
+          "successValidator": "assertCompleteRitualInsightWorkflow()"
+        },
+        "resetRequirements": {
+          "mustInclude...": true,
+          "minItems": 5
+        },
+        "notes": "Hard task covering comprehensive ritual and insight management.",
+        "stages": [
+          {
+            "id": "pr062",
+            "label": "Created ritual with 3 steps",
+            "successSignals": [
+              "apps:habit:create_ritual"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr063",
+            "label": "Completed a ritual step",
+            "successSignals": [
+              "apps:habit:complete_ritual_step"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr064",
+            "label": "Submitted ritual reflection",
+            "successSignals": [
+              "apps:habit:submit_ritual_reflection"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr065",
+            "label": "Built insight cards",
+            "successSignals": [
+              "apps:habit:build_insight_cards"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr066",
+            "label": "Viewed an insight card",
+            "successSignals": [
+              "apps:habit:view_insight_card"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr067",
+            "label": "Applied an insight suggestion",
+            "successSignals": [
+              "apps:habit:apply_insight_suggestion"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          },
+          {
+            "id": "pr068",
+            "label": "Viewed check-in distribution",
+            "successSignals": [
+              "apps:habit:view_checkin_distribution"
+            ],
+            "eventMinCount": 1,
+            "reward": 10,
+            "rewardSource": "diagnostic_only",
+            "countsTowardPotential": true,
+            "ordered": true,
+            "synthetic": false
+          }
+        ],
+        "finalCheck": {
+          "type": "field_and",
+          "conditions": [
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "ritualReflectionCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "insightViewCount",
+              "operator": ">",
+              "value": 0
+            },
+            {
+              "type": "field_comparison",
+              "target": "store",
+              "field": "insightApplyCount",
+              "operator": ">",
+              "value": 0
+            }
+          ],
+          "description": "Ritual reflection submitted, insights viewed and applied"
+        }
+      }
+    ]
+  },
+  "openenv": {
+    "storeKey": "habit-app",
+    "instrumentation": {
+      "events": [
+        {
+          "name": "apps:habit:create_habit",
+          "description": "Created new habit"
+        },
+        {
+          "name": "apps:habit:assign_nondefault_group",
+          "description": "Assigned to non-default group"
+        },
+        {
+          "name": "apps:habit:find_incomplete_habit",
+          "description": "Found incomplete habit"
+        },
+        {
+          "name": "apps:habit:navigate_to_dashboard",
+          "description": "Navigate to dashboard"
+        },
+        {
+          "name": "apps:habit:verify_batch_complete",
+          "description": "Verified batch check-in complete"
+        },
+        {
+          "name": "apps:habit:complete_checkin",
+          "description": "Completed habit check-in"
+        },
+        {
+          "name": "apps:habit:view_dashboard",
+          "description": "Viewed habit dashboard"
+        },
+        {
+          "name": "apps:habit:identify_incomplete_habits",
+          "description": "Identified incomplete habits"
+        },
+        {
+          "name": "apps:habit:sort_by_streak",
+          "description": "Sorted by streak ascending"
+        },
+        {
+          "name": "apps:habit:batch_checkin",
+          "description": "Completed all check-ins in order"
+        },
+        {
+          "name": "apps:habit:identify_longest_streak",
+          "description": "Identified habit with longest streak"
+        },
+        {
+          "name": "apps:habit:set_focus",
+          "description": "Set habit as today's focus"
+        },
+        {
+          "name": "apps:habit:update_target",
+          "description": "Increased weekly target"
+        },
+        {
+          "name": "apps:habit:apply_template",
+          "description": "Applied habit template"
+        },
+        {
+          "name": "apps:habit:checkin_generated_habit",
+          "description": "Checked in first generated habit"
+        },
+        {
+          "name": "apps:habit:identify_at_risk_habit",
+          "description": "Identified highest-streak incomplete habit"
+        },
+        {
+          "name": "apps:habit:log_fail_reason",
+          "description": "Logged fail reason"
+        },
+        {
+          "name": "apps:habit:view_fail_stats",
+          "description": "Viewed fail reason statistics"
+        },
+        {
+          "name": "apps:habit:review_challenge_checklist",
+          "description": "Reviewed challenge checklist"
+        },
+        {
+          "name": "apps:habit:complete_required_checkins",
+          "description": "Completed required number of check-ins"
+        },
+        {
+          "name": "apps:habit:log_mood_entry",
+          "description": "Logged mood entry"
+        },
+        {
+          "name": "apps:habit:set_reminder_window",
+          "description": "Set reminder window"
+        },
+        {
+          "name": "apps:habit:submit_challenge",
+          "description": "Submitted weekly challenge"
+        },
+        {
+          "name": "apps:habit:identify_at_risk_habits",
+          "description": "Identified all at-risk habits"
+        },
+        {
+          "name": "apps:habit:log_all_fail_reasons",
+          "description": "Logged fail reasons for all at-risk habits"
+        },
+        {
+          "name": "apps:habit:run_recovery_wizard",
+          "description": "Ran recovery wizard"
+        },
+        {
+          "name": "apps:habit:apply_adaptive_reminder",
+          "description": "Applied adaptive reminder"
+        },
+        {
+          "name": "apps:habit:checkin_highest_streak",
+          "description": "Checked in highest-streak at-risk habit"
+        },
+        {
+          "name": "apps:habit:identify_largest_group",
+          "description": "Identified group with most habits"
+        },
+        {
+          "name": "apps:habit:create_habit_stack",
+          "description": "Created habit stack for largest group"
+        },
+        {
+          "name": "apps:habit:build_insight_cards",
+          "description": "Built insight cards"
+        },
+        {
+          "name": "apps:habit:apply_all_insights",
+          "description": "Viewed and applied all insight suggestions"
+        },
+        {
+          "name": "apps:habit:create_ritual",
+          "description": "Created ritual with 3+ steps"
+        },
+        {
+          "name": "apps:habit:complete_ritual_step",
+          "description": "Completed first ritual step"
+        },
+        {
+          "name": "apps:habit:submit_ritual_reflection",
+          "description": "Submitted ritual reflection"
+        },
+        {
+          "name": "apps:habit:set_group",
+          "description": "Set habit group"
+        },
+        {
+          "name": "apps:habit:mark_fail_reason",
+          "description": "Marked fail reason for a habit"
+        },
+        {
+          "name": "apps:habit:view_fail_reason_stats",
+          "description": "Viewed fail reason statistics"
+        },
+        {
+          "name": "apps:habit:apply_insight_suggestion",
+          "description": "Applied a single insight suggestion"
+        },
+        {
+          "name": "apps:habit:view_insight_card",
+          "description": "Viewed an insight card"
+        },
+        {
+          "name": "apps:habit:snooze",
+          "description": "Snoozed a habit"
+        },
+        {
+          "name": "apps:habit:set_time",
+          "description": "Set habit reminder time"
+        },
+        {
+          "name": "apps:habit:pause_habit",
+          "description": "Paused a habit"
+        },
+        {
+          "name": "apps:habit:view_checkin_distribution",
+          "description": "Viewed check-in time distribution"
+        },
+        {
+          "name": "apps:habit:set_type",
+          "description": "Set habit type"
+        },
+        {
+          "name": "apps:habit:connect_auto_source",
+          "description": "Connected auto source to a habit"
+        },
+        {
+          "name": "apps:habit:auto_checkin",
+          "description": "Triggered auto check-in via auto source"
+        },
+        {
+          "name": "apps:habit:update_points",
+          "description": "Updated points total"
+        },
+        {
+          "name": "apps:habit:unlock_badge",
+          "description": "Unlocked a new badge"
+        },
+        {
+          "name": "apps:habit:set_task_days",
+          "description": "Configured active days for a habit"
+        },
+        {
+          "name": "apps:habit:view_month_heatmap",
+          "description": "Viewed monthly heatmap"
+        },
+        {
+          "name": "apps:habit:checkin_accountability",
+          "description": "Performed accountability check-in"
+        },
+        {
+          "name": "apps:habit:view_recovery_plan",
+          "description": "Viewed recovery plan"
+        },
+        {
+          "name": "apps:habit:recover_miss",
+          "description": "Recovered a missed check-in"
+        },
+        {
+          "name": "apps:habit:log_miss_reason",
+          "description": "Logged a miss reason for a habit"
+        },
+        {
+          "name": "apps:habit:rename",
+          "description": "Renamed a habit"
+        },
+        {
+          "name": "apps:habit:update_note",
+          "description": "Updated habit note"
+        }
+      ]
+    }
+  }
+}

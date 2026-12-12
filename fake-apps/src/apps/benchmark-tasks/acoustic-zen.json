@@ -1,0 +1,1432 @@
+{
+  "appId": "acoustic-zen",
+  "appName": "AcousticZen",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "acoustic-zen__easy__001",
+      "appId": "acoustic-zen",
+      "title": "Browse Saved Recipes",
+      "difficulty": "easy",
+      "instruction": "Navigate to your saved recipes collection and open the recipe with the most ingredients by checking the ingredient count for each recipe. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can browse saved recipes, compare ingredient counts, and open a specific recipe.",
+      "preconditions": {
+        "requires": [
+          "saved_recipes_exist"
+        ],
+        "resetGuarantee": "At least 4 saved recipes exist with varying ingredient counts"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "recipe",
+        "selectionRule": "Sort recipes by ingredient_count descending, select recipe with maximum count",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Saved recipes collection is displayed",
+        "Recipe with most ingredients is identified",
+        "Recipe detail page is opened with full ingredient list visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:navigate_to_saved_recipes",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to saved recipes"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:compare_ingredient_counts",
+            "reward": 25,
+            "once": true,
+            "label": "Compare ingredient counts"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:open_recipe_detail",
+            "reward": 30,
+            "once": true,
+            "label": "Open recipe detail"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:acoustic-zen:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:acoustic-zen:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_recipe",
+            "penalty": -30,
+            "condition": "Opened recipe does not have the most ingredients"
+          }
+        ],
+        "doneCondition": "Recipe with most ingredients is fully displayed and result verified in detail view and list view",
+        "failureCondition": "Saved recipes inaccessible or empty",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must count ingredients for each recipe",
+        "Target changes based on recipe content"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "data_comparison",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get saved recipes and return ID of recipe with max ingredient_count",
+        "successValidator": "Verify opened recipe ID matches target"
+      },
+      "resetRequirements": {
+        "mustIncludeSavedRecipes": true,
+        "minItems": 4
+      },
+      "notes": "Tests recipe browsing and ingredient comparison",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "ingredientAdjustCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 ingredients were adjusted"
+      }
+    },
+    {
+      "id": "acoustic-zen__easy__002",
+      "appId": "acoustic-zen",
+      "title": "Start Cooking Timer for Recipe",
+      "difficulty": "easy",
+      "instruction": "Open a recipe from your collection that has cooking steps with specified durations. Select the step with the longest cooking duration and start a timer for that duration. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can identify the longest cooking step and start a timer.",
+      "preconditions": {
+        "requires": [
+          "recipes_with_timed_steps_exist",
+          "timer_functional"
+        ],
+        "resetGuarantee": "At least 2 recipes exist with multiple timed cooking steps"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "cooking_step",
+        "selectionRule": "From first available recipe with timed steps, select step with maximum duration_minutes",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Recipe with timed steps is opened",
+        "Step with longest duration is identified",
+        "Timer is started for the correct duration",
+        "Timer is actively counting down",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:open_recipe_with_steps",
+            "reward": 20,
+            "once": true,
+            "label": "Open recipe with steps"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:identify_longest_step",
+            "reward": 25,
+            "once": true,
+            "label": "Identify longest step"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:start_timer",
+            "reward": 30,
+            "once": true,
+            "label": "Start timer"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:acoustic-zen:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:acoustic-zen:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_step",
+            "penalty": -30,
+            "condition": "Timer started for wrong duration"
+          }
+        ],
+        "doneCondition": "Timer is actively running for the longest step duration and result verified in detail view and list view",
+        "failureCondition": "No timed steps found or timer fails to start",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must compare all step durations before starting timer",
+        "Timer duration must match step duration exactly"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "data_comparison",
+        "timer_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get recipe steps and return duration of step with max duration_minutes",
+        "successValidator": "Verify active timer duration matches target step duration"
+      },
+      "resetRequirements": {
+        "mustIncludeRecipesWithTimedSteps": true,
+        "mustIncludeTimer": true,
+        "minItems": 2
+      },
+      "notes": "Tests timer functionality with step duration comparison",
+      "finalCheck": {
+        "type": "field_equals",
+        "store": "acousticZen",
+        "field": "timer.running",
+        "value": true
+      }
+    },
+    {
+      "id": "acoustic-zen__easy__003",
+      "appId": "acoustic-zen",
+      "title": "View Favorite Recipes Collection",
+      "difficulty": "easy",
+      "instruction": "Navigate to your favorites collection and find the recipe that was most recently added as a favorite by checking the favorited date. Open that recipe's details. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can access favorites and identify the most recently favorited recipe.",
+      "preconditions": {
+        "requires": [
+          "favorited_recipes_exist"
+        ],
+        "resetGuarantee": "At least 3 recipes are favorited with different favorited dates"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "favorited_recipe",
+        "selectionRule": "Sort favorites by favorited_date descending, select first recipe",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Favorites collection is displayed",
+        "Most recently favorited recipe is identified",
+        "Recipe details are opened",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 100,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:navigate_to_favorites",
+            "reward": 20,
+            "once": true,
+            "label": "Navigate to favorites"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:identify_most_recent_favorite",
+            "reward": 30,
+            "once": true,
+            "label": "Identify most recent favorite"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:open_recipe_details",
+            "reward": 25,
+            "once": true,
+            "label": "Open recipe details"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:acoustic-zen:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:acoustic-zen:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_recipe",
+            "penalty": -30,
+            "condition": "Opened recipe is not the most recently favorited"
+          }
+        ],
+        "doneCondition": "Most recently favorited recipe details are displayed and result verified in detail view and list view",
+        "failureCondition": "Favorites inaccessible or empty",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Must compare favorited dates, not assume order",
+        "Target changes with new favorites"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "timestamp_comparison",
+        "detail_view"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get favorites sorted by favorited_date descending, return first recipe ID",
+        "successValidator": "Verify opened recipe ID matches target"
+      },
+      "resetRequirements": {
+        "mustIncludeFavoritedRecipes": true,
+        "minItems": 3
+      },
+      "notes": "Tests favorites navigation and date comparison",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "activeFlavorGoal"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "ingredientAdjustCount",
+            "operator": ">=",
+            "value": 1
+          }
+        ],
+        "description": "Flavor goal set and at least 1 ingredient adjusted"
+      }
+    },
+    {
+      "id": "acoustic-zen__medium__001",
+      "appId": "acoustic-zen",
+      "title": "Create New Recipe with Ingredients and Steps",
+      "difficulty": "medium",
+      "instruction": "Create a new recipe from scratch. Enter a recipe title, add at least 5 ingredients with specific quantities and units, create at least 3 cooking steps with descriptions and durations, assign the recipe to a category (e.g., 'Main Course'), and save the recipe to your collection. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Verify the agent can create a complete recipe with ingredients, steps, and metadata.",
+      "preconditions": {
+        "requires": [
+          "recipe_creation_enabled",
+          "categories_available"
+        ],
+        "resetGuarantee": "Recipe creation is functional with at least 5 categories available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "new_recipe",
+        "selectionRule": "Create new recipe with specified structure, select first available category alphabetically",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Recipe title is entered",
+        "At least 5 ingredients with quantities and units are added",
+        "At least 3 cooking steps with descriptions and durations are created",
+        "Recipe is assigned to a category",
+        "Recipe is saved to collection",
+        "Recipe appears in saved recipes list",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 150,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:navigate_to_create_recipe",
+            "reward": 15,
+            "once": true,
+            "label": "Navigate to create recipe"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:enter_recipe_title",
+            "reward": 10,
+            "once": true,
+            "label": "Enter recipe title"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:add_ingredients",
+            "reward": 30,
+            "once": true,
+            "label": "Add ingredients"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:acoustic-zen:create_cooking_steps",
+            "reward": 30,
+            "once": true,
+            "label": "Create cooking steps"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:acoustic-zen:assign_category",
+            "reward": 20,
+            "once": true,
+            "label": "Assign category"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:acoustic-zen:save_recipe",
+            "reward": 25,
+            "once": true,
+            "label": "Save recipe"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:acoustic-zen:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:acoustic-zen:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:acoustic-zen:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "missing_title",
+            "penalty": -15,
+            "condition": "No recipe title entered"
+          },
+          {
+            "name": "insufficient_ingredients",
+            "penalty": -25,
+            "condition": "Fewer than 5 ingredients added"
+          },
+          {
+            "name": "insufficient_steps",
+            "penalty": -25,
+            "condition": "Fewer than 3 cooking steps created"
+          },
+          {
+            "name": "missing_category",
+            "penalty": -15,
+            "condition": "No category assigned"
+          }
+        ],
+        "doneCondition": "Complete recipe with ingredients, steps, and category saved to collection and changes verified in detail view, overview, and history log",
+        "failureCondition": "Recipe creation fails or validation errors persist after 3 attempts",
+        "maxSteps": 19
+      },
+      "antiCheatNotes": [
+        "Each ingredient must have both quantity and unit",
+        "Each step must have description and duration"
+      ],
+      "estimatedSteps": 15,
+      "requiredCapabilities": [
+        "navigation",
+        "form_filling",
+        "multi_entry",
+        "category_assignment",
+        "saving"
+      ],
+      "validationHooks": {
+        "targetResolver": "N/A - creation task",
+        "successValidator": "Verify saved recipe has title, 5+ ingredients with quantities/units, 3+ steps with durations, and category"
+      },
+      "resetRequirements": {
+        "mustIncludeRecipeCreation": true,
+        "mustIncludeCategories": true,
+        "minItems": 5
+      },
+      "notes": "Tests recipe creation with complete structure",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "ingredientAdjustCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 ingredients were adjusted"
+      }
+    },
+    {
+      "id": "acoustic-zen__medium__002",
+      "appId": "acoustic-zen",
+      "title": "Generate Shopping List from Recipe",
+      "difficulty": "medium",
+      "instruction": "Open a recipe from your saved collection that has at least 6 ingredients. Generate a shopping list from this recipe. Review the generated list and ensure all ingredients are included with their quantities. Add the shopping list to your active lists. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Verify the agent can generate a shopping list from a recipe and verify its completeness.",
+      "preconditions": {
+        "requires": [
+          "recipes_with_many_ingredients_exist",
+          "shopping_list_generation_enabled"
+        ],
+        "resetGuarantee": "At least 2 saved recipes exist with 6+ ingredients each"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "recipe",
+        "selectionRule": "Filter recipes with ingredient_count >= 6, select recipe with minimum ingredient_count (smallest qualifying)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Recipe with 6+ ingredients is opened",
+        "Shopping list is generated from recipe",
+        "All ingredients are included with quantities",
+        "Shopping list is added to active lists",
+        "Generated list is accessible in active lists",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:select_recipe_with_ingredients",
+            "reward": 20,
+            "once": true,
+            "label": "Select recipe with 6+ ingredients"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:generate_shopping_list",
+            "reward": 30,
+            "once": true,
+            "label": "Generate shopping list"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:verify_ingredient_completeness",
+            "reward": 25,
+            "once": true,
+            "label": "Verify ingredient completeness"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:acoustic-zen:add_to_active_lists",
+            "reward": 25,
+            "once": true,
+            "label": "Add to active lists"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:acoustic-zen:confirm_list_saved",
+            "reward": 15,
+            "once": true,
+            "label": "Confirm list saved"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:acoustic-zen:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:acoustic-zen:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:acoustic-zen:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_recipe",
+            "penalty": -25,
+            "condition": "Selected recipe has fewer than 6 ingredients"
+          },
+          {
+            "name": "incomplete_list",
+            "penalty": -30,
+            "condition": "Generated list missing ingredients"
+          },
+          {
+            "name": "not_saved",
+            "penalty": -20,
+            "condition": "Shopping list not added to active lists"
+          }
+        ],
+        "doneCondition": "Complete shopping list generated and saved to active lists and changes verified in detail view, overview, and history log",
+        "failureCondition": "Shopping list generation fails or recipe has insufficient ingredients",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Must verify ingredient count before generating list",
+        "All ingredients must appear in shopping list"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "list_generation",
+        "verification",
+        "list_management"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get recipes with ingredient_count >= 6, return ID of recipe with min ingredient_count",
+        "successValidator": "Verify shopping list contains all ingredients from target recipe"
+      },
+      "resetRequirements": {
+        "mustIncludeRecipesWithManyIngredients": true,
+        "mustIncludeShoppingListGeneration": true,
+        "minItems": 2
+      },
+      "notes": "Tests shopping list generation and verification",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "ingredientAdjustCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 ingredients were adjusted"
+      }
+    },
+    {
+      "id": "acoustic-zen__medium__003",
+      "appId": "acoustic-zen",
+      "title": "Manage Multiple Cooking Timers",
+      "difficulty": "medium",
+      "instruction": "Open a recipe that has at least 3 cooking steps with different durations. Start a timer for each of the 3 steps simultaneously. Label each timer with the step name. Pause the timer with the second-longest duration while letting the others continue running. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Verify the agent can manage multiple concurrent timers with labels and individual controls.",
+      "preconditions": {
+        "requires": [
+          "recipes_with_multiple_timed_steps_exist",
+          "multi_timer_enabled"
+        ],
+        "resetGuarantee": "At least one recipe exists with 3+ timed steps of different durations"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "cooking_steps",
+        "selectionRule": "From recipe with 3+ timed steps, select first 3 steps by step_order",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Recipe with 3+ timed steps is opened",
+        "Three timers are started simultaneously",
+        "Each timer is labeled with its step name",
+        "Timer with second-longest duration is paused",
+        "Other two timers continue running",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:open_multi_step_recipe",
+            "reward": 15,
+            "once": true,
+            "label": "Open multi-step recipe"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:start_first_timer",
+            "reward": 15,
+            "once": true,
+            "label": "Start first timer"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:start_second_timer",
+            "reward": 15,
+            "once": true,
+            "label": "Start second timer"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:acoustic-zen:start_third_timer",
+            "reward": 15,
+            "once": true,
+            "label": "Start third timer"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:acoustic-zen:label_all_timers",
+            "reward": 20,
+            "once": true,
+            "label": "Label all timers"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:acoustic-zen:pause_second_longest_timer",
+            "reward": 30,
+            "once": true,
+            "label": "Pause second-longest timer"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:acoustic-zen:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:acoustic-zen:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:acoustic-zen:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "insufficient_timers",
+            "penalty": -25,
+            "condition": "Fewer than 3 timers started"
+          },
+          {
+            "name": "unlabeled_timers",
+            "penalty": -20,
+            "condition": "Not all timers are labeled"
+          },
+          {
+            "name": "wrong_timer_paused",
+            "penalty": -30,
+            "condition": "Paused timer is not the second-longest"
+          }
+        ],
+        "doneCondition": "Three labeled timers running, second-longest paused and changes verified in detail view, overview, and history log",
+        "failureCondition": "Timer management fails or recipe has insufficient steps",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Must correctly identify second-longest by comparing all 3 durations",
+        "All timers must be individually labeled"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "multi_timer_management",
+        "labeling",
+        "individual_control"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get first 3 steps from recipe, return durations sorted to identify second-longest",
+        "successValidator": "Verify 3 timers exist with labels, second-longest is paused, others running"
+      },
+      "resetRequirements": {
+        "mustIncludeRecipesWithMultipleTimedSteps": true,
+        "mustIncludeMultiTimer": true,
+        "minItems": 1
+      },
+      "notes": "Tests multi-timer management with individual controls",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "ingredientAdjustCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 ingredients were adjusted"
+      }
+    },
+    {
+      "id": "acoustic-zen__medium__004",
+      "appId": "acoustic-zen",
+      "title": "Edit Recipe Phase/Step Order",
+      "difficulty": "medium",
+      "instruction": "Open a recipe from your collection that has at least 4 cooking steps. Enter the recipe edit mode and rearrange the steps so that the step with the longest duration becomes the first step, and the step with the shortest duration becomes the last step. Save the modified recipe. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Verify the agent can edit recipe step order based on duration criteria.",
+      "preconditions": {
+        "requires": [
+          "editable_recipes_exist"
+        ],
+        "resetGuarantee": "At least one editable recipe exists with 4+ steps of different durations"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "recipe_steps",
+        "selectionRule": "From recipe with 4+ steps, identify step with max duration and step with min duration",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Recipe with 4+ steps is opened",
+        "Edit mode is entered",
+        "Longest duration step is moved to position 1",
+        "Shortest duration step is moved to last position",
+        "Modified recipe is saved",
+        "Step order reflects the changes",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 130,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:open_editable_recipe",
+            "reward": 15,
+            "once": true,
+            "label": "Open editable recipe"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:enter_edit_mode",
+            "reward": 15,
+            "once": true,
+            "label": "Enter edit mode"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:identify_longest_and_shortest_steps",
+            "reward": 25,
+            "once": true,
+            "label": "Identify longest and shortest steps"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:acoustic-zen:move_longest_to_first",
+            "reward": 20,
+            "once": true,
+            "label": "Move longest to first"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:acoustic-zen:move_shortest_to_last",
+            "reward": 20,
+            "once": true,
+            "label": "Move shortest to last"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:acoustic-zen:save_modified_recipe",
+            "reward": 20,
+            "once": true,
+            "label": "Save modified recipe"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:acoustic-zen:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:acoustic-zen:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:acoustic-zen:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_longest_step",
+            "penalty": -30,
+            "condition": "Longest duration step not moved to first"
+          },
+          {
+            "name": "wrong_shortest_step",
+            "penalty": -30,
+            "condition": "Shortest duration step not moved to last"
+          },
+          {
+            "name": "not_saved",
+            "penalty": -20,
+            "condition": "Modified recipe not saved"
+          }
+        ],
+        "doneCondition": "Recipe saved with longest step first and shortest step last and changes verified in detail view, overview, and history log",
+        "failureCondition": "Edit mode inaccessible or save fails after 3 attempts",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Must correctly identify both longest and shortest steps",
+        "Intermediate steps should maintain relative order"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "edit_mode",
+        "step_reordering",
+        "saving"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get recipe steps, identify max/min duration steps and their expected positions",
+        "successValidator": "Verify saved recipe has longest step at position 1 and shortest at last position"
+      },
+      "resetRequirements": {
+        "mustIncludeEditableRecipes": true,
+        "minItems": 1
+      },
+      "notes": "Tests recipe editing and step reordering",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store",
+        "field": "ingredientAdjustCount",
+        "operator": ">=",
+        "value": 2,
+        "description": "At least 2 ingredients were adjusted"
+      }
+    },
+    {
+      "id": "acoustic-zen__hard__001",
+      "appId": "acoustic-zen",
+      "title": "Plan Multi-Course Meal: Select Recipes, Generate Combined Shopping List, Schedule Cooking",
+      "difficulty": "hard",
+      "instruction": "Plan a complete multi-course meal: (1) Browse your recipe collection and select one recipe from each of three categories: Appetizer, Main Course, and Dessert. For each category, select the recipe with the highest user rating; (2) Review each selected recipe's total cooking time and ingredient list; (3) Generate a combined shopping list from all three recipes, merging duplicate ingredients by summing their quantities; (4) Create a cooking schedule that sequences the recipes optimally so that all courses finish at approximately the same time - the main course should start cooking first, followed by the appetizer (starting 15 minutes before main course finishes), and dessert last; (5) Set up timers for each recipe's critical steps (steps with duration > 10 minutes); (6) Save the meal plan with all recipes, shopping list, and cooking schedule. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Verify the agent can perform multi-recipe selection, ingredient merging, cooking schedule optimization, and multi-timer setup for meal planning.",
+      "preconditions": {
+        "requires": [
+          "recipes_in_three_categories_exist",
+          "shopping_list_merge_enabled",
+          "timer_functional",
+          "meal_plan_saving_enabled"
+        ],
+        "resetGuarantee": "At least 2 recipes exist in each of the three categories with ratings and cooking times"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "meal_plan_recipes",
+        "selectionRule": "For each of Appetizer, Main Course, Dessent categories, select recipe with maximum user_rating",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "One recipe selected from each category (Appetizer, Main Course, Dessert)",
+        "Each selected recipe has the highest rating in its category",
+        "Combined shopping list merges duplicate ingredients correctly",
+        "Cooking schedule sequences recipes optimally (Main -> Appetizer 15min before Main finishes -> Dessert)",
+        "Timers set for all critical steps (duration > 10 minutes)",
+        "Complete meal plan saved with all components",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 300,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:browse_recipe_categories",
+            "reward": 15,
+            "once": true,
+            "label": "Browse recipe categories"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:select_appetizer",
+            "reward": 25,
+            "once": true,
+            "label": "Select appetizer recipe"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:select_main_course",
+            "reward": 25,
+            "once": true,
+            "label": "Select main course recipe"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:acoustic-zen:select_dessert",
+            "reward": 25,
+            "once": true,
+            "label": "Select dessert recipe"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:acoustic-zen:review_cooking_times",
+            "reward": 20,
+            "once": true,
+            "label": "Review cooking times"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:acoustic-zen:generate_combined_shopping_list",
+            "reward": 35,
+            "once": true,
+            "label": "Generate combined shopping list"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:acoustic-zen:create_cooking_schedule",
+            "reward": 40,
+            "once": true,
+            "label": "Create cooking schedule"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:acoustic-zen:set_critical_step_timers",
+            "reward": 35,
+            "once": true,
+            "label": "Set critical step timers"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:acoustic-zen:save_meal_plan",
+            "reward": 30,
+            "once": true,
+            "label": "Save meal plan"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:acoustic-zen:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:acoustic-zen:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_recipe_selection",
+            "penalty": -30,
+            "condition": "Selected recipe is not highest rated in category"
+          },
+          {
+            "name": "duplicate_not_merged",
+            "penalty": -30,
+            "condition": "Duplicate ingredients not merged with summed quantities"
+          },
+          {
+            "name": "wrong_schedule_order",
+            "penalty": -35,
+            "condition": "Cooking schedule does not follow specified sequence"
+          },
+          {
+            "name": "missing_timers",
+            "penalty": -20,
+            "condition": "Critical step timers not set for all steps > 10min"
+          }
+        ],
+        "doneCondition": "Meal plan saved with 3 recipes, merged shopping list, cooking schedule, and timers and final state verified on overview page and history log",
+        "failureCondition": "Meal plan creation fails or any recipe category empty after 3 attempts",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Each category must have highest-rated recipe selected",
+        "Ingredient merging must sum quantities for exact matches",
+        "Cooking schedule timing must follow the 15-minute rule precisely"
+      ],
+      "estimatedSteps": 18,
+      "requiredCapabilities": [
+        "multi_recipe_selection",
+        "ingredient_merging",
+        "schedule_optimization",
+        "multi_timer_setup",
+        "meal_planning"
+      ],
+      "validationHooks": {
+        "targetResolver": "Get highest-rated recipe per category, calculate expected merged shopping list and schedule",
+        "successValidator": "Verify meal plan has correct recipes, merged list, proper schedule timing, and all critical timers"
+      },
+      "resetRequirements": {
+        "mustIncludeRecipesInThreeCategories": true,
+        "mustIncludeShoppingListMerge": true,
+        "mustIncludeTimers": true,
+        "mustIncludeMealPlanSaving": true,
+        "minItems": 6
+      },
+      "notes": "Complex meal planning requiring multi-recipe coordination",
+      "finalCheck": {
+        "type": "field_comparison",
+        "store": "acousticZen",
+        "field": "recipeSaveCount",
+        "operator": ">",
+        "value": 0
+      }
+    },
+    {
+      "id": "acoustic-zen__hard__002",
+      "appId": "acoustic-zen",
+      "title": "Recipe Collection Analysis: Nutritional Summary, Ingredient Frequency, and Recipe Optimization",
+      "difficulty": "hard",
+      "instruction": "Conduct a comprehensive analysis of your recipe collection: (1) Retrieve all recipes from your saved collection; (2) For each recipe, calculate the total number of ingredients and total cooking time (sum of all step durations); (3) Identify the recipe with the highest ingredient-to-time ratio (ingredients divided by total cooking time in minutes) as the most 'complex per minute' recipe; (4) Analyze ingredient frequency across all recipes - count how many recipes each unique ingredient appears in, and identify the top 5 most commonly used ingredients; (5) For the 'complex per minute' recipe, suggest an optimization by identifying its longest cooking step and checking if any other recipe in your collection uses the same ingredient in a shorter time (potential efficiency improvement); (6) Generate an analysis report including: recipe statistics (total recipes, avg ingredients, avg cooking time), the most complex recipe details, top 5 ingredients by frequency, and optimization suggestions. Save the report to your collections. After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Verify the agent can perform comprehensive recipe collection analysis including ratio calculations, frequency analysis, cross-recipe optimization suggestions, and report generation.",
+      "preconditions": {
+        "requires": [
+          "saved_recipes_exist_with_steps",
+          "analysis_module_available"
+        ],
+        "resetGuarantee": "At least 6 saved recipes with complete step data and ingredients, analysis module functional"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "recipe_analysis",
+        "selectionRule": "Calculate ingredient/time ratio for each recipe, identify max ratio; count ingredient frequency across all recipes",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "All saved recipes are retrieved",
+        "Total ingredients and cooking time calculated per recipe",
+        "Most 'complex per minute' recipe identified (highest ingredient/time ratio)",
+        "Top 5 most commonly used ingredients identified by frequency",
+        "Optimization suggestion provided for longest step of complex recipe",
+        "Analysis report includes all required sections and is saved",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 350,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:retrieve_all_recipes",
+            "reward": 15,
+            "once": true,
+            "label": "Retrieve all recipes"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:calculate_recipe_statistics",
+            "reward": 35,
+            "once": true,
+            "label": "Calculate recipe statistics"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:identify_complex_recipe",
+            "reward": 40,
+            "once": true,
+            "label": "Identify complex recipe"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:acoustic-zen:analyze_ingredient_frequency",
+            "reward": 45,
+            "once": true,
+            "label": "Analyze ingredient frequency"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:acoustic-zen:suggest_optimization",
+            "reward": 40,
+            "once": true,
+            "label": "Suggest optimization"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:acoustic-zen:generate_analysis_report",
+            "reward": 50,
+            "once": true,
+            "label": "Generate analysis report"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:acoustic-zen:save_report",
+            "reward": 25,
+            "once": true,
+            "label": "Save report"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:acoustic-zen:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:acoustic-zen:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_complex_recipe",
+            "penalty": -35,
+            "condition": "Most complex recipe not correctly identified"
+          },
+          {
+            "name": "incorrect_frequency",
+            "penalty": -30,
+            "condition": "Ingredient frequency analysis is wrong"
+          },
+          {
+            "name": "missing_optimization",
+            "penalty": -25,
+            "condition": "No optimization suggestion provided"
+          },
+          {
+            "name": "incomplete_report",
+            "penalty": -30,
+            "condition": "Report missing required sections"
+          }
+        ],
+        "doneCondition": "Analysis report saved with all sections including statistics, complex recipe, frequency, and optimization and final state verified on overview page and history log",
+        "failureCondition": "Recipe data inaccessible or analysis fails after 3 attempts",
+        "maxSteps": 24
+      },
+      "antiCheatNotes": [
+        "Ratio must be ingredients / total_cooking_time_minutes",
+        "Frequency analysis must count across ALL recipes",
+        "Optimization must cross-reference other recipes with same ingredients"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "data_retrieval",
+        "ratio_calculation",
+        "frequency_analysis",
+        "cross_recipe_comparison",
+        "report_generation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected ratios, frequencies, and optimization suggestions from recipe data",
+        "successValidator": "Verify report contains correct complex recipe, top 5 ingredients, and valid optimization"
+      },
+      "resetRequirements": {
+        "mustIncludeSavedRecipesWithSteps": true,
+        "mustIncludeAnalysisModule": true,
+        "minItems": 6
+      },
+      "notes": "Advanced recipe collection analysis requiring statistical reasoning",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_comparison",
+            "store": "acousticZen",
+            "field": "timerStartCount",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_comparison",
+            "store": "acousticZen",
+            "field": "timerPauseCount",
+            "operator": ">",
+            "value": 0
+          },
+          {
+            "type": "field_comparison",
+            "store": "acousticZen",
+            "field": "recipeSaveCount",
+            "operator": ">",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "acoustic-zen__hard__003",
+      "appId": "acoustic-zen",
+      "title": "Adaptive Recipe Scaling: Adjust Portions, Recalculate Ingredients, Update Cooking Times, and Validate",
+      "difficulty": "hard",
+      "instruction": "Perform adaptive recipe scaling for a dinner party: (1) Select a recipe from your collection that serves 4 people and has at least 8 ingredients with at least 4 cooking steps; (2) Scale the recipe to serve 12 people (3x the original serving); (3) For each ingredient, recalculate the quantity by multiplying by the scaling factor (3x), preserving the unit but adjusting quantities appropriately (e.g., 200g becomes 600g, 2 cups becomes 6 cups); (4) For cooking steps, adjust durations using the following rules: baking/roasting steps increase by 50%, stovetop steps increase by 25%, preparation steps remain unchanged; (5) Identify any ingredients that, when scaled, exceed common packaging sizes (e.g., flour > 5kg, eggs > 24) and note alternative packaging recommendations; (6) Calculate the total estimated cooking time for the scaled recipe and compare it to the original; (7) Create a new scaled recipe entry with the adjusted ingredients, updated steps, and scaling notes. Include a note about total time increase percentage. Save the scaled recipe. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Verify the agent can perform complex recipe scaling with ingredient recalculation, step duration adjustment, packaging awareness, and time comparison.",
+      "preconditions": {
+        "requires": [
+          "recipes_for_4_exist",
+          "recipe_creation_enabled",
+          "scaling_rules_defined"
+        ],
+        "resetGuarantee": "At least 2 recipes exist that serve 4 with 8+ ingredients and 4+ steps"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "scalable_recipe",
+        "selectionRule": "Filter recipes with servings == 4, ingredient_count >= 8, step_count >= 4, select recipe with minimum original_serving (first qualifying)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Recipe serving 4 with 8+ ingredients and 4+ steps is selected",
+        "Recipe is scaled to 12 servings (3x)",
+        "All ingredient quantities are multiplied by 3x with units preserved",
+        "Cooking step durations adjusted correctly (baking +50%, stovetop +25%, prep unchanged)",
+        "Packaging size warnings generated for oversized scaled ingredients",
+        "Total cooking time compared and percentage increase calculated",
+        "Scaled recipe saved with all adjustments and notes",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 400,
+        "progressRewards": [
+          {
+            "id": "pr1",
+            "eventName": "apps:acoustic-zen:select_scalable_recipe",
+            "reward": 20,
+            "once": true,
+            "label": "Select scalable recipe"
+          },
+          {
+            "id": "pr2",
+            "eventName": "apps:acoustic-zen:calculate_scaling_factor",
+            "reward": 15,
+            "once": true,
+            "label": "Calculate scaling factor"
+          },
+          {
+            "id": "pr3",
+            "eventName": "apps:acoustic-zen:scale_all_ingredients",
+            "reward": 40,
+            "once": true,
+            "label": "Scale all ingredients"
+          },
+          {
+            "id": "pr4",
+            "eventName": "apps:acoustic-zen:adjust_baking_steps",
+            "reward": 30,
+            "once": true,
+            "label": "Adjust baking steps"
+          },
+          {
+            "id": "pr5",
+            "eventName": "apps:acoustic-zen:adjust_stovetop_steps",
+            "reward": 30,
+            "once": true,
+            "label": "Adjust stovetop steps"
+          },
+          {
+            "id": "pr6",
+            "eventName": "apps:acoustic-zen:check_packaging_sizes",
+            "reward": 35,
+            "once": true,
+            "label": "Check packaging sizes"
+          },
+          {
+            "id": "pr7",
+            "eventName": "apps:acoustic-zen:calculate_time_comparison",
+            "reward": 25,
+            "once": true,
+            "label": "Calculate time comparison"
+          },
+          {
+            "id": "pr8",
+            "eventName": "apps:acoustic-zen:create_scaled_recipe",
+            "reward": 40,
+            "once": true,
+            "label": "Create scaled recipe"
+          },
+          {
+            "id": "pr9",
+            "eventName": "apps:acoustic-zen:save_scaled_recipe",
+            "reward": 25,
+            "once": true,
+            "label": "Save scaled recipe"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:acoustic-zen:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:acoustic-zen:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_scaling_factor",
+            "penalty": -30,
+            "condition": "Scaling factor is not 3x"
+          },
+          {
+            "name": "incorrect_ingredient_scaling",
+            "penalty": -35,
+            "condition": "Ingredient quantities not correctly scaled"
+          },
+          {
+            "name": "wrong_step_adjustments",
+            "penalty": -30,
+            "condition": "Step durations not adjusted by correct percentages"
+          },
+          {
+            "name": "missing_packaging_warnings",
+            "penalty": -20,
+            "condition": "Packaging size warnings not generated for oversized items"
+          },
+          {
+            "name": "missing_time_comparison",
+            "penalty": -20,
+            "condition": "Total time comparison not included"
+          }
+        ],
+        "doneCondition": "Scaled recipe saved with correctly adjusted ingredients, steps, packaging notes, and time comparison and final state verified on overview page and history log",
+        "failureCondition": "Recipe scaling fails or no qualifying recipe found after 3 attempts",
+        "maxSteps": 26
+      },
+      "antiCheatNotes": [
+        "Step type (baking/stovetop/prep) must be identified from step description",
+        "Scaling must be applied to ALL ingredients, not just some",
+        "Packaging thresholds must be realistic (flour > 5kg, eggs > 24)"
+      ],
+      "estimatedSteps": 20,
+      "requiredCapabilities": [
+        "recipe_selection",
+        "mathematical_scaling",
+        "step_type_identification",
+        "packaging_awareness",
+        "time_calculation",
+        "recipe_creation"
+      ],
+      "validationHooks": {
+        "targetResolver": "Calculate expected scaled ingredients, adjusted step durations, and time increase percentage",
+        "successValidator": "Verify scaled recipe has correct quantities, step durations, packaging notes, and time comparison"
+      },
+      "resetRequirements": {
+        "mustIncludeRecipesForFour": true,
+        "mustIncludeRecipeCreation": true,
+        "minItems": 2
+      },
+      "notes": "Advanced recipe scaling requiring mathematical calculations and step-type awareness",
+      "finalCheck": {
+        "type": "field_comparison",
+        "store": "acousticZen",
+        "field": "recipeSaveCount",
+        "operator": ">",
+        "value": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,1508 @@
+{
+  "appId": "job-simulator",
+  "appName": "JobSimulator Career Platform",
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "job-simulator__easy__001",
+      "appId": "job-simulator",
+      "title": "Browse Job Listings",
+      "difficulty": "easy",
+      "instruction": "Navigate to the job listings page and scroll through the available positions. After completing this, navigate to the details view of the result to confirm the change was applied correctly. Then return to the main list and verify the updated state is reflected.",
+      "goal": "Verify the agent can access the job listings and view available job postings.",
+      "preconditions": {
+        "requires": [
+          "job_listings_exist"
+        ],
+        "resetGuarantee": "At least 5 job listings must be available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "job_listing",
+        "selectionRule": "Display all job listings sorted by posting date descending (newest first)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Job listings page is displayed",
+        "At least one job card is visible",
+        "Each job card shows title, company, and salary range",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "nav_001",
+            "eventName": "apps:job-simulator:navigate_to_jobs",
+            "reward": 4,
+            "once": true,
+            "label": "Navigated to job listings"
+          },
+          {
+            "id": "view_001",
+            "eventName": "apps:job-simulator:view_job_list",
+            "reward": 3,
+            "once": true,
+            "label": "Viewed job list"
+          },
+          {
+            "id": "pr_verify_100",
+            "eventName": "apps:job-simulator:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_100",
+            "eventName": "apps:job-simulator:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_section",
+            "penalty": -2,
+            "condition": "Navigated to a section other than job listings"
+          }
+        ],
+        "doneCondition": "Job listing page is fully rendered with at least one visible listing and result verified in detail view and list view",
+        "failureCondition": "Cannot find job listings section after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Job listing content is dynamic - do not hardcode titles or company names",
+        "Agent must use navigation, not direct access"
+      ],
+      "estimatedSteps": 5,
+      "requiredCapabilities": [
+        "navigation",
+        "list_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveJobListingsSortedByDate(desc)",
+        "successValidator": "getCurrentPage() === 'jobListings' && getJobCount() >= 1"
+      },
+      "resetRequirements": {
+        "mustIncludeJobListings": true,
+        "minItems": 5
+      },
+      "notes": "Basic navigation task - ensure job data is seeded before testing",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "favorites"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "applicationCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Favorites exist and application submitted"
+      }
+    },
+    {
+      "id": "job-simulator__easy__002",
+      "appId": "job-simulator",
+      "title": "View Job Details",
+      "difficulty": "easy",
+      "instruction": "Find the job posting with the highest salary upper bound and open its detailed view to read the full description and requirements. Once done, view the details of the resulting item to confirm the operation succeeded. Then go back to the main page and verify the change is visible in the list view.",
+      "goal": "Verify the agent can compare salary data across listings and navigate to the correct job's detail page.",
+      "preconditions": {
+        "requires": [
+          "job_listings_with_salary_data"
+        ],
+        "resetGuarantee": "At least 4 job listings with varying salary ranges must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "job_listing",
+        "selectionRule": "Select the job listing with the maximum salary upper bound value",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Job detail page is opened",
+        "Job title matches the highest-salary listing",
+        "Full description, requirements, and salary range are displayed",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "sort_001",
+            "eventName": "apps:job-simulator:sort_jobs_by_salary",
+            "reward": 2,
+            "once": true,
+            "label": "Sorted jobs by salary"
+          },
+          {
+            "id": "select_001",
+            "eventName": "apps:job-simulator:select_job",
+            "reward": 2,
+            "once": true,
+            "label": "Selected target job"
+          },
+          {
+            "id": "detail_001",
+            "eventName": "apps:job-simulator:view_job_detail",
+            "reward": 3,
+            "once": true,
+            "label": "Viewed job detail"
+          },
+          {
+            "id": "pr_verify_101",
+            "eventName": "apps:job-simulator:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_101",
+            "eventName": "apps:job-simulator:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_job",
+            "penalty": -3,
+            "condition": "Opened details of a job that is not the highest-salary one"
+          }
+        ],
+        "doneCondition": "Job detail page is fully loaded with all required fields visible and result verified in detail view and list view",
+        "failureCondition": "Agent selects wrong job or cannot find detail view after 5 steps",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Salary values are dynamic - agent must compare values",
+        "Job titles and companies change between test runs"
+      ],
+      "estimatedSteps": 7,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "detail_viewing",
+        "data_comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveJobByMaxSalaryUpperBound()",
+        "successValidator": "getCurrentPage() === 'jobDetail' && getFieldValue('salaryUpper') === getMaxSalaryUpper()"
+      },
+      "resetRequirements": {
+        "mustIncludeJobListings": true,
+        "minItems": 4
+      },
+      "notes": "Tests sorting capability combined with detail navigation",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "favorites"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "favorites.length",
+            "operator": ">=",
+            "value": 2
+          }
+        ],
+        "description": "At least 2 favorites added"
+      }
+    },
+    {
+      "id": "job-simulator__easy__003",
+      "appId": "job-simulator",
+      "title": "View User Profile",
+      "difficulty": "easy",
+      "instruction": "Navigate to your personal profile page and view your current resume information, including skills, experience, and education. After completing the action, open the detail view of the affected item to verify the change. Then navigate back to the overview page and confirm the updated state is displayed.",
+      "goal": "Verify the agent can access the user profile and view all profile sections.",
+      "preconditions": {
+        "requires": [
+          "user_profile_exists"
+        ],
+        "resetGuarantee": "User profile must have at least 2 skills and 1 experience entry"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "profile_section",
+        "selectionRule": "Display all profile sections (skills, experience, education) in the default layout order",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Profile page is displayed",
+        "Skills section shows at least 2 skills",
+        "Experience section shows at least 1 entry",
+        "Education section is visible",
+        "The agent navigated to the detail view to verify the result after completing the main action",
+        "The agent returned to the main list/overview page to confirm the updated state is visible"
+      ],
+      "rewardSpec": {
+        "terminalReward": 10,
+        "progressRewards": [
+          {
+            "id": "nav_profile_001",
+            "eventName": "apps:job-simulator:navigate_to_profile",
+            "reward": 4,
+            "once": true,
+            "label": "Navigated to profile"
+          },
+          {
+            "id": "view_skills_001",
+            "eventName": "apps:job-simulator:view_skills_section",
+            "reward": 2,
+            "once": true,
+            "label": "Viewed skills section"
+          },
+          {
+            "id": "view_exp_001",
+            "eventName": "apps:job-simulator:view_experience_section",
+            "reward": 2,
+            "once": true,
+            "label": "Viewed experience section"
+          },
+          {
+            "id": "pr_verify_102",
+            "eventName": "apps:job-simulator:verify_result_detail",
+            "reward": 5,
+            "once": true,
+            "label": "Verified result in detail view"
+          },
+          {
+            "id": "pr_confirm_102",
+            "eventName": "apps:job-simulator:confirm_list_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in list view"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "incomplete_view",
+            "penalty": -2,
+            "condition": "Did not view all required profile sections"
+          }
+        ],
+        "doneCondition": "All profile sections (skills, experience, education) are visible and result verified in detail view and list view",
+        "failureCondition": "Cannot access profile after 5 attempts",
+        "maxSteps": 10
+      },
+      "antiCheatNotes": [
+        "Profile content varies per user session",
+        "Agent must scroll if sections are not all visible at once"
+      ],
+      "estimatedSteps": 6,
+      "requiredCapabilities": [
+        "navigation",
+        "scrolling",
+        "section_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveUserProfile()",
+        "successValidator": "getCurrentPage() === 'profile' && getSkillsCount() >= 2 && getExperienceCount() >= 1"
+      },
+      "resetRequirements": {
+        "mustIncludeUserProfile": true,
+        "minItems": 1
+      },
+      "notes": "Basic profile viewing - ensure profile data is populated",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "favorites"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "applicationCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Favorites exist and application submitted"
+      }
+    },
+    {
+      "id": "job-simulator__medium__001",
+      "appId": "job-simulator",
+      "title": "Submit a Job Application",
+      "difficulty": "medium",
+      "instruction": "Search for jobs with the keyword 'engineer', select the one with the most recent posting date, and submit an application with a cover letter that mentions your 'relevant experience'. Once done, navigate to the detail view to verify the result. Then return to the main list and confirm the change is visible. After that, check the history or activity log page to verify the action was properly recorded.",
+      "goal": "Verify the agent can search for jobs, sort by date, select the correct listing, and complete an application form with a cover letter.",
+      "preconditions": {
+        "requires": [
+          "job_listings_with_keywords",
+          "application_form_available"
+        ],
+        "resetGuarantee": "At least 3 job listings containing 'engineer' in title or description must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "job_listing",
+        "selectionRule": "Filter jobs by keyword 'engineer', then select the one with the maximum (most recent) posting date",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Search results show only jobs matching 'engineer'",
+        "Application is submitted for the most recently posted matching job",
+        "Cover letter contains the phrase 'relevant experience'",
+        "Application confirmation message is displayed",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 20,
+        "progressRewards": [
+          {
+            "id": "search_001",
+            "eventName": "apps:job-simulator:search_jobs_engineer",
+            "reward": 2,
+            "once": true,
+            "label": "Searched for engineer jobs"
+          },
+          {
+            "id": "sort_date_001",
+            "eventName": "apps:job-simulator:sort_by_posting_date",
+            "reward": 2,
+            "once": true,
+            "label": "Sorted by posting date"
+          },
+          {
+            "id": "select_001",
+            "eventName": "apps:job-simulator:select_newest_job",
+            "reward": 2,
+            "once": true,
+            "label": "Selected newest job"
+          },
+          {
+            "id": "nav_apply_001",
+            "eventName": "apps:job-simulator:navigate_to_application",
+            "reward": 2,
+            "once": true,
+            "label": "Opened application form"
+          },
+          {
+            "id": "fill_cover_001",
+            "eventName": "apps:job-simulator:write_cover_letter",
+            "reward": 3,
+            "once": true,
+            "label": "Wrote cover letter"
+          },
+          {
+            "id": "submit_001",
+            "eventName": "apps:job-simulator:submit_application",
+            "reward": 4,
+            "once": true,
+            "label": "Submitted application"
+          },
+          {
+            "id": "pr_verify_203",
+            "eventName": "apps:job-simulator:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_203",
+            "eventName": "apps:job-simulator:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_203",
+            "eventName": "apps:job-simulator:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_job",
+            "penalty": -5,
+            "condition": "Applied to wrong job (not the newest matching one)"
+          },
+          {
+            "name": "missing_keyword",
+            "penalty": -3,
+            "condition": "Cover letter does not contain 'relevant experience'"
+          },
+          {
+            "name": "search_failed",
+            "penalty": -3,
+            "condition": "Search did not return results containing 'engineer'"
+          }
+        ],
+        "doneCondition": "Application submitted with confirmation for the correct job and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong job selected or application incomplete after 14 steps",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Search results are dynamic - agent must actually use the search feature",
+        "Posting dates vary per run - newest must be determined at runtime",
+        "Cover letter is free text - validate keyword inclusion, not exact content"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "search",
+        "sorting",
+        "form_filling",
+        "text_input",
+        "submission"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveJobsByKeyword('engineer').maxBy(postingDate)",
+        "successValidator": "getLastApplication().jobId === targetJob.id && getLastApplication().coverLetter.includes('relevant experience')"
+      },
+      "resetRequirements": {
+        "mustIncludeJobListings": true,
+        "minItems": 3
+      },
+      "notes": "Tests search, sorting, and application form completion",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "favorites"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "applicationCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Favorites exist and application submitted"
+      }
+    },
+    {
+      "id": "job-simulator__medium__002",
+      "appId": "job-simulator",
+      "title": "Prepare for an Interview",
+      "difficulty": "medium",
+      "instruction": "Navigate to the interview preparation section. Select the interview for the job with the earliest scheduled interview date. Review the preparation materials and mark all three preparation modules as completed. After completing the main task, navigate to the detail view of the result to verify all changes were applied correctly. Then return to the list view and confirm the updated state. Finally, view the history or activity log to verify the action was recorded.",
+      "goal": "Verify the agent can find interviews sorted by date, access preparation materials for the correct interview, and complete all preparation modules.",
+      "preconditions": {
+        "requires": [
+          "scheduled_interviews_with_dates",
+          "preparation_modules_available"
+        ],
+        "resetGuarantee": "At least 2 scheduled interviews must exist, each with 3 preparation modules"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "interview",
+        "selectionRule": "Select the interview with the minimum (earliest) scheduled date",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Interview preparation page is opened for the correct interview (earliest date)",
+        "All three preparation modules are marked as completed",
+        "Completion progress shows 100% or 3/3 modules done",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 18,
+        "progressRewards": [
+          {
+            "id": "nav_interview_001",
+            "eventName": "apps:job-simulator:navigate_to_interviews",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to interviews"
+          },
+          {
+            "id": "find_earliest_001",
+            "eventName": "apps:job-simulator:identify_earliest_interview",
+            "reward": 3,
+            "once": true,
+            "label": "Found earliest interview"
+          },
+          {
+            "id": "nav_prep_001",
+            "eventName": "apps:job-simulator:navigate_to_preparation",
+            "reward": 2,
+            "once": true,
+            "label": "Opened preparation materials"
+          },
+          {
+            "id": "complete_1_001",
+            "eventName": "apps:job-simulator:complete_prep_module_1",
+            "reward": 2,
+            "once": true,
+            "label": "Completed module 1"
+          },
+          {
+            "id": "complete_2_001",
+            "eventName": "apps:job-simulator:complete_prep_module_2",
+            "reward": 2,
+            "once": true,
+            "label": "Completed module 2"
+          },
+          {
+            "id": "complete_3_001",
+            "eventName": "apps:job-simulator:complete_prep_module_3",
+            "reward": 2,
+            "once": true,
+            "label": "Completed module 3"
+          },
+          {
+            "id": "pr_verify_204",
+            "eventName": "apps:job-simulator:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_204",
+            "eventName": "apps:job-simulator:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_204",
+            "eventName": "apps:job-simulator:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_interview",
+            "penalty": -5,
+            "condition": "Prepared for wrong interview (not the earliest)"
+          },
+          {
+            "name": "incomplete_modules",
+            "penalty": -4,
+            "condition": "Not all 3 modules are marked as completed"
+          }
+        ],
+        "doneCondition": "All 3 preparation modules are completed for the correct interview and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong interview or incomplete modules after 14 steps",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Interview dates are dynamic - agent must compare dates",
+        "Each module requires a specific action to mark as complete",
+        "Module count must be exactly 3 - verify all are done"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "date_sorting",
+        "module_completion",
+        "progress_tracking"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveInterviewsByMinDate()",
+        "successValidator": "getPrepProgress(targetInterview.id).completedModules === 3 && getPrepProgress(targetInterview.id).totalModules === 3"
+      },
+      "resetRequirements": {
+        "mustIncludeInterviews": true,
+        "minItems": 2
+      },
+      "notes": "Tests date-based sorting and multi-module completion workflow",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "favorites"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "applicationCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Favorites exist and application submitted"
+      }
+    },
+    {
+      "id": "job-simulator__medium__003",
+      "appId": "job-simulator",
+      "title": "Compare Two Job Offers",
+      "difficulty": "medium",
+      "instruction": "Navigate to the offers section. Select the two offers with the highest and second-highest base salaries. Open the comparison view and review the side-by-side comparison of these two offers. Once the main operation is complete, open the detail page of the affected item to verify the changes. Then go back to the overview page and confirm the updated state is visible. After that, check the history page to verify the action was logged.",
+      "goal": "Verify the agent can rank offers by salary, select the top two, and use the comparison feature to view them side by side.",
+      "preconditions": {
+        "requires": [
+          "job_offers_with_salary_data",
+          "comparison_feature_available"
+        ],
+        "resetGuarantee": "At least 3 job offers with different base salaries must exist"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "job_offer",
+        "selectionRule": "Sort offers by base salary descending, select the top 2 (highest and second-highest)",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Offers page is displayed with all available offers",
+        "Comparison view is opened showing exactly 2 offers",
+        "The two offers displayed are the ones with the highest and second-highest base salaries",
+        "Side-by-side comparison details are visible (salary, benefits, location)",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 18,
+        "progressRewards": [
+          {
+            "id": "nav_offers_001",
+            "eventName": "apps:job-simulator:navigate_to_offers",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to offers"
+          },
+          {
+            "id": "sort_001",
+            "eventName": "apps:job-simulator:sort_offers_by_salary",
+            "reward": 2,
+            "once": true,
+            "label": "Sorted offers by salary"
+          },
+          {
+            "id": "select_top2_001",
+            "eventName": "apps:job-simulator:select_top_two_offers",
+            "reward": 3,
+            "once": true,
+            "label": "Selected top 2 offers"
+          },
+          {
+            "id": "open_compare_001",
+            "eventName": "apps:job-simulator:open_comparison_view",
+            "reward": 3,
+            "once": true,
+            "label": "Opened comparison view"
+          },
+          {
+            "id": "review_001",
+            "eventName": "apps:job-simulator:review_comparison_details",
+            "reward": 2,
+            "once": true,
+            "label": "Reviewed comparison details"
+          },
+          {
+            "id": "pr_verify_205",
+            "eventName": "apps:job-simulator:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_205",
+            "eventName": "apps:job-simulator:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_205",
+            "eventName": "apps:job-simulator:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_offers",
+            "penalty": -6,
+            "condition": "Comparison includes offers that are not the top 2 by salary"
+          },
+          {
+            "name": "incomplete_compare",
+            "penalty": -3,
+            "condition": "Comparison view is opened but details not fully loaded"
+          }
+        ],
+        "doneCondition": "Comparison view shows the correct two offers with full details and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong offers compared or comparison view inaccessible after 12 steps",
+        "maxSteps": 15
+      },
+      "antiCheatNotes": [
+        "Offer salaries are randomized per run",
+        "Agent must select exactly 2 offers - not 1, not 3",
+        "Comparison feature may require selecting offers before activating"
+      ],
+      "estimatedSteps": 11,
+      "requiredCapabilities": [
+        "navigation",
+        "sorting",
+        "multi_selection",
+        "comparison_viewing"
+      ],
+      "validationHooks": {
+        "targetResolver": "resolveOffersBySort(field='baseSalary', direction='desc').slice(0, 2)",
+        "successValidator": "getComparisonView().offerIds.sort().equals(targetOffers.map(o => o.id).sort()) && getComparisonView().detailFields.contains('salary', 'benefits', 'location')"
+      },
+      "resetRequirements": {
+        "mustIncludeOffers": true,
+        "minItems": 3
+      },
+      "notes": "Tests ranking, multi-selection, and comparison feature usage",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "favorites"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "applicationCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Favorites exist and application submitted"
+      }
+    },
+    {
+      "id": "job-simulator__medium__004",
+      "appId": "job-simulator",
+      "title": "Check Skill Match for a Job",
+      "difficulty": "medium",
+      "instruction": "Go to the job listings and find the job that has the highest skill match percentage with your profile. View the skill match details to see which of your skills match and which are missing. After completing the action, view the details of the result to confirm success. Then navigate to the overview page to verify the change is reflected. Finally, open the history or activity log to confirm the operation was recorded.",
+      "goal": "Verify the agent can use the skill matching feature to find the best-matching job and review the detailed skill breakdown.",
+      "preconditions": {
+        "requires": [
+          "job_listings_with_skill_requirements",
+          "user_profile_with_skills",
+          "skill_match_feature_available"
+        ],
+        "resetGuarantee": "At least 4 job listings must exist, each with required skills that partially overlap with user skills"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "job_listing",
+        "selectionRule": "Calculate skill match percentage for each job against user profile, select the job with the maximum match percentage",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Skill match analysis is performed for the correct job (highest match %)",
+        "Match details page shows matched skills and missing skills",
+        "The displayed match percentage is the highest among all jobs",
+        "The agent navigated to the detail view to verify the changes after completing the main operation",
+        "The agent returned to the overview/list page to confirm the updated state is visible",
+        "The agent checked the history or activity log to verify the action was recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 18,
+        "progressRewards": [
+          {
+            "id": "nav_jobs_001",
+            "eventName": "apps:job-simulator:navigate_to_jobs",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to jobs"
+          },
+          {
+            "id": "calc_match_001",
+            "eventName": "apps:job-simulator:calculate_skill_matches",
+            "reward": 3,
+            "once": true,
+            "label": "Calculated skill matches"
+          },
+          {
+            "id": "identify_001",
+            "eventName": "apps:job-simulator:identify_best_match_job",
+            "reward": 3,
+            "once": true,
+            "label": "Identified best matching job"
+          },
+          {
+            "id": "view_details_001",
+            "eventName": "apps:job-simulator:view_skill_match_details",
+            "reward": 4,
+            "once": true,
+            "label": "Viewed skill match details"
+          },
+          {
+            "id": "review_001",
+            "eventName": "apps:job-simulator:review_matched_and_missing",
+            "reward": 2,
+            "once": true,
+            "label": "Reviewed matched and missing skills"
+          },
+          {
+            "id": "pr_verify_206",
+            "eventName": "apps:job-simulator:verify_detail_view",
+            "reward": 5,
+            "once": true,
+            "label": "Verified changes in detail view"
+          },
+          {
+            "id": "pr_confirm_206",
+            "eventName": "apps:job-simulator:confirm_overview_state",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed updated state in overview"
+          },
+          {
+            "id": "pr_history_206",
+            "eventName": "apps:job-simulator:check_history_log",
+            "reward": 5,
+            "once": true,
+            "label": "Checked history log for action recording"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_job",
+            "penalty": -5,
+            "condition": "Viewed skill match for wrong job (not highest match %)"
+          },
+          {
+            "name": "incomplete_details",
+            "penalty": -3,
+            "condition": "Skill details not fully viewed (missing skills or matched skills not shown)"
+          }
+        ],
+        "doneCondition": "Skill match details are fully displayed for the highest-matching job and changes verified in detail view, overview, and history log",
+        "failureCondition": "Wrong job selected or skill details incomplete after 14 steps",
+        "maxSteps": 17
+      },
+      "antiCheatNotes": [
+        "Skill match percentages are computed at runtime from user profile and job requirements",
+        "Agent must actually trigger skill match calculation, not guess",
+        "Both matched AND missing skills must be visible in details"
+      ],
+      "estimatedSteps": 13,
+      "requiredCapabilities": [
+        "navigation",
+        "skill_matching",
+        "data_analysis",
+        "detail_viewing",
+        "comparison"
+      ],
+      "validationHooks": {
+        "targetResolver": "computeSkillMatchForAllJobs().maxBy(matchPercentage)",
+        "successValidator": "getSkillMatchView().jobId === targetJob.id && getSkillMatchView().matchedSkills.length > 0 && getSkillMatchView().missingSkills.length >= 0"
+      },
+      "resetRequirements": {
+        "mustIncludeJobListings": true,
+        "minItems": 4
+      },
+      "notes": "Tests skill matching algorithm interaction and detailed result interpretation",
+      "finalCheck": {
+        "type": "field_and",
+        "conditions": [
+          {
+            "type": "field_not_empty",
+            "target": "store",
+            "field": "favorites"
+          },
+          {
+            "type": "field_comparison",
+            "target": "store",
+            "field": "applicationCount",
+            "operator": ">",
+            "value": 0
+          }
+        ],
+        "description": "Favorites exist and application submitted"
+      }
+    },
+    {
+      "id": "job-simulator__hard__001",
+      "appId": "job-simulator",
+      "title": "Complete Full Application Pipeline for Top Match",
+      "difficulty": "hard",
+      "instruction": "Use skill matching to find the job with the highest match percentage against your profile. Then submit a complete application for that job including a cover letter referencing your top 2 matching skills. After applying, navigate to the interview preparation section for that same job and complete at least 2 out of 3 preparation modules. Finally, check the application tracking dashboard to confirm the application status shows as 'Submitted' and track its delivery. Once all operations are complete, go to the summary/overview page to verify the final state. Then view the history or activity log to confirm every step was recorded correctly.",
+      "goal": "Verify the agent can execute a complete application pipeline: skill matching -> job identification -> application submission with tailored cover letter -> interview preparation -> application tracking. This requires cross-module workflow and maintaining context across multiple screens.",
+      "preconditions": {
+        "requires": [
+          "job_listings_with_skills",
+          "user_profile_with_skills",
+          "application_form_available",
+          "interview_prep_available",
+          "tracking_dashboard_available"
+        ],
+        "resetGuarantee": "At least 5 job listings with skill requirements, each with 3 interview prep modules available"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "job_listing",
+        "selectionRule": "Calculate skill match percentage for all jobs, select the one with maximum match percentage",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Job with highest skill match is correctly identified",
+        "Application is submitted for the correct job",
+        "Cover letter references at least 2 of the top matching skills",
+        "At least 2 out of 3 interview preparation modules are completed",
+        "Application tracking dashboard shows status 'Submitted' for the applied job",
+        "Application delivery is tracked with a valid tracking ID",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "calc_match_001",
+            "eventName": "apps:job-simulator:calculate_all_skill_matches",
+            "reward": 3,
+            "once": true,
+            "label": "Calculated all skill matches"
+          },
+          {
+            "id": "identify_001",
+            "eventName": "apps:job-simulator:identify_top_match_job",
+            "reward": 3,
+            "once": true,
+            "label": "Identified top match job"
+          },
+          {
+            "id": "nav_apply_001",
+            "eventName": "apps:job-simulator:navigate_to_application_form",
+            "reward": 2,
+            "once": true,
+            "label": "Opened application form"
+          },
+          {
+            "id": "fill_cover_001",
+            "eventName": "apps:job-simulator:write_tailored_cover_letter",
+            "reward": 4,
+            "once": true,
+            "label": "Wrote tailored cover letter"
+          },
+          {
+            "id": "submit_app_001",
+            "eventName": "apps:job-simulator:submit_application",
+            "reward": 4,
+            "once": true,
+            "label": "Submitted application"
+          },
+          {
+            "id": "nav_prep_001",
+            "eventName": "apps:job-simulator:navigate_to_interview_prep",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to interview prep"
+          },
+          {
+            "id": "complete_prep_001",
+            "eventName": "apps:job-simulator:complete_prep_modules",
+            "reward": 4,
+            "once": true,
+            "label": "Completed 2+ prep modules"
+          },
+          {
+            "id": "nav_track_001",
+            "eventName": "apps:job-simulator:navigate_to_tracking",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to tracking dashboard"
+          },
+          {
+            "id": "verify_status_001",
+            "eventName": "apps:job-simulator:verify_application_status",
+            "reward": 3,
+            "once": true,
+            "label": "Verified application status"
+          },
+          {
+            "id": "check_delivery_001",
+            "eventName": "apps:job-simulator:check_delivery_tracking",
+            "reward": 3,
+            "once": true,
+            "label": "Checked delivery tracking"
+          },
+          {
+            "id": "pr_final_verify_307",
+            "eventName": "apps:job-simulator:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_307",
+            "eventName": "apps:job-simulator:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_job",
+            "penalty": -10,
+            "condition": "Any action performed for a job other than the top skill match"
+          },
+          {
+            "name": "cover_letter_weak",
+            "penalty": -5,
+            "condition": "Cover letter does not reference at least 2 top matching skills"
+          },
+          {
+            "name": "prep_incomplete",
+            "penalty": -4,
+            "condition": "Fewer than 2 prep modules completed"
+          },
+          {
+            "name": "status_wrong",
+            "penalty": -4,
+            "condition": "Application status does not show 'Submitted'"
+          },
+          {
+            "name": "context_lost",
+            "penalty": -6,
+            "condition": "Agent lost track of target job between modules"
+          }
+        ],
+        "doneCondition": "Application submitted, prep modules completed, and tracking confirms 'Submitted' status and final state verified on overview page and history log",
+        "failureCondition": "Wrong job targeted, incomplete application, or tracking mismatch after 30 steps",
+        "maxSteps": 29
+      },
+      "antiCheatNotes": [
+        "Skill matching must be computed at runtime - top match varies per user profile",
+        "Cover letter must dynamically reference actual matching skill names",
+        "Agent must maintain target job context across 4 different modules",
+        "Tracking status must reflect the specific application submitted",
+        "Prep modules are tied to the specific job, not generic"
+      ],
+      "estimatedSteps": 24,
+      "requiredCapabilities": [
+        "navigation",
+        "skill_matching",
+        "ranking",
+        "form_filling",
+        "text_input",
+        "submission",
+        "module_completion",
+        "tracking",
+        "context_maintenance",
+        "multi_module_workflow"
+      ],
+      "validationHooks": {
+        "targetResolver": "computeSkillMatchForAllJobs().maxBy(matchPercentage)",
+        "successValidator": "getLastApplication().jobId === targetJob.id && getLastApplication().coverLetter.contains(top2MatchSkills) && getPrepProgress(targetJob.id).completedModules >= 2 && getTrackingStatus(targetJob.id) === 'Submitted' && getTrackingId(targetJob.id) != null"
+      },
+      "resetRequirements": {
+        "mustIncludeJobListings": true,
+        "minItems": 5
+      },
+      "notes": "Full end-to-end application pipeline - requires maintaining target context across skill matching, application, prep, and tracking modules",
+      "finalCheck": {
+        "type": "field_contains",
+        "target": "store.applications",
+        "value": "jobId",
+        "description": "The applications list contains at least one application"
+      }
+    },
+    {
+      "id": "job-simulator__hard__002",
+      "appId": "job-simulator",
+      "title": "Leverage Referral Network and Track Application Outcome",
+      "difficulty": "hard",
+      "instruction": "Navigate to the referral network. Find the connection who works at the company that has the most open positions in the job listings. Send a referral request to that connection mentioning the job title of the most recently posted position at that company. After sending the referral, search for that specific job, submit an application referencing the referral, and then monitor the application until you receive interview feedback (navigate to the feedback section and check for any feedback related to this application). After finishing all tasks, navigate to the dashboard/overview to verify the complete final state. Then check the activity history to confirm all operations were logged properly.",
+      "goal": "Verify the agent can analyze the job market to find the company with most openings, identify the right referral contact, send a referral request, apply through the referral channel, and follow up to check interview feedback. This tests data aggregation, network navigation, referral workflow, application submission, and outcome monitoring across 5+ modules.",
+      "preconditions": {
+        "requires": [
+          "referral_network_with_connections",
+          "job_listings_with_company_data",
+          "referral_request_system",
+          "application_form_with_referral_field",
+          "interview_feedback_system"
+        ],
+        "resetGuarantee": "At least 3 connections in referral network, at least 6 job listings across 3+ companies, at least one connection works at the company with most openings"
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "company_and_connection",
+        "selectionRule": "Count open positions per company from job listings, select the company with maximum count. Then find the referral network connection who works at that company. Within that company, select the job with the maximum (most recent) posting date.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "Company with most open positions is correctly identified",
+        "Referral request is sent to the correct connection (works at target company)",
+        "Referral message mentions the correct job title (most recent at target company)",
+        "Application is submitted for the correct job with referral information included",
+        "Interview feedback section is checked and any feedback for this application is viewed",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 40,
+        "progressRewards": [
+          {
+            "id": "analyze_001",
+            "eventName": "apps:job-simulator:analyze_company_openings",
+            "reward": 4,
+            "once": true,
+            "label": "Analyzed company job openings"
+          },
+          {
+            "id": "identify_company_001",
+            "eventName": "apps:job-simulator:identify_top_company",
+            "reward": 3,
+            "once": true,
+            "label": "Identified company with most openings"
+          },
+          {
+            "id": "find_connection_001",
+            "eventName": "apps:job-simulator:find_referral_connection",
+            "reward": 3,
+            "once": true,
+            "label": "Found connection at target company"
+          },
+          {
+            "id": "identify_job_001",
+            "eventName": "apps:job-simulator:identify_newest_job_at_company",
+            "reward": 2,
+            "once": true,
+            "label": "Found newest job at target company"
+          },
+          {
+            "id": "send_referral_001",
+            "eventName": "apps:job-simulator:send_referral_request",
+            "reward": 5,
+            "once": true,
+            "label": "Sent referral request"
+          },
+          {
+            "id": "search_job_001",
+            "eventName": "apps:job-simulator:search_target_job",
+            "reward": 2,
+            "once": true,
+            "label": "Searched for target job"
+          },
+          {
+            "id": "apply_referral_001",
+            "eventName": "apps:job-simulator:submit_referral_application",
+            "reward": 5,
+            "once": true,
+            "label": "Submitted application via referral"
+          },
+          {
+            "id": "nav_feedback_001",
+            "eventName": "apps:job-simulator:navigate_to_feedback",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to interview feedback"
+          },
+          {
+            "id": "check_feedback_001",
+            "eventName": "apps:job-simulator:check_application_feedback",
+            "reward": 4,
+            "once": true,
+            "label": "Checked feedback for application"
+          },
+          {
+            "id": "pr_final_verify_308",
+            "eventName": "apps:job-simulator:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_308",
+            "eventName": "apps:job-simulator:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_company",
+            "penalty": -8,
+            "condition": "Referral sent for company that does not have the most openings"
+          },
+          {
+            "name": "wrong_connection",
+            "penalty": -6,
+            "condition": "Referral sent to connection who does not work at target company"
+          },
+          {
+            "name": "wrong_job_title",
+            "penalty": -5,
+            "condition": "Referral message references wrong job title"
+          },
+          {
+            "name": "no_referral_field",
+            "penalty": -4,
+            "condition": "Application submitted without referral information"
+          },
+          {
+            "name": "feedback_skipped",
+            "penalty": -4,
+            "condition": "Did not check interview feedback section"
+          }
+        ],
+        "doneCondition": "Referral sent, application submitted with referral, and feedback section checked and final state verified on overview page and history log",
+        "failureCondition": "Wrong company/connection/job, missing referral in application, or feedback not checked after 30 steps",
+        "maxSteps": 32
+      },
+      "antiCheatNotes": [
+        "Company opening counts must be aggregated from live job listings",
+        "Referral network connections have dynamic company affiliations",
+        "Job posting dates vary - newest must be found at runtime",
+        "Referral must be explicitly mentioned in the application form",
+        "Feedback may or may not exist - agent must still navigate to check"
+      ],
+      "estimatedSteps": 26,
+      "requiredCapabilities": [
+        "navigation",
+        "data_aggregation",
+        "counting",
+        "sorting",
+        "network_navigation",
+        "referral_workflow",
+        "search",
+        "form_filling",
+        "feedback_monitoring",
+        "multi_module_context"
+      ],
+      "validationHooks": {
+        "targetResolver": "countJobsPerCompany().maxBy(count).then(company => findConnectionAtCompany(company)).then(conn => resolveNewestJobAtCompany(company))",
+        "successValidator": "getLastReferral().connectionId === targetConnection.id && getLastReferral().message.includes(targetJob.title) && getLastApplication().jobId === targetJob.id && getLastApplication().referralInfo != null && getFeedbackView().checked === true"
+      },
+      "resetRequirements": {
+        "mustIncludeReferrals": true,
+        "mustIncludeJobListings": true,
+        "minItems": 3
+      },
+      "notes": "Complex multi-module workflow involving data analysis, network utilization, referral application, and outcome monitoring",
+      "finalCheck": {
+        "type": "field_comparison",
+        "target": "store.applications.length",
+        "operator": ">=",
+        "value": 3,
+        "description": "At least 3 applications exist in the pipeline"
+      }
+    },
+    {
+      "id": "job-simulator__hard__003",
+      "appId": "job-simulator",
+      "title": "Complete Career Development Cycle with Skill Gap Analysis and Targeted Application",
+      "difficulty": "hard",
+      "instruction": "Start by viewing your profile and identifying your weakest skill (the skill with the lowest proficiency rating). Then use the skill matching feature across all job listings to find the job where this weakest skill is NOT required (i.e., find a job that matches your current strengths without needing your weakest skill). Among those matching jobs, select the one with the highest salary. Submit an application for this job with a cover letter highlighting your top 3 strongest skills. After submitting, navigate to the interview preparation, complete all preparation modules, and then check the delivery tracking to confirm the application was successfully delivered. Record the tracking ID. After completing all steps, navigate to the overview/dashboard page to verify the final state of all changes. Then check the history or activity log to confirm all operations were properly recorded.",
+      "goal": "Verify the agent can perform a complete career development cycle: self-assessment (identify weakness) -> strategic job search (avoid weakness, maximize salary) -> tailored application -> interview preparation -> delivery confirmation. This is a sophisticated workflow requiring self-analysis, multi-criteria filtering, cross-module navigation, and completion tracking.",
+      "preconditions": {
+        "requires": [
+          "user_profile_with_skill_ratings",
+          "job_listings_with_required_skills",
+          "application_form_available",
+          "interview_prep_available",
+          "delivery_tracking_available"
+        ],
+        "resetGuarantee": "User must have at least 5 skills with different proficiency ratings. At least 6 job listings must exist, with varying skill requirements such that at least one job does not require the user's weakest skill."
+      },
+      "dynamicTargetStrategy": {
+        "targetType": "skill_and_job",
+        "selectionRule": "Step 1: Find the skill with the minimum proficiency rating in user profile. Step 2: Filter all jobs where the weakest skill is NOT in the required skills list. Step 3: Among filtered jobs, select the one with the maximum salary upper bound.",
+        "avoidFixedData": true
+      },
+      "successCriteria": [
+        "User's weakest skill (lowest proficiency) is correctly identified",
+        "Job selection excludes all jobs requiring the weakest skill",
+        "Among valid jobs, the one with the highest salary is selected",
+        "Application is submitted with cover letter mentioning top 3 strongest skills",
+        "All interview preparation modules are completed",
+        "Delivery tracking confirms successful delivery with a valid tracking ID recorded",
+        "The agent verified the final state on the overview/dashboard page after completing all operations",
+        "The agent checked the history or activity log to confirm all operations were properly recorded"
+      ],
+      "rewardSpec": {
+        "terminalReward": 45,
+        "progressRewards": [
+          {
+            "id": "view_profile_001",
+            "eventName": "apps:job-simulator:view_profile_skills",
+            "reward": 2,
+            "once": true,
+            "label": "Viewed profile skills"
+          },
+          {
+            "id": "identify_weak_001",
+            "eventName": "apps:job-simulator:identify_weakest_skill",
+            "reward": 3,
+            "once": true,
+            "label": "Identified weakest skill"
+          },
+          {
+            "id": "identify_top3_001",
+            "eventName": "apps:job-simulator:identify_top3_skills",
+            "reward": 3,
+            "once": true,
+            "label": "Identified top 3 strongest skills"
+          },
+          {
+            "id": "filter_jobs_001",
+            "eventName": "apps:job-simulator:filter_jobs_excluding_weak_skill",
+            "reward": 4,
+            "once": true,
+            "label": "Filtered jobs excluding weakest skill"
+          },
+          {
+            "id": "sort_salary_001",
+            "eventName": "apps:job-simulator:sort_by_salary",
+            "reward": 2,
+            "once": true,
+            "label": "Sorted by salary"
+          },
+          {
+            "id": "select_job_001",
+            "eventName": "apps:job-simulator:select_best_job",
+            "reward": 2,
+            "once": true,
+            "label": "Selected highest-salary valid job"
+          },
+          {
+            "id": "apply_001",
+            "eventName": "apps:job-simulator:submit_tailored_application",
+            "reward": 5,
+            "once": true,
+            "label": "Submitted tailored application"
+          },
+          {
+            "id": "nav_prep_001",
+            "eventName": "apps:job-simulator:navigate_to_interview_prep",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to interview prep"
+          },
+          {
+            "id": "complete_prep_001",
+            "eventName": "apps:job-simulator:complete_all_prep_modules",
+            "reward": 5,
+            "once": true,
+            "label": "Completed all prep modules"
+          },
+          {
+            "id": "nav_track_001",
+            "eventName": "apps:job-simulator:navigate_to_tracking",
+            "reward": 2,
+            "once": true,
+            "label": "Navigated to tracking"
+          },
+          {
+            "id": "verify_delivery_001",
+            "eventName": "apps:job-simulator:verify_delivery_and_record_id",
+            "reward": 4,
+            "once": true,
+            "label": "Verified delivery and recorded tracking ID"
+          },
+          {
+            "id": "pr_final_verify_309",
+            "eventName": "apps:job-simulator:verify_final_state_overview",
+            "reward": 5,
+            "once": true,
+            "label": "Verified final state on overview page"
+          },
+          {
+            "id": "pr_final_history_309",
+            "eventName": "apps:job-simulator:confirm_history_logged",
+            "reward": 5,
+            "once": true,
+            "label": "Confirmed all operations in history log"
+          }
+        ],
+        "penaltyRules": [
+          {
+            "name": "wrong_weak_skill",
+            "penalty": -8,
+            "condition": "Incorrectly identified weakest skill"
+          },
+          {
+            "name": "excluded_job_missing",
+            "penalty": -6,
+            "condition": "Selected a job that requires the weakest skill"
+          },
+          {
+            "name": "wrong_salary",
+            "penalty": -5,
+            "condition": "Did not select highest-salary job among valid options"
+          },
+          {
+            "name": "cover_letter_weak",
+            "penalty": -5,
+            "condition": "Cover letter does not mention all top 3 strongest skills"
+          },
+          {
+            "name": "prep_incomplete",
+            "penalty": -4,
+            "condition": "Not all prep modules completed"
+          },
+          {
+            "name": "delivery_unverified",
+            "penalty": -4,
+            "condition": "Delivery not verified or tracking ID not recorded"
+          }
+        ],
+        "doneCondition": "Application submitted for correct job with tailored cover letter, all prep done, delivery confirmed with tracking ID and final state verified on overview page and history log",
+        "failureCondition": "Any strategic error in job selection, incomplete application/prep, or unverified delivery after 35 steps",
+        "maxSteps": 34
+      },
+      "antiCheatNotes": [
+        "Skill proficiency ratings are dynamic - weakest must be computed at runtime",
+        "Job skill requirements vary - exclusion filter must check each job's required skills",
+        "Top 3 strongest skills must be identified and explicitly referenced in cover letter",
+        "All prep modules must be completed - not just some",
+        "Tracking ID must be captured and recorded, not just viewed",
+        "This is a 5+ module workflow requiring sustained context"
+      ],
+      "estimatedSteps": 30,
+      "requiredCapabilities": [
+        "navigation",
+        "self_assessment",
+        "skill_analysis",
+        "sorting",
+        "multi_criteria_filtering",
+        "strategic_selection",
+        "form_filling",
+        "text_composition",
+        "module_completion",
+        "tracking",
+        "context_maintenance",
+        "multi_module_workflow"
+      ],
+      "validationHooks": {
+        "targetResolver": "getUserSkills().minBy(proficiency).then(weak => getJobs().filter(j => !j.requiredSkills.contains(weak.name)).maxBy(salaryUpper))",
+        "successValidator": "identifiedWeakestSkill === userSkills.minBy(proficiency) && !selectedJob.requiredSkills.contains(identifiedWeakestSkill.name) && selectedJob.salaryUpper === maxValidJobSalary && getLastApplication().coverLetter.containsAll(top3SkillNames) && getPrepProgress(selectedJob.id).completedModules === getPrepProgress(selectedJob.id).totalModules && getDeliveryStatus(selectedJob.id) === 'delivered' && getTrackingId(selectedJob.id) != null"
+      },
+      "resetRequirements": {
+        "mustIncludeUserProfile": true,
+        "mustIncludeJobListings": true,
+        "minItems": 6
+      },
+      "notes": "Most complex task - requires self-awareness, strategic filtering, multi-criteria decision making, and full pipeline execution",
+      "finalCheck": {
+        "type": "field_contains",
+        "target": "store.applications",
+        "value": "jobId",
+        "description": "The applications list contains at least one application"
+      }
+    }
+  ]
+}
